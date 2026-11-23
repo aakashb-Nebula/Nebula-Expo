@@ -1,0 +1,64 @@
+# Environment and secrets
+.env
+*.env
+*.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Testing & Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# Logs
+logs/
+*.log
+
+# Sensitive Source Documents and Raw Data
+backend/storage/source_documents/*
+!backend/storage/source_documents/.gitkeep
+backend/storage/processed/*
+!backend/storage/processed/.gitkeep
+
+# IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Node / Frontend (for future development)
+node_modules/
+.npm/
+.yarn/
+dist/
+dist-ssr/
+*.local
+
+# Large AI model files
+backend/storage/models/

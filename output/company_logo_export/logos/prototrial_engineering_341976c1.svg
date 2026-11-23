@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_1" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 247.16 128.94">
+  <defs>
+    <style>
+      .cls-1 {
+        stroke-width: 0px;
+      }
+
+      .cls-1, .cls-2, .cls-3 {
+        fill: #fff;
+      }
+
+      .cls-2 {
+        font-size: 21.6px;
+      }
+
+      .cls-2, .cls-3, .cls-4 {
+        font-family: ArialMT, Arial;
+      }
+
+      .cls-3, .cls-4 {
+        font-size: 62.81px;
+      }
+
+      .cls-4 {
+        fill: #ed1c24;
+      }
+    </style>
+  </defs>
+  <text class="cls-3" transform="translate(37.7 91.3)"><tspan x="0" y="0">r</tspan></text>
+  <text class="cls-3" transform="translate(58.61 91.3)"><tspan x="0" y="0">o</tspan></text>
+  <text class="cls-3" transform="translate(93.55 91.3)"><tspan x="0" y="0">t</tspan></text>
+  <text class="cls-3" transform="translate(111 91.3)"><tspan x="0" y="0">o</tspan></text>
+  <text class="cls-3" transform="translate(145.95 91.3)"><tspan x="0" y="0">t</tspan></text>
+  <text class="cls-3" transform="translate(163.41 91.3)"><tspan x="0" y="0">r</tspan></text>
+  <text class="cls-3" transform="translate(184.31 91.3)"><tspan x="0" y="0">i</tspan></text>
+  <text class="cls-3" transform="translate(198.28 91.3)"><tspan x="0" y="0">a</tspan></text>
+  <text class="cls-4" transform="translate(233.21 91.3)"><tspan x="0" y="0">l</tspan></text>
+  <text class="cls-2" transform="translate(36.27 121.93) scale(1.02 1)"><tspan x="0" y="0">Engineering Services</tspan></text>
+  <g>
+    <path class="cls-1" d="M12.08,40.86V10.78h23.36c5.48,0,9.24.27,11.27.81,3.16.87,5.7,2.67,7.63,5.39,1.93,2.72,2.9,5.99,2.9,9.81,0,5.27-1.64,9.36-4.92,12.27-.77.68-1.68,1.28-2.7,1.8h16.5c2.38-4.24,3.58-9.06,3.58-14.45,0-4.53-.92-8.68-2.77-12.46-1.85-3.78-4.29-6.72-7.32-8.81-3.03-2.1-6.79-3.52-11.27-4.27-3.2-.58-7.83-.87-13.89-.87H0v40.86h12.08Z"/>
+    <rect class="cls-1" y="54.85" width="12.08" height="36.45"/>
+  </g>
+</svg>

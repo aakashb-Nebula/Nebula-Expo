@@ -1,0 +1,208 @@
+================================================================================
+NEBULA INTELLIGENCE EVOLUTION - COMPANY LOGO EXPORT REPORT
+Generated: 2026-11-19 11:46:39 UTC
+Export Directory: D:\NEBULA\nebula-intelligence-evolution\output\company_logo_export
+================================================================================
+
+1. EXECUTIVE SUMMARY
+----------------------------------------
+Total Unique Companies in Database:  378
+Companies with Logo Records:         255
+Companies without Logo Records:      123
+Total Logo Records Processed:        265
+Logos Successfully Downloaded:       265
+Logos Failed to Download:            0
+Unique Content Hashes (Deduplicated): 249
+Duplicate Images Detected:           16
+Total Download Time:                 21.0s
+
+2. FORMAT BREAKDOWN
+----------------------------------------
+  PNG       :  140 files ( 52.8%)
+  WEBP      :   48 files ( 18.1%)
+  JPEG      :   39 files ( 14.7%)
+  SVG       :   38 files ( 14.3%)
+
+3. DUPLICATE IMAGE ANALYSIS (IDENTICAL CONTENT HASHES)
+--------------------------------------------------------------------------------
+[Duplicate Set 1] Content SHA-256: 9ed92b4dbe22481003bbd340e9bd769552b6350ef85f8101d513fd2cc9f63d09
+  Primary:   curate_event_management_company_bd47c704.png (CURATE EVENT MANAGEMENT COMPANY)
+  Duplicate: gvg_group_of_companies_c877ecb1.png (GVG Group of Companies)
+
+[Duplicate Set 2] Content SHA-256: 30a6e40b5c13a83f2483d563bfe610f65bcd93c346a1bce155082d0e411039ca
+  Primary:   gr_stone_impex_1900f803.png (GR STONE IMPEX)
+  Duplicate: vxl_ring_travellers_pvt_ltd_538213e4.png (VXL RING TRAVELLERS PVT LTD)
+
+[Duplicate Set 3] Content SHA-256: be078d206f6fa991f140f616fffdda0ff10a97cb5a49bc1f75b6c14644d9a8fe
+  Primary:   helikx_open_school_and_learning_center_aefd7c69.webp (Helikx open school and learning center)
+  Duplicate: skyx_aerospace_private_limited_3a6b3c3f.webp (SKYX AEROSPACE PRIVATE LIMITED)
+  Duplicate: vees_star_diamonds_and_jewelry_115196ae.webp (VEES STAR DIAMONDS AND JEWELRY)
+
+[Duplicate Set 4] Content SHA-256: b7123dde6e91c0ec7840bdeab7790e049d2e0a21dc50359c6a22a8b0185bba6d
+  Primary:   mak_india_limited_cad38be7.svg (MAK INDIA LIMITED)
+  Duplicate: mak_india_limited_fa9ad59a.svg (MAK INDIA LIMITED)
+
+[Duplicate Set 5] Content SHA-256: 4d27e316ae6d72e7d0f2cc28b1bd83c192226ee2e38c5b8b456f2d540b510a54
+  Primary:   naagu_international_33a17339.png (NAAGU INTERNATIONAL)
+  Duplicate: rush_republic_538d7fad.png (Rush Republic)
+
+[Duplicate Set 6] Content SHA-256: 855c71ca6b826ec46be27d2e4e738ed01bd259b2e5def91b4e3a41ce46eb38d3
+  Primary:   nda_apparels_5968fcd0.svg (NDA APPARELS)
+  Duplicate: nda_apparels_cdab6be5.svg (NDA APPARELS)
+
+[Duplicate Set 7] Content SHA-256: f364f79042fbfe4a9276fa39e7126516f11551f6e2eed8dd213ece3969bf493a
+  Primary:   pranav_systems_c445924d.svg (PRANAV SYSTEMS)
+  Duplicate: tncd_llp_b9372f0f.svg (TNCD LLP)
+
+[Duplicate Set 8] Content SHA-256: 8a6ac1bd90a84077c68d9ab3b40fcd9a7ae16cdcdaa54ccdcfc18a157c16eee6
+  Primary:   royal_bouquets_b5f05a70.jpg (Royal Bouquets)
+  Duplicate: royal_bouquets_f9245c07.jpg (Royal Bouquets)
+
+[Duplicate Set 9] Content SHA-256: 0f7d5e677b087d41bfce7b9a9a17eac0bff70710e8ae9fd1846b70fc0d8c3db1
+  Primary:   sri_rajeswari_textiles_395c5279.jpg (Sri Rajeswari Textiles)
+  Duplicate: sri_rajeswari_textiles_498edaea.jpg (Sri Rajeswari Textiles)
+  Duplicate: sri_rajeswari_textiles_53bdf63f.jpg (Sri Rajeswari Textiles)
+  Duplicate: sri_rajeswari_textiles_822df6b4.jpg (Sri Rajeswari Textiles)
+  Duplicate: sri_rajeswari_textiles_b9225de5.jpg (Sri Rajeswari Textiles)
+  Duplicate: sri_rajeswari_textiles_d6862792.jpg (Sri Rajeswari Textiles)
+  Duplicate: sri_rajeswari_textiles_eb08b153.jpg (Sri Rajeswari Textiles)
+
+[Duplicate Set 10] Content SHA-256: fca85ea9acbaf503cdff8e73dedee85bf86d4e7727573d3b3ca75058b5f61e37
+  Primary:   ss_pooja_store_and_fancy_store_ondipudur_43b19a8d.png (SS POOJA STORE AND FANCY STORE. ONDIPUDUR)
+  Duplicate: ss_pooja_store_and_fancy_store_ondipudur_83efb423.png (SS POOJA STORE AND FANCY STORE. ONDIPUDUR)
+
+4. FAILED DOWNLOADS
+----------------------------------------
+None. All 265 logos downloaded with 100% success rate.
+
+5. COMPANIES WITHOUT LOGO RECORDS
+--------------------------------------------------------------------------------
+Total: 123 companies
+
+  1. [UNVERIFIED] Srinivasan Associates                         (Domain: N/A) [ID: 2196fe0e-aa61-4463-a876-75039b6d4cdb]
+  2. [UNVERIFIED] Kanini                                        (Domain: N/A) [ID: b9366037-5bf6-4e53-a3fa-2078c0daa08d]
+  3. [ VERIFIED ] CADONE                                        (Domain: cadone.in) [ID: 1ead1269-7aff-45d1-827d-24f22dc08fb7]
+  4. [UNVERIFIED] Ferrament Global Technological Solutions Pvt Ltd (Domain: N/A) [ID: fcaf0df4-8c82-4b5b-bcb1-9520994c9f4f]
+  5. [UNVERIFIED] ATHIVINAYAKAR WIRES (P) LTD                   (Domain: N/A) [ID: d2f2d756-247d-4d91-9425-9d67caedee1a]
+  6. [UNVERIFIED] Niroobini Technologies                        (Domain: N/A) [ID: 39164cdf-e0fd-4246-b0a2-815e0ff8cfd2]
+  7. [ VERIFIED ] SIVASAKTHI PAPER DISTRIBUTORS                 (Domain: sivasakthi.co.in) [ID: 2e2cea8d-0c79-49ce-b507-8945639b6635]
+  8. [ VERIFIED ] BLUECO 360 PRIVATE LIMITED                    (Domain: blueco360.com) [ID: e299a33b-c4ee-415b-b767-3fb51a2e8710]
+  9. [ VERIFIED ] PREMIER POLYMERS & PIPES PVT LTD              (Domain: premier.co.in) [ID: cdabb0a8-0a9b-46bb-a96e-f04636575ba2]
+ 10. [ VERIFIED ] KRISHNAVENI CARBON PRODUCTS PRIVATE LIMITED   (Domain: krishnaveni.in) [ID: ed2eafbf-ea9a-4525-82e9-e64344b1a420]
+ 11. [ VERIFIED ] Selens Elevators Pvt Ltd                      (Domain: selenselevators.com) [ID: 729c977b-c94a-48aa-9b81-58b4dc8db45b]
+ 12. [ VERIFIED ] Steel Edge                                    (Domain: steeledge.com) [ID: ddcdc8bc-e20c-4db2-a6c0-dc552d43fcf3]
+ 13. [ VERIFIED ] ELLEN INDUSTRIES PRIVATE LIMITED              (Domain: ellen.com) [ID: 186defcf-9111-4181-b9ab-23fa1ac55d06]
+ 14. [ VERIFIED ] Hanger Crew                                   (Domain: sedo.com) [ID: 2e8d3311-12cd-4e3f-8748-b12fb5fb3d6d]
+ 15. [ VERIFIED ] Metpro Industries (India) Pvt Ltd             (Domain: metpro.com) [ID: 5dab5219-b849-46a8-b196-2086db57844f]
+ 16. [ VERIFIED ] Abaya Security Private Limited                (Domain: abaya.com) [ID: 01c22617-9331-419e-baee-d629b76012ca]
+ 17. [ VERIFIED ] INDUS ELECTRONICS INDIA P LTD                 (Domain: indus.net) [ID: 9f4327f0-1f07-449a-9ce7-d1b7ef632fb9]
+ 18. [ VERIFIED ] FIBRETUFF PRODUCTS INDIA PRIVATE LIMITED      (Domain: fibretuff.com) [ID: cf5dbe18-efd3-4fdf-8afe-d21b52726341]
+ 19. [ VERIFIED ] AQUASUB ENGINEERING                           (Domain: aquasub.com) [ID: d8278db1-1d4c-40df-abab-4bd8b98727ae]
+ 20. [ VERIFIED ] fivegrid                                      (Domain: fivegrid.in) [ID: 88ea8637-5bb3-4621-87d6-90ade236bdbe]
+ 21. [UNVERIFIED] Rezilianz LLC                                 (Domain: N/A) [ID: b5d28649-8108-4e9f-a829-89573430d3a6]
+ 22. [ VERIFIED ] Goat Robotics Private Limited                 (Domain: goatrobotics.com) [ID: 2dc5d74f-6e21-41cb-ae2f-08f79957b347]
+ 23. [UNVERIFIED] AMIRTHALAKSHMI CNC COMPONENTS                 (Domain: N/A) [ID: 3985bb99-5d8a-4bc1-86ef-d1122a429c2f]
+ 24. [ VERIFIED ] CASTECH NDT SERVICES                          (Domain: castech.com) [ID: e5635d41-4d0d-4b64-aff9-1de3229704ce]
+ 25. [UNVERIFIED] GKM Tax Advisors Private Limited              (Domain: N/A) [ID: 0ceb6716-fdd2-4b17-951d-eb6ce1a7ecaa]
+ 26. [UNVERIFIED] RMM TECHNOLOGIES                              (Domain: N/A) [ID: 6b61acb0-6d6a-4923-a6e7-f4d942d73874]
+ 27. [ VERIFIED ] Kavin Inc                                     (Domain: kavin.org) [ID: ffb6e65f-ec08-4361-9d28-f42ad30401d5]
+ 28. [UNVERIFIED] BAARGA DIE CASTINGS PRIVATE LIMITED           (Domain: N/A) [ID: 46bcbf53-32ec-4a95-9372-b0776c81a14d]
+ 29. [ VERIFIED ] NexCharge India Pvt. Ltd.                     (Domain: nexcharge.com) [ID: 94c41f00-a10f-4b16-8576-9e39e11e5586]
+ 30. [ VERIFIED ] IPPO RE Technologies LLP                      (Domain: home.ippore.com) [ID: 007498ef-f79d-4d04-b1a4-8ca7c94890ff]
+ 31. [ VERIFIED ] AMARAVEL TECHNOLOGIES PRIVATE LIMITED         (Domain: amaravel.com) [ID: 9923d160-fb16-4e1b-bab8-9ff4bca9c671]
+ 32. [UNVERIFIED] aXtrLabs                                      (Domain: N/A) [ID: 875210b9-86b3-458a-a180-03a73401d8a6]
+ 33. [ VERIFIED ] URC Construction Private Limited              (Domain: urcconstruction.org) [ID: 34fe70ae-9b53-491e-a752-70094a25aeec]
+ 34. [ VERIFIED ] MEFCO ENGINEERS PVT LTD                       (Domain: mefco.com) [ID: fbabaeef-88bf-4477-a43d-3847a4487b2d]
+ 35. [ VERIFIED ] RICHMOND TALENT SOLUTIONS PRIVATE LIMITED     (Domain: richmondtalent.com) [ID: c54fb759-514b-4ffa-8fdf-823b37d9252d]
+ 36. [UNVERIFIED] Ikiteq Steam-A labs private limited           (Domain: N/A) [ID: 9b0a1711-6251-4c28-8167-1943ba111f53]
+ 37. [ VERIFIED ] SALZER ELECTRONICS LTD                        (Domain: salzerelectronics.in) [ID: e17fe346-a591-4f96-bb37-f5d0a1130dfd]
+ 38. [ VERIFIED ] BHARATH VENDING CORPORATION                   (Domain: hitmedia.in) [ID: 1b0cb9c5-e2ff-4205-a5d8-f87d248573a0]
+ 39. [ VERIFIED ] Freedom Software Solutions Pvt Ltd            (Domain: freedomsoftware.com) [ID: 028e6918-7105-45b0-bcdc-720786349a34]
+ 40. [UNVERIFIED] DEAN TEXTILES BUYING SERVICE                  (Domain: N/A) [ID: 7c70fd6b-c0ee-45bc-847e-26f24ac1c2e7]
+ 41. [ VERIFIED ] SIEGER SPINTECH EQUIPMENTS PRIVATE LIMITED    (Domain: sieger.com) [ID: 3844ea81-8c6e-42c0-a163-24a454f8b163]
+ 42. [UNVERIFIED] NACHIS POLYMER                                (Domain: N/A) [ID: 57d1b10a-9558-42e7-8eb3-f618343a4a6a]
+ 43. [ VERIFIED ] SAI Sharan Electronics                        (Domain: sai.net) [ID: d6d1188d-e1d5-495b-a46f-c4f3b7321f15]
+ 44. [UNVERIFIED] CHEENU ENVIRO MANAGEMENT PRIVATE LIMITED      (Domain: N/A) [ID: ffe575a3-e200-49ef-8e88-0c3801ea6fcc]
+ 45. [ VERIFIED ] Penguin Engineers                             (Domain: penguinengineers.com) [ID: 09c2f61e-93c9-4451-9439-2e52fa82b290]
+ 46. [ VERIFIED ] Kovaii Fine Coat P Ltd                        (Domain: kovaii.com) [ID: 9e6b2a2c-22c9-4c40-ae37-d2dfa8a55663]
+ 47. [ VERIFIED ] DHANALAKSHMI INDUSTRIES                       (Domain: dhanalakshmi.com) [ID: 1e721faf-e435-4726-ba52-6caaeba2baf5]
+ 48. [ VERIFIED ] Nesavu Textiles India Private Limited         (Domain: nesavu.com) [ID: bb6661ad-d981-415d-8a16-8e73f1224b61]
+ 49. [ VERIFIED ] Mahatva dairy industrie                       (Domain: mahatva.com) [ID: 9ed95d75-afc6-43c8-8006-e4e6a882359c]
+ 50. [UNVERIFIED] Risabh Electronic Systems                     (Domain: N/A) [ID: e3ef8273-4a13-4eae-9a1c-ddfa2b56d4c1]
+ 51. [ VERIFIED ] CHRONOQUANT TECHNOLOGIES PRIVATE LIMITED      (Domain: chronoquant.com) [ID: 985edd57-8703-44af-b028-7036deb9c76b]
+ 52. [ VERIFIED ] Coimbatore green leaves Testing Lab Pvt Ltd   (Domain: coimbatore.com) [ID: 03bc28d1-4d9e-4e45-b30c-01ceae4489e2]
+ 53. [ VERIFIED ] Cistron Biological Laboratory                 (Domain: cistron.in) [ID: 41f2194b-e8fa-4e65-b4bd-f7426bdfa6fd]
+ 54. [UNVERIFIED] Vinstok Global solutions private limited      (Domain: N/A) [ID: 83f875f0-52f1-4e24-8c5f-6f1565df5497]
+ 55. [ VERIFIED ] NETWORK CLOTHING COMPANY PVT LTD              (Domain: network.net) [ID: 0fa23cc4-0a25-4881-b4e4-1e6622c65997]
+ 56. [UNVERIFIED] Stratworks Consulting LLP                     (Domain: N/A) [ID: e973309b-82b5-46d0-a66d-8cb058c70993]
+ 57. [ VERIFIED ] GRAD CONSULTING LLP                           (Domain: gradconsulting.com) [ID: dc4164de-9fb3-417d-860e-57be32611109]
+ 58. [UNVERIFIED] S KARTHIKEYAN TEXTILES                        (Domain: N/A) [ID: 29c07222-678a-4746-ad9a-acf5e468eaf7]
+ 59. [ VERIFIED ] DHANAM INVESTMENT AND FINANCE PRIVATE LIMITED (Domain: dhanam.com) [ID: 319f1a87-2101-435b-b782-1c67b3151264]
+ 60. [ VERIFIED ] HST Wealth Management and Research Advisors Private Limited (Domain: hst.com) [ID: 54e44f22-dd51-463e-89c1-6855a4957158]
+ 61. [UNVERIFIED] Meiyappan Mohan                               (Domain: N/A) [ID: 332e6cff-f14a-4c3e-b35f-c95d712d58a3]
+ 62. [UNVERIFIED] Swamis Condiments Pvt Ltd                     (Domain: N/A) [ID: 7a530bfc-9392-4b6e-b97d-e7bba6389c14]
+ 63. [ VERIFIED ] LILHUMANS COMMUNITY                           (Domain: lilhumanscommunity.com) [ID: 2258bf82-dfb7-499b-9c54-e75de90252ae]
+ 64. [ VERIFIED ] AL ASHWIN INDIA SOURCING LIMITED              (Domain: al.net) [ID: 90660926-156a-4146-a1cd-64b52206629f]
+ 65. [ VERIFIED ] Raksha Kavach Private ltd                     (Domain: rakshakavach.com) [ID: cb237327-2916-4f98-bd74-8fce8b1e65ed]
+ 66. [UNVERIFIED] SESHAN INFRASTRUCTURES LLP                    (Domain: N/A) [ID: 35bf8011-1520-4fe8-9277-0f119e03c8a6]
+ 67. [ VERIFIED ] Suba Kitchen System and Solutionz             (Domain: suba.in) [ID: 6365eec3-1861-4851-82cd-3614ea9e7ca3]
+ 68. [ VERIFIED ] Agrizone                                      (Domain: agrizone.co.in) [ID: 697ff6a6-97cc-4742-af6a-be0c39b3cf21]
+ 69. [ VERIFIED ] TANYA ENTERPRISES                             (Domain: tanya.com) [ID: 8fbf0cc8-58e8-4b1a-a0e5-2e5aefb875c5]
+ 70. [ VERIFIED ] Vivid Spaces / Synora                         (Domain: vivid.com) [ID: addb5219-4790-480d-8da8-da9202acadfd]
+ 71. [ VERIFIED ] RAISER PRECISION PRODUCTS                     (Domain: raiser.in) [ID: 8f58a87a-ec23-43a2-ad78-edbc6e611452]
+ 72. [ VERIFIED ] NXTXCODE                                      (Domain: nxtxcode.com) [ID: 7d252c66-f68f-4b3e-83b6-3668944336bf]
+ 73. [ VERIFIED ] ACE INSTRUMENTS DELHI                         (Domain: aceinstrumentsdelhi.com) [ID: 7bd9e16a-6116-4b9e-9e5e-ab672d3502c6]
+ 74. [UNVERIFIED] JINZE ENTERPRISES                             (Domain: N/A) [ID: a02717fd-9137-4e8f-8c3c-da39b351bd7f]
+ 75. [UNVERIFIED] Concentric Visuals                            (Domain: N/A) [ID: 9633ab25-2ba5-43d0-8f71-989af5a5ae9e]
+ 76. [ VERIFIED ] Big Time Products                             (Domain: bigtimeproducts.com) [ID: b0fce135-9361-4469-b351-5ef1fe93f879]
+ 77. [UNVERIFIED] Enviwrap                                      (Domain: N/A) [ID: 3695c1ba-9ec9-49fe-aad9-ee873d55d9d9]
+ 78. [ VERIFIED ] CANFAN PRIVATE LIMITED                        (Domain: canfan.co.in) [ID: 90b89342-4127-48ca-9269-479918600a3d]
+ 79. [ VERIFIED ] Shark AI Solutions                            (Domain: sharkai.org) [ID: ebfa72a9-65eb-4cdc-92c7-5a121090b908]
+ 80. [ VERIFIED ] NORDIA INFOTECH PRIVATE LIMITED               (Domain: nordiainfotech.com) [ID: c340f150-6728-43fa-98f6-b4eeaff20970]
+ 81. [UNVERIFIED] SWARNARAJ ENGINEERING WORKS                   (Domain: N/A) [ID: 717b91b5-a0c6-444e-9317-4bb443136caf]
+ 82. [UNVERIFIED] COMTEN Consulting Engineers Private Limited   (Domain: N/A) [ID: 65aab223-212d-4ccc-bfe8-583c82299b4e]
+ 83. [UNVERIFIED] QUADRASYSTEMS.NET (INDIA) PRIVATE LIMITED     (Domain: N/A) [ID: e30ab3f7-0531-45de-88c6-bf6f4024f54f]
+ 84. [ VERIFIED ] SRIRAM AIR COMPRESSORS (CBE) PVT LTD          (Domain: sriram.co.in) [ID: efe0bda5-5839-41a2-8c7a-83754d71cfaf]
+ 85. [ VERIFIED ] VENKATACHALAM AND CO                          (Domain: venkatachalamandco.com) [ID: 6d10642d-39b0-4f54-8761-c0daf50c2c59]
+ 86. [ VERIFIED ] DIYA EduLabs Pvt Ltd                          (Domain: diya.in) [ID: fcb3bf05-9358-4b5b-b6d5-d8f52361e1c7]
+ 87. [ VERIFIED ] AIX3 SERVICES & SOLUTIONS                     (Domain: uruv.ai) [ID: 9e952c29-e58d-4c9f-8669-17850b624c39]
+ 88. [ VERIFIED ] Steel Engineering Enterprises                 (Domain: steel.com) [ID: 7bef044e-18c1-48a2-9445-8c1854346862]
+ 89. [ VERIFIED ] DELTA CNC APPLICATIONS                        (Domain: ssp.delta.com) [ID: 80e8cb6a-31ed-4213-8f05-c5991333c390]
+ 90. [UNVERIFIED] Renganayaki papers private limited Hosur      (Domain: N/A) [ID: 297bc958-6d86-40f0-b1f0-c0e220bfca0e]
+ 91. [ VERIFIED ] ARHAM RUBER INTERNATIONAL                     (Domain: arham.co.in) [ID: 0d6cc954-54fd-489a-9cf6-a116473f9ab2]
+ 92. [UNVERIFIED] SUNTASTIC ENGINEERING PRIVATE LIMITED         (Domain: N/A) [ID: f3e59ccc-905d-49d1-9215-5ab04302c924]
+ 93. [ VERIFIED ] THE CONTINENTAL DISTRIBUTORS                  (Domain: the.com) [ID: 6fb94189-1865-4e4d-9390-cec25b4bc3f9]
+ 94. [ VERIFIED ] Primal Gear LLP                               (Domain: primalgear.net) [ID: 955157a7-7537-4c3e-9e25-3cbf007de6e4]
+ 95. [ VERIFIED ] INTEGRATED ENTERPRISES SOLUTIONS PVT LTD      (Domain: integrated.com) [ID: 349c3f16-a355-44b8-8422-e30c190c9584]
+ 96. [ VERIFIED ] SASZTA SKILL X LLP                            (Domain: saszta.com) [ID: 4344cdee-7664-42be-b1fc-39c07a320d51]
+ 97. [ VERIFIED ] RAJEE GAZES                                   (Domain: rajee.in) [ID: 9c02bd44-83fb-4099-8a6d-e2239768ed6f]
+ 98. [ VERIFIED ] MICRO INSTRUMENTS PRIVATE LIMITED             (Domain: micro.com) [ID: 0f76f5f9-3fb0-4a80-9995-154dbca5d6f4]
+ 99. [ VERIFIED ] SIERRA ODC Private Limited                    (Domain: sierraodc.com) [ID: d1bcf7f8-cc96-466d-aa91-9a19dd041dc5]
+100. [ VERIFIED ] SUDHAN POWER TECH INFRA PRIVATE LIMITED       (Domain: sudhan.com) [ID: dfe41cc8-0d1e-40ce-994a-4153c7dd16c2]
+101. [UNVERIFIED] Qortxpro TechAdvisory Pvt Ltd                 (Domain: N/A) [ID: 851295b9-0c97-424d-8b7c-85600a3e1e52]
+102. [ VERIFIED ] T10 Decors                                    (Domain: t10.in) [ID: b0423b23-2cc3-4321-88c9-2ac395ab958f]
+103. [UNVERIFIED] NOTEBOOK FILMVERSE                            (Domain: N/A) [ID: 1fa28bc2-92f3-4e0b-a62f-30dd8860003f]
+104. [UNVERIFIED] Vastharalaya                                  (Domain: N/A) [ID: acdafdb8-adb3-4c8e-a500-d330c2ad3d38]
+105. [ VERIFIED ] Amutham Wovensz                               (Domain: amutham.co.in) [ID: 632c48c3-ba8b-4f75-b27a-a460547f6a56]
+106. [ VERIFIED ] SRS FABRICS                                   (Domain: srsfabrics.com) [ID: cc950543-3bcf-4baf-a75b-544d5070dc7d]
+107. [UNVERIFIED] Dr.Kavidasan                                  (Domain: N/A) [ID: d8a2b616-8873-4c3b-8342-2384f70ab51e]
+108. [UNVERIFIED] ENERGY FITNESS AND SPORTS                     (Domain: N/A) [ID: 35ad8653-d317-4a3e-bf5b-8a9bbfcd5131]
+109. [ VERIFIED ] Sathyan Eye Care Hospital and Coimbatore Glaucoma Foundation (A Unit of PADMA SATHYAN HEALTH CARE LLP) (Domain: sathyan.com) [ID: 5e1669f5-16b2-47a3-9b71-8a83e2e7cc46]
+110. [UNVERIFIED] iTokyo Language Academy Pvt Ltd               (Domain: N/A) [ID: 1c784ae7-63e6-4e59-a8c0-0fd4d61f6733]
+111. [ VERIFIED ] Vasavi Gold                                   (Domain: vasavigold.com) [ID: 1ea88fd7-6178-481e-99e9-6f9d7d0670e3]
+112. [ VERIFIED ] GUNAM SUPER SPECIALITY HOSPITAL (A UNIT OF HOSUR SUPER SPECIALITY HOSPITALS PVT LTD.,) (Domain: gunam.com) [ID: 0edb302d-817b-4fa9-9819-50ed9b363d94]
+113. [ VERIFIED ] Mahathma Eye Hospital Private Limited         (Domain: mahathmaeyehospital.com) [ID: 8453b851-10c5-4528-8105-f3e5fbef2171]
+114. [ VERIFIED ] VIKKYS - KKV(I) ASSOCIATES                    (Domain: vikkys.com) [ID: 3e981bd9-7b38-4394-b077-0402fe5d9513]
+115. [ VERIFIED ] Lime Health Studio                            (Domain: lime.net) [ID: 5ff74d75-44ff-4143-97a2-5f6d537f72d4]
+116. [ VERIFIED ] SUSI JEWELLERY CREATIONS AND CONSULTANCY      (Domain: susi.co.in) [ID: 3faf5fea-2349-451e-9f49-c9df6057fbed]
+117. [UNVERIFIED] Athipoo Design Studio                         (Domain: N/A) [ID: 44221ae7-cff0-4783-ae98-698c88ae7b16]
+118. [UNVERIFIED] Koncept Clothing                              (Domain: N/A) [ID: 860bf149-ec8c-497e-ae03-4744da0c0a63]
+119. [ VERIFIED ] Varsha Ventures                               (Domain: varsha.com) [ID: 380293c2-a007-4216-87de-5a821cb65a63]
+120. [ VERIFIED ] CLOTH & STITCH                                (Domain: clothstitch.com) [ID: 5e294d5c-27ef-4fc2-95dd-212b96d11667]
+121. [ VERIFIED ] MOTHERLAND TEXTILE INDIA PRIVATE LIMITED      (Domain: motherland.com) [ID: 99ed21f5-0f2d-4288-b9b5-b12e69fa1c8f]
+122. [UNVERIFIED] Thiruveni Textiles                            (Domain: N/A) [ID: a88cdc10-d4d4-496a-87e6-61c334532aa6]
+123. [ VERIFIED ] Great Mount Resort Pvt Ltd                    (Domain: tldn.net) [ID: bdd9fa22-2aec-4bd3-a134-531ff9eaaa01]
+
+================================================================================
+END OF REPORT
+================================================================================

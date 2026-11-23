@@ -1,0 +1,31 @@
+# Environment secrets
+.env
+*.env
+*.env.local
+!.env.example
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Environments
+.venv/
+venv/
+env/
+
+# Logs
+logs/*.log
+*.log
+
+# Storage & Source Data
+storage/source_documents/*
+!storage/source_documents/.gitkeep
+storage/processed/*
+!storage/processed/.gitkeep
+
+# Pytest & Coverage
+.pytest_cache/
+.coverage
+htmlcov/

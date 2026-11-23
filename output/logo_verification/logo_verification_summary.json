@@ -1,0 +1,22 @@
+{
+  "timestamp": "2026-11-20T08:00:39.193185+00:00",
+  "dry_run": false,
+  "total_companies_in_database": 378,
+  "total_companies_processed": 378,
+  "status_breakdown": {
+    "ALREADY_CORRECT": 98,
+    "CORRECTED": 25,
+    "NO_OFFICIAL_LOGO_FOUND": 174,
+    "IDENTITY_AMBIGUOUS": 32,
+    "ADDED": 1,
+    "FAILED": 48
+  },
+  "already_correct": 98,
+  "corrected": 25,
+  "added": 1,
+  "needs_more_evidence": 0,
+  "identity_ambiguous": 32,
+  "no_official_logo_found": 174,
+  "failures": 48,
+  "duplicate_detected": 0
+}

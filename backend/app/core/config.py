@@ -1,0 +1,97 @@
+"""Application configuration module using Pydantic Settings."""
+from pathlib import Path
+from typing import Optional
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Base backend directory
+BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
+
+
+class Settings(BaseSettings):
+    """Application settings loaded from environment and .env file."""
+
+    # Application
+    APP_NAME: str = "Nebula Intelligence Evolution"
+    APP_VERSION: str = "0.1.0"
+    ENVIRONMENT: str = Field(default="development", description="Environment: development, staging, production")
+    LOG_LEVEL: str = Field(default="INFO", description="Logging level")
+    APP_HOST: str = Field(default="0.0.0.0", description="FastAPI host")
+    APP_PORT: int = Field(default=8000, description="FastAPI port")
+
+    # Google Gemini API
+    GEMINI_API_KEY: Optional[str] = Field(default=None, description="Google Gemini API key")
+    GEMINI_MODEL: str = Field(default="gemini-2.5-flash", description="Default Gemini model")
+
+    # Supabase Credentials
+    SUPABASE_URL: Optional[str] = Field(default=None, description="Supabase Project URL")
+    SUPABASE_SERVICE_ROLE_KEY: Optional[str] = Field(default=None, description="Supabase Service Role Key")
+
+    # Storage Paths
+    STORAGE_SOURCE_DOCUMENTS_DIR: Path = Field(
+        default=BACKEND_DIR / "storage" / "source_documents",
+        description="Path for raw source documents (HTML, master company list)"
+    )
+    STORAGE_PROCESSED_DIR: Path = Field(
+        default=BACKEND_DIR / "storage" / "processed",
+        description="Path for processed artifacts"
+    )
+    LOGS_DIR: Path = Field(
+        default=BACKEND_DIR / "logs",
+        description="Path for application logs"
+    )
+
+    @field_validator("STORAGE_SOURCE_DOCUMENTS_DIR", "STORAGE_PROCESSED_DIR", "LOGS_DIR", mode="after")
+    @classmethod
+    def resolve_relative_paths(cls, v: Path) -> Path:
+        """Ensure paths resolve relative to BACKEND_DIR when provided as relative strings."""
+        if not v.is_absolute():
+            return (BACKEND_DIR / v).resolve()
+        return v
+
+    model_config = SettingsConfigDict(
+        env_file=(
+            str(BACKEND_DIR / ".env"),
+            str(BACKEND_DIR.parent / ".env")
+        ),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    @property
+    def is_gemini_configured(self) -> bool:
+        """Check if Gemini API Key is configured and non-empty."""
+        return bool(self.GEMINI_API_KEY and self.GEMINI_API_KEY.strip() and not self.GEMINI_API_KEY.startswith("your_"))
+
+    @property
+    def is_supabase_configured(self) -> bool:
+        """Check if Supabase credentials are configured and non-empty."""
+        has_url = bool(self.SUPABASE_URL and self.SUPABASE_URL.strip() and not self.SUPABASE_URL.startswith("https://your-"))
+        has_key = bool(self.SUPABASE_SERVICE_ROLE_KEY and self.SUPABASE_SERVICE_ROLE_KEY.strip() and not self.SUPABASE_SERVICE_ROLE_KEY.startswith("your_"))
+        return has_url and has_key
+
+    def get_masked_gemini_key(self) -> str:
+        """Return safe masked representation of the Gemini API key."""
+        if not self.GEMINI_API_KEY:
+            return "NOT_CONFIGURED"
+        clean = self.GEMINI_API_KEY.strip()
+        if len(clean) <= 8:
+            return "***"
+        return f"{clean[:4]}...{clean[-4:]}"
+
+    def get_masked_supabase_key(self) -> str:
+        """Return safe masked representation of the Supabase Service Role key."""
+        if not self.SUPABASE_SERVICE_ROLE_KEY:
+            return "NOT_CONFIGURED"
+        clean = self.SUPABASE_SERVICE_ROLE_KEY.strip()
+        if len(clean) <= 8:
+            return "***"
+        return f"{clean[:4]}...{clean[-4:]}"
+
+
+settings = Settings()
+
+# Ensure directories exist
+settings.STORAGE_SOURCE_DOCUMENTS_DIR.mkdir(parents=True, exist_ok=True)
+settings.STORAGE_PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+settings.LOGS_DIR.mkdir(parents=True, exist_ok=True)
