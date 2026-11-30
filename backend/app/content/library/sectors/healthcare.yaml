@@ -1,0 +1,171 @@
+# Source: [ECI] page 7. Administrative and operational support only; never clinical advice.
+id: healthcare
+name: Healthcare & Medtech
+group: existing
+site_domain: healthcare
+world: healthcare
+references: [lek]
+coverage: Hospitals and clinics; healthcare and wellness services; medical technology.
+problem: >-
+  Patient-facing administration, staff knowledge, equipment support and compliance evidence can be distributed across
+  departments and systems. Teams need faster access to approved information and better coordination without
+  compromising privacy or clinical accountability.
+
+industry:
+  what: >-
+    Hospitals, clinics, wellness providers and medtech companies combine clinical care with a large administrative and
+    operational workload: appointments, records, billing, equipment, compliance and hand-offs between departments.
+  operations: [Appointments and front desk, Patient administration and billing, Departmental procedures, Equipment and maintenance, Compliance and audit]
+  workflows:
+    - {name: Enquiry and appointment, detail: Services, preparation and scheduling}
+    - {name: Patient administration, detail: Records requests, billing and insurance}
+    - {name: Departmental work, detail: Approved procedures and protocols}
+    - {name: Equipment support, detail: Manuals, maintenance and vendors}
+    - {name: Compliance, detail: Audit evidence, training records and logs}
+  requirements: [Patient privacy and least-privilege access, Clinical accountability kept with clinicians, Approved, version-controlled information, Traceable hand-offs]
+  narration: >-
+    Healthcare organisations combine clinical care with heavy administration: appointments, records, billing,
+    equipment, compliance and hand-offs between departments, all under strict privacy and with clinical
+    accountability staying with clinicians.
+
+pain_points:
+  - id: admin
+    title: Patient-service and administrative coordination
+    source: Appointment enquiries, service navigation, preparation instructions, billing queries, records requests and follow-ups can create repetitive front-desk workload.
+    keywords: [appointment, front desk, booking, preparation, billing, insurance, records, patient, enquiry, queue, follow-up]
+    explanation: >-
+      Front-desk teams answer the same questions about services, preparation and billing every day, and follow-ups
+      depend on manual reminders. Patients may receive inconsistent instructions.
+    why: Approved patient information is spread across documents and staff, and requests arrive through many channels.
+    root_causes: [Preparation instructions in several versions, Billing and records requests handled by phone and email, No shared queue for follow-ups]
+    operational_impact: Busy front desks, repeated calls and missed follow-ups.
+    business_impact: Staff time diverted from patients and a weaker patient experience.
+    example: A patient calls twice to confirm fasting instructions for a diagnostic test.
+    roles: [Front desk, Patient administration, Billing, Department coordinators]
+    services: [enterprise, eci]
+    solution_areas: ["Appointments & queues", "Billing & insurance", Patient records]
+    eci: [Assistants limited to approved patient-service information, Permitted request intake, Queue tracking]
+    phases: [0, 2, 3, 4, 5]
+    narration: >-
+      First, patient-service and administrative coordination. Appointment enquiries, preparation instructions,
+      billing questions and records requests create a repetitive front-desk workload, and follow-ups depend on manual
+      reminders.
+    solution:
+      offer: Enterprise Transformation with ECI, alongside NEBULA's appointments, billing and patient-records solution areas.
+      how: ECI answers only from the provider's approved patient-service information, takes permitted requests, routes exceptions to staff and tracks follow-ups.
+      implementation: Separate administrative from clinical workflows, approve the FAQ and instruction sources, then introduce role-limited assistants and request tracking.
+      value: Lighter front-desk workload and consistent patient instructions.
+      dependencies: Approved patient-service content; strict privacy controls and escalation rules.
+    solution_narration: >-
+      For patient services, ECI answers only from approved instructions, records permitted requests and routes
+      exceptions to staff, without giving clinical advice.
+  - id: knowledge
+    title: Clinical and operational knowledge and equipment support
+    source: Approved protocols, department procedures, device manuals, maintenance records and vendor guidance may be difficult for the right staff to locate quickly.
+    keywords: [protocol, procedure, device, equipment, manual, maintenance, vendor, biomedical, sop, department]
+    explanation: >-
+      Staff need the current approved procedure or device manual at the moment of work. When documents are spread
+      across departments and vendors, finding them takes time.
+    why: Procedures and manuals are owned by different departments and vendors, with no single permission-aware search.
+    root_causes: [Several versions of the same procedure, Device manuals and service records stored separately, Vendor guidance in email]
+    operational_impact: Delays in equipment support and inconsistent departmental practice.
+    business_impact: Equipment downtime and compliance exposure.
+    example: A biomedical engineer searches vendor emails for the service guide of a device that has raised an error.
+    roles: [Department staff, Biomedical engineering, Nursing administration, Quality]
+    services: [enterprise, eci]
+    solution_areas: ["Pharmacy & lab", "Wards & beds"]
+    eci: [Version-controlled procedures and manuals, Staff policy lookup, Equipment maintenance requests]
+    phases: [1, 2, 3, 4]
+    narration: >-
+      Second, operational knowledge and equipment support. Approved procedures, device manuals and maintenance records
+      are hard for the right staff to find quickly.
+    solution:
+      offer: Enterprise Transformation with ECI.
+      how: Approved procedures, device manuals and maintenance records become version-controlled knowledge for staff, and equipment requests are routed and tracked.
+      implementation: Agree document owners, connect repositories with role limits, then give staff and biomedical teams assistants and a request flow.
+      value: Faster access to the approved procedure and quicker equipment support.
+      dependencies: Document owners; clear separation of administrative information from clinical advice.
+    solution_narration: >-
+      For equipment and procedures, ECI gives staff the approved, current document and routes maintenance requests
+      to the right team.
+  - id: compliance
+    title: Compliance, privacy and hand-off management
+    source: Audit evidence, training records, equipment logs, service requests and interdepartmental hand-offs require traceability and controlled access.
+    keywords: [audit, compliance, nabh, accreditation, training record, privacy, handoff, log, evidence, traceability]
+    explanation: >-
+      Audits and accreditation need evidence on demand, and hand-offs between departments must not get lost. Doing
+      this by hand is slow and risky, especially with sensitive data.
+    why: Evidence and requests are tracked in separate registers and inboxes.
+    root_causes: [Training and equipment logs kept in different places, Hand-offs made verbally or by message, Limited audit trail of who accessed what]
+    operational_impact: Time-consuming audit preparation and unresolved hand-offs.
+    business_impact: Compliance and privacy risk.
+    example: Preparing for an audit means collecting training and equipment logs from several departments by hand.
+    roles: [Quality and compliance, Department heads, Administration]
+    services: [enterprise, eci]
+    solution_areas: []
+    eci: [Least-privilege access and audit logging, Audit evidence collection, Hand-off tracking]
+    phases: [1, 4, 5]
+    narration: >-
+      And third, compliance and hand-offs. Audit evidence, training records and departmental hand-offs need
+      traceability and controlled access, which is hard to maintain by hand.
+    solution:
+      offer: Enterprise Transformation with ECI.
+      how: ECI applies least-privilege access and audit logging, collects audit evidence through governed workflows and tracks hand-offs to closure.
+      implementation: Define roles and privacy safeguards in the foundation, then automate evidence collection and hand-off tracking with human review.
+      value: Audit evidence on demand and fewer lost hand-offs.
+      dependencies: Privacy safeguards and approved integration boundaries.
+    solution_narration: >-
+      For compliance, ECI collects audit evidence and tracks hand-offs with strict access controls and a full audit
+      trail.
+
+phases:
+  0: {example: "Separate administrative from clinical workflows and map a diagnostic-preparation enquiry, its users, data sensitivity and escalation rules.", narration: "Phase Zero, Goals and Immersion. NEBULA separates administrative from clinical workflows and maps one service journey, such as a diagnostic preparation enquiry: who asks, which approved sources apply, what is sensitive and when staff must step in. Clinical decisions stay with clinicians."}
+  1: {example: "Establish strict identity and role controls, least-privilege access, privacy safeguards and audit logging.", narration: "Phase One, Foundation. Strict identity and role controls, least-privilege access, privacy safeguards and audit logging are put in place, with clear boundaries on which systems may be connected, so patient data stays protected."}
+  2: {example: "Organise approved patient-service FAQs, policies, protocols and equipment manuals with version control.", narration: "Phase Two, Knowledge. Approved patient-service FAQs, policies, protocols, equipment manuals and compliance documents are organised with version control and source references."}
+  3: {example: "A front-desk assistant explains preparation for a diagnostic service using only the approved instructions.", narration: "Phase Three, Assistants. Role-limited assistants support patient administration, staff policy lookup and equipment support, and they clearly separate administrative information from clinical advice."}
+  4: {example: "An agent records an appointment request, collects the documents and routes an exception to staff for review.", narration: "Phase Four, Agents. Permitted workflows handle appointment requests, document intake, equipment maintenance requests and audit evidence collection, always with human review."}
+  5: {example: "Service queues, equipment requests and unresolved hand-offs are tracked in one view.", narration: "Phase Five, Operations. Service queues, equipment requests, unresolved hand-offs and audit actions are tracked in one view, with turnaround times visible to the people responsible."}
+  6: {example: "Model appointment demand or equipment utilisation with de-identified data and validated assumptions.", narration: "Phase Six, Simulation. With appropriate de-identified or authorised data and validated assumptions, the organisation can model appointment demand, staffing or equipment utilisation."}
+
+practical_example:
+  title: Preparing a patient for a diagnostic service
+  pain_point: admin
+  current: [Patient calls the front desk, Staff look up the latest instructions, Requests are noted on paper or in messages, Exceptions depend on someone remembering]
+  service: Enterprise Transformation with ECI, using NEBULA's appointments solution area
+  contributions:
+    0: Map the enquiry and the clinical boundaries
+    1: Apply privacy and role controls
+    2: Make the approved patient instructions searchable
+    3: Answer from approved instructions only
+    4: Record the request and route exceptions to staff
+    5: Track the request to completion
+  improved: [Visitor asks how to prepare, ECI responds only from approved patient instructions, The permitted next step is offered and recorded, Exceptions go to staff, with no diagnosis or treatment advice]
+  integrations: [Appointment system, Approved patient-information library]
+  approvals: [Staff handle every exception and any clinical question]
+  value: Consistent instructions and a lighter front-desk load, with clinical decisions kept with clinicians.
+  narration: >-
+    Here is how it comes together. A visitor asks how to prepare for a diagnostic service. ECI responds only from the
+    provider's approved patient instructions, offers the permitted next step, routes an exception to staff and records
+    the request, without diagnosing or recommending treatment. This is an illustrative example.
+
+subsectors:
+  hospitals:
+    name: Hospitals & clinics
+    world: healthcare
+    profile: Hospitals, eye-care centres, clinics and nature-cure centres combining patient services, departmental procedures, equipment and compliance.
+    workflows: [Appointments, Admission and records, Departmental procedures, Equipment support, Discharge and follow-up]
+    examples: {admin: "Patients ask the same preparation and billing questions at the front desk every day.", compliance: "Accreditation evidence is collected from each department by hand."}
+  wellness:
+    name: Healthcare & wellness services
+    world: healthcare
+    profile: Wellness, healthcare services and medical distribution businesses serving clients and clinics, with bookings, product information and follow-ups.
+    workflows: [Enquiry, Booking or order, Service or delivery, Follow-up, Records]
+    examples: {admin: "Bookings and follow-ups are managed through phone calls and messages.", knowledge: "Product or service information differs between staff."}
+  medtech:
+    name: MedTech
+    world: healthcare
+    profile: Medical technology companies developing, supplying and supporting devices and digital health products, with documentation, training and service obligations.
+    workflows: [Product documentation, Customer onboarding, Training, Field service, Complaints and feedback]
+    examples: {knowledge: "Field teams need the right device manual and service history at a customer site.", compliance: "Service and complaint records must be traceable."}
+
+discovery_question: Which of these feels closest to your organisation's everyday workload?

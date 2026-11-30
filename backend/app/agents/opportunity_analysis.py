@@ -46,8 +46,20 @@ class BusinessOpportunityAnalysisAgent(BaseAgent):
 
         opportunities: List[BusinessOpportunity] = []
 
+        # Prefer persisted, evidence-classified opportunities from the enrichment pipeline.
+        from app.services.enriched_intelligence import get_enrichment, to_business_opportunities
+        enrichment = get_enrichment(profile.company_id)
+        if enrichment:
+            try:
+                opportunities = [BusinessOpportunity(**o) for o in to_business_opportunities(enrichment)]
+                if opportunities:
+                    logger.info("Using %d persisted enrichment opportunities for %s", len(opportunities), profile.display_name)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Could not map persisted opportunities: %s", exc)
+                opportunities = []
+
         # Try Gemini reasoning first if configured
-        if settings.is_gemini_configured:
+        if not opportunities and settings.is_gemini_configured:
             try:
                 opportunities = await self._generate_opportunities_with_gemini(profile, visitor_context)
             except Exception as exc:
@@ -234,8 +246,7 @@ Output a valid JSON array matching this structure:
             any(k in op for op in op_names_lower for k in ["coconut", "agri", "food processing", "extraction", "solar drying"])
             or any(k in prod_names_lower for k in ["coconut", "virgin coconut oil", "cocomama", "copra", "shell charcoal"])
             or any(k in overview_lower for k in ["coconut", "cocomama", "virgin coconut oil", "desiccated coconut"])
-            or "apex" in disp_name.lower()
-            or "apex" in (profile.legal_name or "").lower()
+            or "coconut" in (profile.legal_name or "").lower()
         )
 
         if has_foundry and has_wire_or_lamination:

@@ -6,6 +6,7 @@ export interface CinematicFilmScreenProps {
   presentation: CustomerPresentationContent;
   onProceedToEngagement: () => void;
   onProceedToQA: () => void;
+  onFilmComplete?: () => void;
   isMuted: boolean;
   onToggleMute: () => void;
 }

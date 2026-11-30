@@ -48,16 +48,16 @@ export const Header: React.FC<HeaderProps> = ({
         {identifiedCompany?.name && (
           <div className="hidden md:flex items-center gap-2 pl-4 border-l border-nebula-sage/15">
             <Building2 className="w-4 h-4 text-nebula-sage/70" />
-            <span className="text-sm font-medium text-slate-200 truncate max-w-[200px]">
+            <span className="text-sm font-medium text-nebula-warmgrey truncate max-w-[200px]">
               {identifiedCompany.name}
             </span>
             {identifiedCompany.isVerified !== false ? (
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400 bg-emerald-950/50 border border-emerald-800/40 px-2 py-0.5 rounded-full">
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-nebula-sage bg-nebula-teal-dark/50 border border-nebula-teal/40 px-2 py-0.5 rounded-full">
                 <ShieldCheck className="w-3 h-3" />
                 Verified
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-400 bg-amber-950/50 border border-amber-800/40 px-2 py-0.5 rounded-full">
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-nebula-blush bg-nebula-plum/50 border border-nebula-crimson/40 px-2 py-0.5 rounded-full">
                 <AlertCircle className="w-3 h-3" />
                 Unverified
               </span>
@@ -71,7 +71,7 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Test Voice Audio Button */}
         <button
           onClick={() => voiceService.testVoice()}
-          className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-nebula-surface-900 border border-nebula-sage/15 text-slate-300 hover:text-white hover:bg-nebula-surface-800 transition-colors"
+          className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-nebula-surface-900 border border-nebula-sage/15 text-nebula-warmgrey hover:text-white hover:bg-nebula-surface-800 transition-colors"
           title="Play voice audio test"
         >
           <Volume2 className="w-3.5 h-3.5 text-nebula-sage" />
@@ -83,14 +83,14 @@ export const Header: React.FC<HeaderProps> = ({
           onClick={onToggleMute}
           className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
             isMuted
-              ? 'bg-nebula-surface-900 border-nebula-sage/15 text-slate-400 hover:text-slate-200'
+              ? 'bg-nebula-surface-900 border-nebula-sage/15 text-nebula-coolgrey hover:text-nebula-warmgrey'
               : 'bg-nebula-teal/20 border-nebula-teal/50 text-nebula-sage hover:bg-nebula-teal/30 glow-sage'
           }`}
           title={isMuted ? 'Unmute voice guidance' : 'Mute voice guidance'}
         >
           {isMuted ? (
             <>
-              <VolumeX className="w-4 h-4 text-slate-400" />
+              <VolumeX className="w-4 h-4 text-nebula-coolgrey" />
               <span className="hidden sm:inline">Voice Muted</span>
             </>
           ) : (
@@ -109,7 +109,7 @@ export const Header: React.FC<HeaderProps> = ({
                 onRestartSession();
               }
             }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-nebula-surface-900 border border-nebula-sage/15 text-slate-300 hover:text-white hover:border-nebula-sage/30 hover:bg-nebula-surface-800 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-nebula-surface-900 border border-nebula-sage/15 text-nebula-warmgrey hover:text-white hover:border-nebula-sage/30 hover:bg-nebula-surface-800 transition-colors"
             title="Start new visitor session"
           >
             <RotateCcw className="w-3.5 h-3.5" />

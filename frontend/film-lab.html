@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Film Lab</title>
+    <style>
+      html, body { margin: 0; background: #05070a; color: #cbd5e1; font: 13px/1.4 system-ui, sans-serif; }
+      #bar { display: flex; gap: 8px; align-items: center; padding: 8px 12px; flex-wrap: wrap; }
+      #bar select, #bar button { background: #111827; color: #e5e7eb; border: 1px solid #334155; border-radius: 6px; padding: 4px 8px; }
+      #stage { width: 100vw; max-height: calc(100vh - 90px); aspect-ratio: 16/9; display: block; margin: 0 auto; }
+      #info { padding: 4px 12px; color: #94a3b8; font-family: monospace; }
+    </style>
+  </head>
+  <body>
+    <div id="bar"></div>
+    <canvas id="stage" width="1920" height="1080"></canvas>
+    <div id="info"></div>
+    <script type="module" src="/src/filmLab.ts"></script>
+  </body>
+</html>

@@ -61,4 +61,13 @@ dist-ssr/
 *.local
 
 # Large AI model files
+backend/storage/models/**
 backend/storage/models/
+
+# Film lab: exported plans and locally cached company logos (regenerate with backend/scripts/export_film_plans.py)
+frontend/film-lab/logos/
+frontend/film-lab/plans/
+
+# Assistant & reference videos (>100MB exceeds GitHub push limit)
+.claude/
+reference-videos/

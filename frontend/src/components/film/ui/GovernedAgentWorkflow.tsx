@@ -148,11 +148,11 @@ export const GovernedAgentWorkflow: React.FC<GovernedAgentWorkflowProps> = ({
                   </span>
                 </div>
 
-                <div className="text-xs font-bold text-slate-100 mb-1">{node.name}</div>
-                <p className="text-[11px] text-slate-300 leading-tight min-h-[36px]">{node.detail}</p>
+                <div className="text-xs font-bold text-nebula-warmgrey mb-1">{node.name}</div>
+                <p className="text-[11px] text-nebula-warmgrey leading-tight min-h-[36px]">{node.detail}</p>
 
                 <div className="mt-2 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[10px] font-mono">
-                  <span className="text-slate-400">Governance:</span>
+                  <span className="text-nebula-coolgrey">Governance:</span>
                   <span className={isApprovedNode ? 'text-emerald-400 font-bold' : 'text-amber-400 font-bold'}>
                     {isGate ? (isStamped ? 'Authorized' : 'Sign-Off Gate') : 'Audited Trace'}
                   </span>
@@ -163,7 +163,7 @@ export const GovernedAgentWorkflow: React.FC<GovernedAgentWorkflowProps> = ({
         </div>
 
         {/* Bottom Protocol Guard Banner */}
-        <div className="p-3 rounded-lg bg-[#070e17] border border-cyan-500/30 flex items-center justify-between text-xs font-mono text-slate-300">
+        <div className="p-3 rounded-lg bg-[#070e17] border border-cyan-500/30 flex items-center justify-between text-xs font-mono text-nebula-warmgrey">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
             <span>Target Action: {governedTask}</span>

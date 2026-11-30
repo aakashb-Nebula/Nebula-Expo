@@ -10,12 +10,12 @@ client = TestClient(app)
 
 
 def test_kokoro_service_status():
-    """Verify Kokoro TTS service status reports af_sarah and 1.08 speed."""
+    """Verify Kokoro TTS service status reports af_sarah and the exhibition pace (slightly brisk, not rushed)."""
     status = kokoro_tts_service.get_status()
     assert status["engine"] == "kokoro"
     assert status["runtime"] == "onnx"
     assert status["default_voice"] == "af_sarah"
-    assert status["default_speed"] == 1.08
+    assert 1.08 < status["default_speed"] <= 1.2
     assert status["sarah_ready"] is True
     assert status["available"] is True
 

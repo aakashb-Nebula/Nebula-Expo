@@ -1,0 +1,169 @@
+# Source: [ECI] page 8. Sector-level content only.
+id: agencies
+name: Sales Agencies, Traders & Enterprise Sales
+group: existing
+site_domain: agencies
+world: logistics
+references: [sidbi]
+coverage: Traders, wholesalers and distributors; exporters and sourcing agents; equipment sales and service.
+problem: >-
+  Sales execution relies on accurate product, price, stock, customer and supplier information. When these details are
+  spread across catalogues, spreadsheets, emails and ERP records, teams spend time preparing quotations, checking
+  availability and chasing updates.
+
+industry:
+  what: >-
+    Traders, distributors, exporters and equipment sellers connect suppliers with buyers. Their work is turning
+    enquiries into accurate quotations and orders, then making sure goods, documents and updates arrive on time.
+  operations: [Enquiry and product matching, Quotation and pricing, Order confirmation, Supplier and stock coordination, Dispatch and documentation]
+  workflows:
+    - {name: Enquiry, detail: Specifications, quantities and customer context}
+    - {name: Quotation, detail: Approved prices, discounts and terms}
+    - {name: Order, detail: Confirmation and stock commitment}
+    - {name: Supplier follow-up, detail: RFQs, purchase orders and lead times}
+    - {name: Dispatch, detail: Shipping documents, certificates and updates}
+  requirements: [One trusted product and price source, Fast stock checks, Approval control over discounts, Complete export and dispatch documents]
+  narration: >-
+    Traders, distributors, exporters and equipment sellers turn enquiries into accurate quotations and orders, then
+    make sure goods, documents and updates arrive on time. Speed depends on reliable product, price, stock and
+    supplier information.
+
+pain_points:
+  - id: knowledge
+    title: Product, pricing and customer knowledge fragmentation
+    source: Product specifications, catalogues, price lists, customer-specific terms, past enquiries and order history may not be easy to retrieve consistently.
+    keywords: [product, specification, catalogue, price, pricing, customer, terms, history, enquiry, sku]
+    explanation: >-
+      Catalogues, price lists and customer terms change often and live in different files. Sales teams search for the
+      right specification or price and sometimes quote from an old list.
+    why: Product and pricing information is maintained in spreadsheets and documents with no single approved version.
+    root_causes: [Several price lists in circulation, Customer-specific terms held by individual salespeople, Past enquiries not searchable]
+    operational_impact: Slower responses and inconsistent quotations.
+    business_impact: Margin leakage and lost enquiries.
+    example: Two salespeople quote different prices to the same customer for the same item.
+    roles: [Sales executives, Inside sales, Product managers]
+    services: [enterprise, eci, upskill]
+    solution_areas: ["CRM & sales pipeline"]
+    eci: [Trusted product and sales knowledge layer, Product-matching assistants, Customer context lookup]
+    phases: [0, 1, 2, 3]
+    narration: >-
+      First, product, pricing and customer knowledge is fragmented. Catalogues, price lists, customer terms and order
+      history are hard to retrieve consistently, so responses slow down and quotations vary.
+    solution:
+      offer: Enterprise Transformation with ECI, alongside NEBULA's CRM and sales-pipeline solution area.
+      how: Specifications, approved prices, policies and customer history become one trusted knowledge layer, and assistants help sales teams match products and prepare quotations.
+      implementation: Agree the approved price and catalogue sources, connect CRM and ERP with permissions, then roll out assistants to sales and service teams.
+      value: Faster, more consistent quotations and fewer pricing errors.
+      dependencies: An owner for approved price lists; CRM and ERP access.
+    solution_narration: >-
+      For product and pricing knowledge, ECI builds one trusted layer of specifications, approved prices and customer
+      history for every salesperson.
+  - id: quote
+    title: Quotation-to-order delays
+    source: Enquiry qualification, product matching, stock checks, quotation preparation, discount approvals and order confirmation can involve multiple manual hand-offs.
+    keywords: [quotation, quote, order, discount, approval, stock check, enquiry, conversion, delay, follow-up]
+    explanation: >-
+      Turning an enquiry into an order takes several hand-offs: qualification, matching, stock checks, quotation,
+      discount approval and confirmation. Each wait adds delay.
+    why: Each step needs information from a different system or person.
+    root_causes: [Stock checked by phone or email, Discount approvals chased manually, No view of open quotations]
+    operational_impact: Long quotation cycles and missed follow-ups.
+    business_impact: Lost orders to faster competitors.
+    example: A quotation waits a day for a discount approval that nobody knew was pending.
+    roles: [Sales, Sales managers, Stores, Accounts]
+    services: [enterprise, eci]
+    solution_areas: ["Proposals & invoicing", "CRM & sales pipeline"]
+    eci: [Quotation drafts from approved rules, Stock checks where integrated, Discount approval routing]
+    phases: [3, 4, 5]
+    narration: >-
+      Second, quotation-to-order delays. Qualification, stock checks, quotation preparation and discount approvals
+      involve several manual hand-offs, and every wait risks the order.
+    solution:
+      offer: Enterprise Transformation with ECI, alongside NEBULA's proposals and invoicing solution area.
+      how: ECI captures the enquiry, checks stock where integrated, drafts the quotation from approved pricing rules and routes discounts for approval.
+      implementation: Define pricing rules and approval thresholds, connect stock data, then run quotation workflows with an open-quotations view.
+      value: Shorter quotation cycles and no forgotten approvals.
+      dependencies: Approved pricing rules and discount thresholds; stock data integration.
+    solution_narration: >-
+      For quotation delays, ECI drafts quotations from approved pricing rules, checks stock and routes discounts for
+      approval.
+  - id: fulfilment
+    title: Supplier, export and fulfilment follow-up
+    source: RFQs, purchase orders, shipping documents, certificates, dispatch status and customer updates need completeness checks and coordinated follow-up.
+    keywords: [supplier, export, shipping, certificate, dispatch, purchase order, rfq, documentation, customs, delivery]
+    explanation: >-
+      Every order depends on suppliers, documents and dispatch steps. Missing certificates, late purchase orders or
+      unanswered supplier messages surface late.
+    why: Follow-ups are tracked in inboxes and documents are checked manually.
+    root_causes: [Document completeness checked by hand, Supplier reminders depend on individuals, Customers not updated proactively]
+    operational_impact: Delayed shipments and repeated customer enquiries.
+    business_impact: Penalties, unhappy buyers and extra coordination effort.
+    example: A shipment is held because a certificate was missing from the export document set.
+    roles: [Export documentation, Purchase, Logistics coordinators, Customer service]
+    services: [enterprise, eci]
+    solution_areas: [Client portal]
+    eci: [Document completeness checks, Supplier reminders, Dispatch status updates]
+    phases: [2, 4, 5, 6]
+    narration: >-
+      And third, supplier, export and fulfilment follow-up. Purchase orders, shipping documents and certificates need
+      completeness checks and coordinated follow-up that often depends on individual inboxes.
+    solution:
+      offer: Enterprise Transformation with ECI.
+      how: ECI checks document sets for completeness, reminds suppliers, tracks dispatch status and prepares customer updates for review.
+      implementation: Define document checklists per order type, connect purchase and dispatch records, then automate reminders and status tracking.
+      value: Fewer held shipments and proactive customer updates.
+      dependencies: Document checklists and access to purchase and dispatch records.
+    solution_narration: >-
+      For fulfilment, ECI checks every document set, reminds suppliers and keeps customers updated on dispatch.
+
+phases:
+  0: {example: "Map enquiry-to-order with sales roles, product families, pricing rules, approval thresholds and stock sources.", narration: "Phase Zero, Goals and Immersion. NEBULA maps enquiry-to-order or sourcing-to-delivery with your team: the sales roles, product families, pricing rules, approval thresholds, stock sources and customer channels. The bottlenecks and success measures are agreed first."}
+  1: {example: "Connect approved CRM, ERP, catalogue and inventory sources with permissions for pricing and customer data.", narration: "Phase One, Foundation. Approved CRM, ERP, catalogue, inventory and communication sources are connected, with permissions for customer data, pricing and commercial approvals."}
+  2: {example: "Create a trusted knowledge layer of specifications, approved prices, policies and customer history.", narration: "Phase Two, Knowledge. A trusted product and sales knowledge layer brings together specifications, catalogues, approved prices, policies, customer history and export documentation."}
+  3: {example: "A salesperson asks for the item matching a buyer's specification and receives catalogue options with approved prices.", narration: "Phase Three, Assistants. Sales and service teams get assistants for product matching, customer context, quotation preparation and policy lookup. For example, a salesperson finds the item matching a buyer's specification in seconds."}
+  4: {example: "An agent drafts a quotation from approved pricing rules, checks stock and routes a discount for approval.", narration: "Phase Four, Agents. Governed workflows capture enquiries, draft quotations, check stock, route discount approvals, remind suppliers and check document completeness, all within approved rules."}
+  5: {example: "Open quotations, pending approvals, supplier responses and fulfilment commitments appear in one view.", narration: "Phase Five, Operations. Open quotations, pending approvals, order exceptions, supplier responses and delivery commitments appear in one view, each with a clear owner."}
+  6: {example: "Compare demand, stock and lead-time scenarios using connected history.", narration: "Phase Six, Simulation. Using connected history, the business can compare demand, stock, lead-time or pipeline scenarios, while people keep control of prices and commercial commitments."}
+
+practical_example:
+  title: A buyer's specification, quoted and followed up
+  pain_point: quote
+  current: [Buyer emails a specification, Salesperson searches catalogues and price lists, Stock is checked by phone, Discount approval is chased, Follow-up depends on memory]
+  service: Enterprise Transformation with ECI, using NEBULA's CRM and proposals solution areas
+  contributions:
+    0: Map enquiry-to-order and approval thresholds
+    1: Connect CRM, catalogue and stock with permissions
+    2: Build the trusted product and price knowledge
+    3: Match the specification to catalogue items
+    4: Draft the quotation and route the discount
+    5: Track the buyer follow-up
+  improved: [Buyer asks for a specification, ECI finds matching catalogue items, Live stock is checked if integrated, A quotation draft uses approved pricing rules, Any discount is routed for approval and the follow-up is tracked]
+  integrations: [Catalogue and price list, Stock or ERP, CRM]
+  approvals: [Sales manager approves discounts]
+  value: Faster, consistent quotations and no forgotten follow-ups.
+  narration: >-
+    Here is how it comes together. A buyer asks for a particular product specification. ECI finds matching catalogue
+    items, checks live stock if integrated, prepares a quotation draft using approved pricing rules, routes any discount
+    for approval and tracks the buyer follow-up. This is an illustrative example.
+
+subsectors:
+  traders:
+    name: Traders, wholesalers & distributors
+    world: logistics
+    profile: Wholesalers and distributors of materials, electronics, equipment and consumer goods, handling many products, customers and suppliers at once.
+    workflows: [Enquiry, Quotation, Order and stock, Supplier follow-up, Dispatch]
+    examples: {knowledge: "Price lists for hundreds of items are updated in spreadsheets shared by email.", quote: "Stock is confirmed by phone before each quotation."}
+  exporters:
+    name: Exporters & sourcing agents
+    world: logistics
+    profile: Exporters and sourcing agents connecting overseas buyers with manufacturers, managing samples, orders, inspections and export documents.
+    workflows: [Buyer enquiry, Supplier sourcing, Samples and approval, Production follow-up, Export documentation]
+    examples: {fulfilment: "Export documents are checked by hand before each shipment.", quote: "Buyer approvals on samples are tracked in email threads."}
+  equipment_sales:
+    name: Equipment sales & service
+    world: machining
+    profile: Sellers of equipment who also install and service it, combining quotations with technical support and spares.
+    workflows: [Enquiry and demo, Quotation, Installation, Service, Spares]
+    examples: {knowledge: "Service engineers need installation details and manuals for each customer.", quote: "Configurations and prices are confirmed with the principal by email."}
+
+discovery_question: Which of these is closest to what slows your sales down?

@@ -57,8 +57,8 @@ class CentralChallenge(BaseModel):
 
 
 class ECIRole(BaseModel):
-    """Role and architectural position of ECI (Enterprise Contextual Intelligence)."""
-    name: str = Field(default="Nebula ECI Contextual Intelligence Layer")
+    """Role and architectural position of ECI (Enterprise Chat Interface)."""
+    name: str = Field(default="Nebula ECI Chat Interface Layer")
     layer_type: str = Field(default="Autonomous Orchestration & Telemetry Synthesis")
     core_focus: str
     contextual_data_sources: List[str] = Field(default_factory=list, description="Assets connected into ECI")

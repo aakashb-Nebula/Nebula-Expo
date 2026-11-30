@@ -20,6 +20,7 @@ class NebulaExtractor:
     def __init__(self) -> None:
         self.html_path = settings.STORAGE_SOURCE_DOCUMENTS_DIR / "nebula.html"
         self.supabase = supabase_manager
+        self._parsed_cache: Optional[Dict[str, Any]] = None
 
     def extract_js_object(self, var_name: str, text: str) -> Optional[str]:
         """Extract a JavaScript object or array literal from script text."""
@@ -55,8 +56,11 @@ class NebulaExtractor:
                                 return text[start : i + 1]
         return None
 
-    def parse_source_file(self) -> Dict[str, Any]:
+    def parse_source_file(self, force_reload: bool = False) -> Dict[str, Any]:
         """Parse nebula.html deterministically extracting text, metadata, and bundled data structures."""
+        if not force_reload and self._parsed_cache is not None:
+            return self._parsed_cache
+
         if not self.html_path.exists():
             raise FileNotFoundError(f"Source file not found at {self.html_path}")
 
@@ -107,7 +111,7 @@ class NebulaExtractor:
             tag.decompose()
         visible_text = soup_copy.get_text(separator="\n", strip=True)
 
-        return {
+        result = {
             "title": title,
             "journeys": journeys,
             "stories": stories,
@@ -116,6 +120,8 @@ class NebulaExtractor:
             "visible_text": visible_text,
             "raw_html": content,
         }
+        self._parsed_cache = result
+        return result
 
     def run_pipeline(self) -> Dict[str, Any]:
         """Execute full Nebula knowledge extraction, validation, Supabase ingestion, and read-back verification."""

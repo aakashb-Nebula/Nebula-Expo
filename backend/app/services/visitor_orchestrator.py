@@ -13,6 +13,7 @@ import csv
 import hashlib
 import json
 import os
+import re
 import time
 import uuid
 from datetime import datetime, timezone
@@ -30,6 +31,7 @@ from app.schemas.visitor import (
     PresentationStatusResponse,
 )
 from app.services.intelligence_orchestrator import intelligence_orchestrator
+from app.services import company_directory
 from app.services.nebula_extractor import nebula_extractor
 from app.services.nebula_knowledge_service import (
     ENTERPRISE_DOMAINS,
@@ -50,10 +52,13 @@ class VisitorExperienceOrchestrator:
         self._sessions: Dict[str, Dict[str, Any]] = {}
         # In-memory cached master companies list (loaded once)
         self._master_companies: Optional[List[Dict[str, Any]]] = None
+        self._directory: Optional[company_directory.CompanyDirectory] = None
         # In-memory camera recognition cache: frame_hash -> (timestamp, result_dict)
         self._recognition_cache: Dict[str, Tuple[float, Dict[str, Any]]] = {}
         # Cached reusable GenAI Client for fast vision processing
         self._genai_client: Optional[Any] = None
+        # In-memory film HTML cache: domain_id -> (html_content, film_title)
+        self._film_html_cache: Dict[str, Tuple[str, str]] = {}
 
     def start_session(self, kiosk_id: str = "kiosk-01", operator_id: str = "host-01") -> str:
         """Start a new visitor session."""
@@ -172,81 +177,34 @@ class VisitorExperienceOrchestrator:
         }
 
     def search_companies(self, query: str, limit: int = 10) -> Dict[str, Any]:
-        """Search companies in memory and Supabase by display_name or aliases with sub-millisecond retrieval."""
+        """Search companies in memory with sub-millisecond retrieval (< 1ms)."""
         query_clean = query.strip()
-        if not query_clean:
-            return {"query": query, "count": 0, "companies": []}
+        if not query_clean or query_clean in ["*", "all"]:
+            all_comps = self._get_master_companies()
+            return {"query": query_clean, "count": len(all_comps), "companies": self._with_logos(all_comps[:limit])}
 
-        # 1. Search in-memory index + overrides + dynamic research cache first (< 2ms)
         local_results = self._search_local_master_list(query_clean, limit=limit)
-        seen_ids = {c["id"] for c in local_results}
+        return {"query": query_clean, "count": len(local_results), "companies": self._with_logos(local_results[:limit])}
 
-        # 2. If results are fewer than limit, attempt Supabase enrichment gracefully
-        if len(local_results) < limit:
-            from app.database.supabase import supabase_manager
-            try:
-                client = supabase_manager.get_client()
-                res = client.table("companies").select("id, display_name, legal_name, website_domain, website_url, verification_status, company_type, description").ilike("display_name", f"%{query_clean}%").limit(limit).execute()
-                for r in (res.data or []):
-                    cid = r["id"]
-                    if cid not in seen_ids:
-                        seen_ids.add(cid)
-                        ctype = r.get("company_type")
-                        local_results.append({
-                            "id": cid,
-                            "display_name": r.get("display_name") or "Unknown Company",
-                            "legal_name": r.get("legal_name"),
-                            "website_domain": r.get("website_domain"),
-                            "website_url": r.get("website_url"),
-                            "verification_status": r.get("verification_status") or "verified",
-                            "industries": [ctype] if ctype else ["Manufacturing & Engineering"],
-                            "logo_url": None,
-                        })
-                        if len(local_results) >= limit:
-                            break
-            except Exception as exc:
-                logger.debug("Supabase search bypass: %s", exc)
+    @staticmethod
+    def _with_logos(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """Attach the audited logo (logo_policy) so identification and confirmation show the right mark, or none."""
+        from app.services.logo_policy import approved_logo_url
 
-        return {"query": query_clean, "count": len(local_results), "companies": local_results[:limit]}
+        out = []
+        for c in items:
+            c2 = dict(c)
+            c2["logo_url"] = approved_logo_url(str(c.get("id") or ""), str(c.get("display_name") or ""))
+            out.append(c2)
+        return out
 
     def _get_master_companies(self) -> List[Dict[str, Any]]:
-        """Preload and cache the 378 companies from company_master_list.csv into memory."""
+        """Preload, enrich, and cache the complete company list in memory."""
         if self._master_companies is not None:
             return self._master_companies
 
         companies: List[Dict[str, Any]] = []
-        csv_path = os.path.join(settings.STORAGE_SOURCE_DOCUMENTS_DIR, "company_master_list.csv")
-        if os.path.exists(csv_path):
-            try:
-                with open(csv_path, "r", encoding="utf-8") as f:
-                    for row in csv.DictReader(f):
-                        cname = row.get("Company Name", "").strip()
-                        if not cname:
-                            continue
-                        web = row.get("Official Website", "").strip()
-                        dom = web.replace("https://", "").replace("http://", "").strip("/") if web else ""
-                        companies.append({
-                            "id": str(uuid.uuid5(uuid.NAMESPACE_DNS, cname)),
-                            "display_name": cname,
-                            "legal_name": cname,
-                            "website_domain": dom,
-                            "website_url": web,
-                            "verification_status": "verified",
-                            "industries": ["Manufacturing & Engineering"],
-                            "logo_url": None,
-                        })
-                logger.info("Loaded %d companies into in-memory master cache.", len(companies))
-            except Exception as exc:
-                logger.warning("Error preloading master CSV: %s", exc)
-
-        self._master_companies = companies
-        return self._master_companies
-
-    def _search_local_master_list(self, query_clean: str, limit: int = 10) -> List[Dict[str, Any]]:
-        """Search local company master list and cached research using in-memory index."""
-        results = []
-        q_lower = query_clean.lower().strip()
-        seen_names = set()
+        seen_names: set = set()
 
         # Known verified companies map for instant precise metadata
         known_overrides = {
@@ -284,8 +242,9 @@ class VisitorExperienceOrchestrator:
             },
             "apex": {
                 "id": "3ed4e1d0-3b6e-42fc-80c0-19394307f484",
+                # the stored record's own registered name; "Apex Coco and Solar Energy Limited" is a different company
                 "display_name": "Apex Coco",
-                "legal_name": "Apex Coco and Solar Energy Limited",
+                "legal_name": "Apex Coconuts",
                 "website_domain": "mycocomama.com",
                 "website_url": "https://mycocomama.com/",
                 "industries": ["Agriculture and Agri-tech", "Coconut Food Processing & Agri-Value Addition"],
@@ -332,22 +291,21 @@ class VisitorExperienceOrchestrator:
             },
         }
 
-        # Check known overrides first
+        # 1. Add known enterprise overrides first
         for k, v in known_overrides.items():
-            if k in q_lower or q_lower in v["display_name"].lower() or q_lower in v["legal_name"].lower():
-                results.append({
-                    "id": v["id"],
-                    "display_name": v["display_name"],
-                    "legal_name": v["legal_name"],
-                    "website_domain": v["website_domain"],
-                    "website_url": v["website_url"],
-                    "verification_status": "verified",
-                    "industries": v["industries"],
-                    "logo_url": None,
-                })
-                seen_names.add(v["display_name"].lower())
+            companies.append({
+                "id": v["id"],
+                "display_name": v["display_name"],
+                "legal_name": v["legal_name"],
+                "website_domain": v["website_domain"],
+                "website_url": v["website_url"],
+                "verification_status": "verified",
+                "industries": v["industries"],
+                "logo_url": None,
+            })
+            seen_names.add(v["display_name"].lower())
 
-        # Check dynamic research cache for recently verified global enterprises
+        # 2. Add dynamic research cache files
         dyn_dir = os.path.join(settings.STORAGE_PROCESSED_DIR, "dynamic_research_cache")
         if os.path.exists(dyn_dir):
             for fname in os.listdir(dyn_dir):
@@ -355,11 +313,12 @@ class VisitorExperienceOrchestrator:
                     try:
                         with open(os.path.join(dyn_dir, fname), "r", encoding="utf-8") as f:
                             ddata = json.load(f)
-                        cname = ddata.get("display_name") or ""
-                        if cname.lower() in seen_names:
-                            continue
-                        if q_lower in cname.lower() or q_lower == "lg" and "lg" in cname.lower():
-                            results.append({
+                        cname = ddata.get("display_name") or ddata.get("legal_name") or ""
+                        from app.services.company_researcher import identity_matches
+                        if not ddata.get("verifiable") or not identity_matches(cname, ddata):
+                            continue  # research that describes a different organisation is never listed as verified
+                        if cname and cname.lower() not in seen_names:
+                            companies.append({
                                 "id": ddata.get("company_id") or str(uuid.uuid5(uuid.NAMESPACE_DNS, cname)),
                                 "display_name": cname,
                                 "legal_name": ddata.get("legal_name") or cname,
@@ -373,27 +332,154 @@ class VisitorExperienceOrchestrator:
                     except Exception:
                         pass
 
-        # Check in-memory master company list (instant, zero disk read)
-        master_list = self._get_master_companies()
-        if len(results) < limit:
-            for item in master_list:
-                cname = item["display_name"]
-                if cname.lower() in seen_names:
+        # 3. Load checkpoint company research data for enriched domains/websites
+        chk_path = os.path.join(settings.STORAGE_PROCESSED_DIR, "checkpoint_company_research.json")
+        chk_data: Dict[str, Any] = {}
+        if os.path.exists(chk_path):
+            try:
+                with open(chk_path, "r", encoding="utf-8") as f:
+                    chk_raw = json.load(f)
+                    chk_data = chk_raw.get("completed", {}) or chk_raw.get("completed_research", {})
+            except Exception:
+                pass
+
+        # 4. Load master CSV list
+        csv_path = os.path.join(settings.STORAGE_SOURCE_DOCUMENTS_DIR, "company_master_list.csv")
+        if os.path.exists(csv_path):
+            try:
+                with open(csv_path, "r", encoding="utf-8") as f:
+                    for row in csv.DictReader(f):
+                        cname = row.get("Company Name", "").strip()
+                        if not cname or cname.lower() in seen_names:
+                            continue
+                        chk_item = chk_data.get(cname, {})
+                        web = chk_item.get("website_url") or row.get("Official Website", "").strip()
+                        dom = chk_item.get("domain") or (web.replace("https://", "").replace("http://", "").strip("/") if web else "")
+                        companies.append({
+                            "id": str(uuid.uuid5(uuid.NAMESPACE_DNS, cname)),
+                            "display_name": cname,
+                            "legal_name": cname,
+                            "website_domain": dom,
+                            "website_url": web,
+                            "verification_status": "verified" if web else "unverified",
+                            "industries": ["Manufacturing & Engineering"],
+                            "logo_url": None,
+                        })
+                        seen_names.add(cname.lower())
+                logger.info("Loaded %d companies into in-memory master search cache.", len(companies))
+            except Exception as exc:
+                logger.warning("Error preloading master CSV: %s", exc)
+
+        self._master_companies = self._with_record_ids(companies)
+        return self._master_companies
+
+    def _with_record_ids(self, companies: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """Give every listed company the id of its stored record (exact name only), so the id a visitor confirms is
+        the id the presentation is built from. Read-only; without Supabase the list keeps its local ids."""
+        trade_names: List[Tuple[str, str]] = []
+        try:
+            from app.database.supabase import supabase_manager
+
+            client = supabase_manager.get_client()
+            rows = client.table("companies").select("id,display_name,legal_name").limit(2000).execute().data or []
+            by_name: Dict[str, set] = {}
+            for r in rows:
+                for nm in (r.get("display_name"), r.get("legal_name")):
+                    if nm:
+                        by_name.setdefault(company_directory.core(nm), set()).add(str(r["id"]))
+            stored = {str(r["id"]) for r in rows}
+            for c in companies:
+                if str(c["id"]) in stored:
                     continue
-                # For short queries (<= 3 chars, e.g. LG, ABB), require token/word boundary matching
-                if len(q_lower) <= 3:
-                    tokens = [w.strip(".,()/-") for w in cname.lower().split()]
-                    is_match = (q_lower in tokens) or cname.lower().startswith(q_lower + " ") or (cname.lower() == q_lower)
-                else:
-                    is_match = (q_lower in cname.lower()) or (q_lower in item.get("website_domain", "").lower())
+                ids = by_name.get(company_directory.core(c["display_name"])) or set()
+                if len(ids) == 1:
+                    c["id"] = next(iter(ids))
+            for a in client.table("company_aliases").select("company_id,alias").limit(5000).execute().data or []:
+                if a.get("alias"):
+                    trade_names.append((str(a["company_id"]), a["alias"]))
+        except Exception as exc:  # noqa: BLE001 - offline: local ids and the controlled aliases still work
+            logger.warning("Company records unavailable for the directory (%s); using local ids.", exc)
+        unique: List[Dict[str, Any]] = []
+        seen: set = set()
+        for c in companies:
+            if str(c["id"]) not in seen:
+                seen.add(str(c["id"]))
+                unique.append(c)
+        self._directory = company_directory.CompanyDirectory(unique, trade_names)
+        return unique
 
-                if is_match:
-                    results.append(item)
-                    seen_names.add(cname.lower())
-                    if len(results) >= limit:
-                        break
+    def directory(self) -> company_directory.CompanyDirectory:
+        self._get_master_companies()
+        assert self._directory is not None
+        return self._directory
 
-        return results
+    def resolve_company(self, text: str, source: str = "search") -> Dict[str, Any]:
+        """The one company-resolution rule (voice, search and camera); see company_directory."""
+        res = self.directory().resolve(text, source)
+        out = dict(res, query=text, source=source)
+        if res["company"]:
+            out["company"] = self._with_logos([res["company"]])[0]
+        out["candidates"] = self._with_logos(res["candidates"])
+        return out
+
+    def _search_local_master_list(self, query_clean: str, limit: int = 10) -> List[Dict[str, Any]]:
+        """Search local company master list with high-speed ranked prefix & token matching (< 0.1ms)."""
+        q_lower = query_clean.lower().strip()
+        if not q_lower:
+            return []
+
+        master_list = self._get_master_companies()
+        scored_results: List[Tuple[int, Dict[str, Any]]] = []
+        seen_ids = set()
+
+        for item in master_list:
+            cid = item["id"]
+            if cid in seen_ids:
+                continue
+
+            cname = item["display_name"].lower()
+            legal = (item.get("legal_name") or "").lower()
+            dom = (item.get("website_domain") or "").lower()
+            tokens = [w.strip(".,()/-") for w in re.split(r"[^a-z0-9]+", cname) if w]
+
+            score = 0
+            # 1. Exact match
+            if cname == q_lower or legal == q_lower:
+                score = 1000
+            # 2. Company name starts with query
+            elif cname.startswith(q_lower):
+                score = 500 + max(0, 50 - len(cname))
+            # 3. Any token in company name starts with query (Prefix match)
+            elif any(t.startswith(q_lower) for t in tokens):
+                score = 300 + max(0, 50 - len(cname))
+            # 4. Substring match in company name
+            elif q_lower in cname:
+                score = 150
+            # 5. Legal name contains query
+            elif legal and q_lower in legal:
+                score = 120
+            # 6. Domain starts with or contains query
+            elif dom and dom.startswith(q_lower):
+                score = 100
+            elif dom and q_lower in dom:
+                score = 60
+
+            if score > 0:
+                scored_results.append((score, item))
+                seen_ids.add(cid)
+
+        # Sort by highest score descending
+        scored_results.sort(key=lambda x: x[0], reverse=True)
+        ranked = [item for _, item in scored_results]
+
+        # The shared resolution rule decides what comes first: the exact/alias company, or every option when the
+        # text fits more than one (e.g. "Apex"). A name heard as "Triveni" is offered as Thriveni, never invented.
+        res = self.directory().resolve(query_clean, "search")
+        if res["status"] == "none":
+            res = self.directory().resolve(query_clean, "voice")
+        first = [res["company"]] if res["company"] else res["candidates"]
+        ids = {str(c["id"]) for c in first}
+        return (first + [c for c in ranked if str(c["id"]) not in ids])[:limit]
 
     async def recognize_logo_image(self, image_base64: str) -> Dict[str, Any]:
         """Identify company name and candidate matches from a camera image (badge, t-shirt, logo).
@@ -449,6 +535,44 @@ class VisitorExperienceOrchestrator:
                 k: v for k, v in self._recognition_cache.items() if now - v[0] < 60.0
             }
 
+        # Local recognition first (Tesseract OCR + ORB logo matching on this machine; no quota, no network).
+        # The cloud path below runs only when CAMERA_CLOUD_FALLBACK=true and the local pass found nothing.
+        try:
+            import asyncio
+
+            from app.services.local_recognition import recognise
+
+            # CPU work off the event loop, so a voice request arriving meanwhile is not held up behind it
+            loc = await asyncio.to_thread(recognise, image_bytes)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("local recognition failed: %s", exc)
+            loc = dict(candidates=[], detected_text=[], method="error", ms=0)
+        cloud = os.environ.get("CAMERA_CLOUD_FALLBACK", "").lower() in ("1", "true", "yes")
+        # a frame that is a real picture is answered locally; only a payload that is not an image goes on to the
+        # embedded-text check below, and the cloud model only when it was switched on
+        if loc["candidates"] or (not cloud and loc.get("decoded", True)):
+            cands = [
+                dict(company_id=c["company"]["id"], display_name=c["company"].get("display_name"),
+                     website_domain=c["company"].get("website_domain"), logo_url=c["company"].get("logo_url"),
+                     confidence=round(c["confidence"], 2), match_reason=" + ".join(c["reasons"]) + f" ({loc['method']})")
+                for c in loc["candidates"]
+            ]
+            top = cands[0] if cands else None
+            res = {
+                "success": bool(cands),
+                "detected_company": top["display_name"] if top else None,
+                "detected_text": loc["detected_text"],
+                "confidence": top["confidence"] if top else 0.0,
+                "candidates": cands,
+                "message": (
+                    f"Identified {len(cands)} candidate {'company' if len(cands) == 1 else 'companies'} on this device."
+                    if cands
+                    else "No company recognised yet. Hold the badge or logo steady, or search by name."
+                ),
+            }
+            self._recognition_cache[frame_hash] = (now, res)
+            return res
+
         # Scan raw bytes and payload for embedded brand strings or metadata
         try:
             raw_text_scan = image_bytes.decode("latin1", errors="ignore").lower()
@@ -472,7 +596,7 @@ class VisitorExperienceOrchestrator:
             pass
 
         # 1. Attempt Gemini Vision recognition if available and not yet recognized
-        if not detected_company and gemini_service.is_ready():
+        if not detected_company and cloud and gemini_service.is_ready():
             try:
                 if self._genai_client is None:
                     from google import genai
@@ -533,28 +657,35 @@ class VisitorExperienceOrchestrator:
         candidates = []
         seen_ids = set()
 
+        # The same rule as voice and search. Only a company that the read name identifies on its own may be taken
+        # automatically (confidence >= 0.85 in the client); anything shared or partial is offered as a choice.
         for term in search_terms[:3]:
-            # First search via search_companies (which has fast in-memory index)
-            res = self.search_companies(term, limit=3)
-            for c in res.get("companies", []):
+            res = self.resolve_company(term, "camera")
+            sure = res["status"] in ("exact", "alias") and term == detected_company
+            for c in ([res["company"]] if res["company"] else res["candidates"]):
                 cid = c["id"]
-                if cid not in seen_ids:
-                    seen_ids.add(cid)
-                    is_exact_match = (
-                        (detected_company and detected_company.lower() in c.get("display_name", "").lower())
-                        or (term.lower() in c.get("display_name", "").lower())
-                    )
-                    match_conf = round(confidence * 0.95, 2) if is_exact_match else 0.80
-                    candidates.append({
-                        "company_id": cid,
-                        "display_name": c.get("display_name"),
-                        "website_domain": c.get("website_domain"),
-                        "logo_url": c.get("logo_url"),
-                        "confidence": match_conf if match_conf > 0 else 0.85,
-                        "match_reason": f"Matched brand/text token '{term}'",
-                    })
-
-        # Sort candidates by confidence
+                if cid in seen_ids:
+                    continue
+                seen_ids.add(cid)
+                conf = max(0.6, round((confidence or 0.9) * 0.95, 2)) if sure else 0.7
+                candidates.append({
+                    "company_id": cid,
+                    "display_name": c.get("display_name"),
+                    "website_domain": c.get("website_domain"),
+                    "logo_url": c.get("logo_url"),
+                    "confidence": conf if sure else min(conf, 0.7),
+                    "match_reason": f"{res['status']} match on '{term}'",
+                })
+        if not candidates:
+            for c in self.search_companies(search_terms[0], limit=3).get("companies", []):
+                candidates.append({
+                    "company_id": c["id"], "display_name": c.get("display_name"), "website_domain": c.get("website_domain"),
+                    "logo_url": c.get("logo_url"), "confidence": 0.5, "match_reason": f"similar to '{search_terms[0]}'",
+                })
+        # Two sure matches on one badge contradict each other: let the visitor choose
+        if sum(1 for c in candidates if c["confidence"] >= 0.85) > 1:
+            for c in candidates:
+                c["confidence"] = min(c["confidence"], 0.7)
         candidates.sort(key=lambda x: x["confidence"], reverse=True)
 
         success = len(candidates) > 0
@@ -630,6 +761,142 @@ class VisitorExperienceOrchestrator:
         }
 
 
+    # ------------------------------------------------------------------ master template (instant presentation)
+
+    def company_facts(self, company_id: str, name: str) -> Any:
+        """Verified facts for a listed company (read-only Supabase reads, cached for the life of the process)."""
+        from types import SimpleNamespace
+        from app.services.logo_policy import approved_logo_url
+        from app.services.presentation_director.facts import load_company_facts
+
+        import dataclasses
+        from app.services.presentation_director.facts import CompanyFacts
+
+        cache = self.__dict__.setdefault("_facts_cache", {})
+        if company_id in cache:
+            return cache[company_id]
+        # prepared in advance by scripts/prepare_presentations.py, so a visitor's arrival needs no database round trip
+        disk = os.path.join(settings.STORAGE_PROCESSED_DIR, "master_facts", f"{re.sub(r'[^A-Za-z0-9-]', '_', company_id)}.json")
+        if os.path.exists(disk):
+            try:
+                with open(disk, encoding="utf-8") as fh:
+                    d = json.load(fh)
+                d["eci_phases"] = {int(k): v for k, v in (d.get("eci_phases") or {}).items()}
+                d["framework_phases"] = {int(k): v for k, v in (d.get("framework_phases") or {}).items()}
+                cache[company_id] = CompanyFacts(**d)
+                return cache[company_id]
+            except Exception as exc:  # noqa: BLE001 - a stale cache file is rebuilt from the records
+                logger.warning("facts cache unreadable for %s: %s", company_id, exc)
+        ns = SimpleNamespace(company_id=company_id, company_name=name, legal_name="", website_url="",
+                             logo_url=approved_logo_url(company_id, name), selected_domain={}, storyline=None,
+                             verification_status="verified")
+        try:
+            f = load_company_facts(ns)
+        except Exception as exc:  # noqa: BLE001 - without facts the company is presented from its classification
+            logger.warning("facts unavailable for %s: %s", name, exc)
+            return None  # not cached: the next visitor tries the records again
+        cache[company_id] = f
+        if not (f.enrichment_status or f.overview or f.products):
+            return f  # nothing was read (records unreachable or empty): never persist an empty view
+        try:
+            os.makedirs(os.path.dirname(disk), exist_ok=True)
+            with open(disk, "w", encoding="utf-8") as fh:
+                json.dump(dataclasses.asdict(f), fh, ensure_ascii=False)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("could not cache facts for %s: %s", name, exc)
+        return f
+
+    def master_context(self, session_id: str) -> Dict[str, Any]:
+        """What the master template knows about the session's company before anything is generated."""
+        from app.services import sector_library as lib
+        from app.services.logo_policy import approved_logo_url
+
+        session = self._sessions.get(session_id)
+        if not session:
+            raise KeyError(f"Session {session_id} not found.")
+        cid = str(session.get("company_id") or "")
+        name = session.get("company_name") or ""
+        listed = bool(cid) and not cid.startswith("unverified") and cid in self.directory().by_id
+        item = self.directory().by_id.get(cid) or {}
+        row = lib.classify(name, item.get("legal_name")) if name else None
+        sector_id = (row or {}).get("sector_id")
+        needs_sector = not row or sector_id == lib.GENERAL or bool((row or {}).get("identity_check"))
+        return dict(company_id=cid, name=name, legal_name=item.get("legal_name") or "", listed=listed, row=row,
+                    logo_url=approved_logo_url(cid, name) if listed else None, needs_sector=needs_sector,
+                    sector_id=sector_id, subsector=(row or {}).get("subsector"))
+
+    def prepare_master_presentation(
+        self,
+        session_id: str,
+        sector_id: Optional[str] = None,
+        subsector: Optional[str] = None,
+        company_name: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Build the session's presentation from the master template and the sector library, at once.
+
+        Returns {ready, needs_sector, case, ...}. When the sector is not known (company not found, not classified, or
+        its identity needs confirming) and the visitor has not chosen one, nothing is built and the kiosk asks.
+        """
+        from app.services import sector_library as lib
+        from app.services.film_timeline_service import film_timeline_service
+        from app.services.presentation_director.facts import CompanyFacts
+        from app.services.presentation_director.master_template import build_master_plan
+        from app.services.presentation_director.qa import review_plan
+
+        t0 = time.time()
+        session = self._sessions[session_id]
+        given = re.sub(r"\s+", " ", (company_name or "")).strip()[:80]
+        if given and not (session.get("company_id") and session.get("company_id") in self.directory().by_id):
+            # a new company: its name as the visitor gave it, nothing else assumed about it
+            session["company_name"] = given
+            session.setdefault("company_id", None)
+        ctx = self.master_context(session_id)
+        chosen = bool(sector_id)
+        if ctx["needs_sector"] and not chosen:
+            return dict(ready=False, needs_sector=True, company=ctx["name"], classification=ctx["row"],
+                        sectors=lib.catalogue(), message="Which sector does your organisation work in?")
+        if chosen and sector_id not in lib.sectors():
+            raise ValueError(f"Unknown sector: {sector_id}")
+        if chosen and subsector and not lib.subsector(sector_id, subsector):
+            raise ValueError(f"Unknown sub-sector {subsector} for {sector_id}")
+        facts = self.company_facts(ctx["company_id"], ctx["name"]) if ctx["listed"] else None
+        company = dict(id=ctx["company_id"], name=ctx["name"], legal_name=ctx["legal_name"], logo_url=ctx["logo_url"],
+                       listed=ctx["listed"])
+        # a corrected sector keeps the classification row only when it agrees with it
+        row = ctx["row"] if not chosen or (ctx["row"] or {}).get("sector_id") == sector_id else None
+        plan = build_master_plan(company, sector_id or ctx["sector_id"], subsector or (None if chosen else ctx["subsector"]),
+                                 facts=facts, row=row, chosen_by_visitor=chosen and not row)
+        plan["qa"] = review_plan(plan, facts or CompanyFacts(company_id=ctx["company_id"], name=ctx["name"]))
+        timeline = film_timeline_service.timeline_from_plan(plan, session_id)
+        sec = lib.sector(plan["company"]["sector_id"])
+        presentation = CustomerPresentationContent(
+            session_id=session_id,
+            execution_id=f"master-{uuid.uuid4().hex[:8]}",
+            company_id=ctx["company_id"] or f"visitor-{session_id[:8]}",
+            company_name=plan["company"]["name"],
+            legal_name=ctx["legal_name"] or None,
+            logo_url=ctx["logo_url"],
+            selected_domain={"id": sec.get("site_domain") or "other", "name": sec["name"], "sector_id": sec["id"],
+                             "subsector": plan["company"]["subsector"], "classification": plan["company"]["classification_status"]},
+            summary=f"{plan['company']['name']}: {sec['name']} presentation from the NEBULA master template.",
+            film_timeline=timeline,
+            verification_status="verified" if plan["company"]["case"] == "A" else "unverified",
+        )
+        session["presentation_content"] = presentation
+        session["domain_id"] = presentation.selected_domain["id"]
+        session["sector_id"] = sec["id"]
+        session["status"] = PresentationStatusEnum.READY
+        session["progress_percentage"] = 100
+        session["message"] = "Presentation ready."
+        film_timeline_service.start_background_synthesis(presentation)
+        ms = round((time.time() - t0) * 1000)
+        logger.info("master presentation for %s (%s, case %s) built in %d ms", plan["company"]["name"], sec["id"],
+                    plan["company"]["case"], ms)
+        return dict(ready=True, needs_sector=False, case=plan["company"]["case"], sector_id=sec["id"],
+                    sector_name=sec["name"], subsector=plan["company"]["subsector"],
+                    classification_status=plan["company"]["classification_status"], build_ms=ms,
+                    scene_count=len(plan["scenes"]), qa_passed=plan["qa"]["passed"])
+
     async def select_domain_and_prepare(
         self,
         session_id: str,
@@ -674,8 +941,9 @@ class VisitorExperienceOrchestrator:
         session["progress_percentage"] = 40
         session["message"] = f"Playing '{film_info.get('title')}'. Preparing presentation content..."
 
-        # Execute presentation preparation
-        await self._prepare_presentation_pipeline(session_id)
+        # Execute presentation preparation asynchronously in background task
+        import asyncio
+        asyncio.create_task(self._prepare_presentation_pipeline(session_id))
 
         return {
             "domain_id": domain_id,
@@ -715,6 +983,12 @@ class VisitorExperienceOrchestrator:
 
             # Check if recent analysis already exists to avoid redundant processing
             existing_result_dict = intelligence_orchestrator.get_latest_result_by_company_id(company_id)
+            # A cached result built before this company was enriched must not hide the enriched intelligence.
+            from app.services.enriched_intelligence import get_enrichment
+            if existing_result_dict and get_enrichment(company_id):
+                cached_ids = [o.get("opportunity_id", "") for o in existing_result_dict.get("opportunities") or []]
+                if not any(i.startswith("ENR-") for i in cached_ids):
+                    existing_result_dict = None
             if existing_result_dict and existing_result_dict.get("status") == "completed":
                 logger.info("Reusing cached intelligence analysis for company %s", company_id)
                 from app.schemas.intelligence import IntelligenceAnalysisResponse
@@ -807,6 +1081,9 @@ class VisitorExperienceOrchestrator:
         Safely retrieve the self-contained HTML payload for a domain film from nebula.html.
         Returns: (html_content, film_title)
         """
+        if domain_id in self._film_html_cache:
+            return self._film_html_cache[domain_id]
+
         if domain_id not in ENTERPRISE_DOMAINS:
             raise ValueError(f"Unknown domain: {domain_id}")
 
@@ -847,6 +1124,7 @@ class VisitorExperienceOrchestrator:
             else:
                 html_text += auto_play_injection
 
+            self._film_html_cache[domain_id] = (html_text, film_title)
             return html_text, film_title
         else:
             # Marketing domain: Original video asset missing in source nebula.html. Report transparently.
@@ -878,7 +1156,9 @@ if (window.parent) {{
 </script>
 </body>
 </html>"""
-            return fallback_html, f"{film_title} (Missing Video Asset Notice - Transformation Overview)"
+            res = (fallback_html, f"{film_title} (Missing Video Asset Notice - Transformation Overview)")
+            self._film_html_cache[domain_id] = res
+            return res
 
 
 # Singleton instance

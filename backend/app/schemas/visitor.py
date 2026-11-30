@@ -49,9 +49,9 @@ class VisitorSessionResponse(BaseModel):
 
 class CompanyConfirmRequest(BaseModel):
     """Request to confirm identified target enterprise."""
-    session_id: str
-    company_id: Optional[str] = None
-    company_name: Optional[str] = None
+    session_id: str = Field(..., max_length=80)
+    company_id: Optional[str] = Field(default=None, max_length=80)
+    company_name: Optional[str] = Field(default=None, max_length=160)
 
 
 class CompanyConfirmResponse(BaseModel):
@@ -163,9 +163,9 @@ class PresentationStatusResponse(BaseModel):
 # -------------------------------------------------------------
 class VisitorQARequest(BaseModel):
     """Visitor query posed during or after presentation."""
-    session_id: str
-    question: str
-    visitor_context: Optional[str] = None
+    session_id: str = Field(..., max_length=80)
+    question: str = Field(..., min_length=1, max_length=600)
+    visitor_context: Optional[str] = Field(default=None, max_length=2000)
 
 
 class VisitorQAResponse(BaseModel):
@@ -185,11 +185,11 @@ class VisitorQAResponse(BaseModel):
 # -------------------------------------------------------------
 class VisitorFeedbackRequest(BaseModel):
     """Visitor feedback submitted at the kiosk."""
-    session_id: str
+    session_id: str = Field(..., max_length=80)
     overall_rating: int = Field(..., ge=1, le=5, description="1 to 5 stars")
-    interest_level: str = Field(..., description="'high', 'medium', 'exploratory'")
-    most_relevant_service: Optional[str] = None
-    comments: Optional[str] = None
+    interest_level: str = Field(..., max_length=20, description="'high', 'medium', 'exploratory'")
+    most_relevant_service: Optional[str] = Field(default=None, max_length=200)
+    comments: Optional[str] = Field(default=None, max_length=2000)
 
 
 class VisitorFeedbackResponse(BaseModel):
@@ -201,16 +201,16 @@ class VisitorFeedbackResponse(BaseModel):
 
 class VisitorLeadRequest(BaseModel):
     """Lead capture submitted with visitor consent."""
-    session_id: str
-    visitor_name: str
-    designation: Optional[str] = None
-    company_name: str
-    email: Optional[str] = None
-    phone: Optional[str] = None
-    interested_services: List[str] = Field(default_factory=list)
-    selected_domain: Optional[str] = None
-    primary_interest_note: Optional[str] = None
-    consent_given: bool = True
+    session_id: str = Field(..., max_length=80)
+    visitor_name: str = Field(..., max_length=120)
+    designation: Optional[str] = Field(default=None, max_length=120)
+    company_name: str = Field(..., max_length=160)
+    email: Optional[str] = Field(default=None, max_length=254)
+    phone: Optional[str] = Field(default=None, max_length=32)
+    interested_services: List[str] = Field(default_factory=list, max_length=20)
+    selected_domain: Optional[str] = Field(default=None, max_length=80)
+    primary_interest_note: Optional[str] = Field(default=None, max_length=2000)
+    consent_given: bool = False  # never assumed: a request without consent is refused
     follow_up_requested: bool = True
 
 
@@ -219,7 +219,8 @@ class VisitorLeadResponse(BaseModel):
     lead_id: str
     session_id: str
     recorded: bool
-    follow_up_scheduled: bool
+    follow_up_scheduled: bool = False  # kept for API compatibility; the kiosk cannot book appointments
+    follow_up_requested: bool = False
     message: str
 
 
@@ -247,8 +248,8 @@ class CompanySearchResponse(BaseModel):
 
 class LogoRecognitionRequest(BaseModel):
     """Camera capture image for logo/badge recognition."""
-    image_base64: str = Field(..., description="Base64 image or data URL captured from camera")
-    session_id: Optional[str] = None
+    image_base64: str = Field(..., max_length=15_000_000, description="Base64 image or data URL captured from camera")
+    session_id: Optional[str] = Field(default=None, max_length=80)
 
 
 class LogoCandidateItem(BaseModel):
@@ -273,9 +274,9 @@ class LogoRecognitionResponse(BaseModel):
 
 class NewCompanyRegisterRequest(BaseModel):
     """Visitor request to register a company not currently in the database."""
-    session_id: str
-    company_name: str
-    industry_domain: Optional[str] = "manufacturing"
-    website_url: Optional[str] = None
-    overview: Optional[str] = None
+    session_id: str = Field(..., max_length=80)
+    company_name: str = Field(..., min_length=1, max_length=160)
+    industry_domain: Optional[str] = Field(default="manufacturing", max_length=80)
+    website_url: Optional[str] = Field(default=None, max_length=300)
+    overview: Optional[str] = Field(default=None, max_length=2000)
 

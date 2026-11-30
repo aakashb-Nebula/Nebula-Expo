@@ -31,10 +31,10 @@ export const DocumentInspector: React.FC<DocumentInspectorProps> = ({
             <FileText className="w-3.5 h-3.5 text-cyan-400" />
             <span className="font-bold tracking-wide">{docTitle}</span>
           </div>
-          <div className="flex items-center gap-3 text-slate-400 text-[10px]">
-            <span>PART: <span className="text-slate-200">{partNumber}</span></span>
-            <span>REV: <span className="text-slate-200">04-C</span></span>
-            <span>STANDARD: <span className="text-slate-200">ISO 2768-m</span></span>
+          <div className="flex items-center gap-3 text-nebula-coolgrey text-[10px]">
+            <span>PART: <span className="text-nebula-warmgrey">{partNumber}</span></span>
+            <span>REV: <span className="text-nebula-warmgrey">04-C</span></span>
+            <span>STANDARD: <span className="text-nebula-warmgrey">ISO 2768-m</span></span>
           </div>
         </div>
 
@@ -82,14 +82,14 @@ export const DocumentInspector: React.FC<DocumentInspectorProps> = ({
             <circle cx="435" cy="29" r="4.5" strokeWidth="1.5" className="text-emerald-400/90" />
 
             {/* Dimension Extension Lines */}
-            <line x1="65" y1="270" x2="180" y2="270" strokeWidth="1" strokeDasharray="3 3" className="text-slate-500" />
-            <line x1="65" y1="265" x2="65" y2="275" strokeWidth="1" className="text-slate-500" />
-            <line x1="180" y1="265" x2="180" y2="275" strokeWidth="1" className="text-slate-500" />
+            <line x1="65" y1="270" x2="180" y2="270" strokeWidth="1" strokeDasharray="3 3" className="text-nebula-slate" />
+            <line x1="65" y1="265" x2="65" y2="275" strokeWidth="1" className="text-nebula-slate" />
+            <line x1="180" y1="265" x2="180" y2="275" strokeWidth="1" className="text-nebula-slate" />
             <text x="122" y="285" fill="#94a3b8" fontSize="10" fontFamily="monospace" textAnchor="middle">
               115.00 ± 0.15
             </text>
 
-            <line x1="495" y1="90" x2="495" y2="340" strokeWidth="1" strokeDasharray="3 3" className="text-slate-500" />
+            <line x1="495" y1="90" x2="495" y2="340" strokeWidth="1" strokeDasharray="3 3" className="text-nebula-slate" />
             <text x="525" y="220" fill="#94a3b8" fontSize="10" fontFamily="monospace" textAnchor="middle">
               Ø 250 H7
             </text>
@@ -133,8 +133,8 @@ export const DocumentInspector: React.FC<DocumentInspectorProps> = ({
         {/* Blueprint Title Block (Bottom-Right Standard Box) */}
         <div className="absolute bottom-2 right-2 bg-[#09121a]/90 border border-cyan-800/40 rounded p-2 text-[10px] font-mono space-y-0.5 pointer-events-none">
           <div className="text-cyan-400 font-bold">{companyName} FOUNDRY & HYDRAULICS</div>
-          <div className="text-slate-400">MATERIAL: {material}</div>
-          <div className="text-slate-500">TOLERANCE: DIN EN ISO 8062-3 CT8</div>
+          <div className="text-nebula-coolgrey">MATERIAL: {material}</div>
+          <div className="text-nebula-slate">TOLERANCE: DIN EN ISO 8062-3 CT8</div>
         </div>
       </div>
 
@@ -142,7 +142,7 @@ export const DocumentInspector: React.FC<DocumentInspectorProps> = ({
       <div className="w-full lg:w-72 bg-[#060a0f] border border-slate-800/80 rounded-xl p-3 flex flex-col justify-between shrink-0 space-y-3">
         <div className="space-y-2.5">
           <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-            <span className="text-xs font-mono font-bold tracking-wider text-slate-300 uppercase">
+            <span className="text-xs font-mono font-bold tracking-wider text-nebula-warmgrey uppercase">
               Semantic Inspection
             </span>
             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-950 border border-cyan-800 text-cyan-400">
@@ -153,12 +153,12 @@ export const DocumentInspector: React.FC<DocumentInspectorProps> = ({
           {/* Callout 1: Flange Bore Alignment */}
           <div className="p-2.5 rounded-lg bg-[#081018] border border-emerald-500/30 space-y-1">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-200">Suction Flange Datum</span>
+              <span className="font-semibold text-nebula-warmgrey">Suction Flange Datum</span>
               <span className="inline-flex items-center gap-1 text-[10px] font-mono text-emerald-400">
                 <CheckCircle2 className="w-3 h-3" /> PASSED
               </span>
             </div>
-            <p className="text-[11px] text-slate-400 leading-tight">
+            <p className="text-[11px] text-nebula-coolgrey leading-tight">
               Machined face flatness verified at 0.012mm deviation. Within tolerance limit (±0.02mm).
             </p>
             <div className="text-[10px] font-mono text-cyan-400/80 pt-0.5">
@@ -174,7 +174,7 @@ export const DocumentInspector: React.FC<DocumentInspectorProps> = ({
                 <AlertTriangle className="w-3 h-3" /> FLAGGED
               </span>
             </div>
-            <p className="text-[11px] text-slate-300 leading-tight">
+            <p className="text-[11px] text-nebula-warmgrey leading-tight">
               0.42mm micro-void anomaly detected in high-pressure quadrant. Recommend mold chill re-distribution.
             </p>
             <div className="text-[10px] font-mono text-rose-400/90 pt-0.5">
@@ -185,12 +185,12 @@ export const DocumentInspector: React.FC<DocumentInspectorProps> = ({
           {/* Callout 3: Bolt Hole Center Diameter */}
           <div className="p-2.5 rounded-lg bg-[#081018] border border-slate-800 space-y-1">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-300">PCD Bolt Circle (8x Ø18)</span>
+              <span className="font-semibold text-nebula-warmgrey">PCD Bolt Circle (8x Ø18)</span>
               <span className="inline-flex items-center gap-1 text-[10px] font-mono text-emerald-400">
                 <CheckCircle2 className="w-3 h-3" /> VERIFIED
               </span>
             </div>
-            <p className="text-[11px] text-slate-400 leading-tight">
+            <p className="text-[11px] text-nebula-coolgrey leading-tight">
               Bolt pitch spacing 45.02° nominal. Symmetrical load transfer confirmed.
             </p>
           </div>
@@ -202,7 +202,7 @@ export const DocumentInspector: React.FC<DocumentInspectorProps> = ({
             <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" />
             <span>ECI VERDICT: 1 ANOMALY ISOLATED</span>
           </div>
-          <p className="text-[10px] text-slate-400">
+          <p className="text-[10px] text-nebula-coolgrey">
             Automated work order routed to Quality Metallurgist for sign-off.
           </p>
         </div>

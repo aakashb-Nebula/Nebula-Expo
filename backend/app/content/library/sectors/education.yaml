@@ -1,0 +1,166 @@
+# Source: [ECI] page 4. Sub-sectors from the re-verified classification. Sector-level content only.
+id: education
+name: Education and Research Institutions
+group: existing
+site_domain: education
+world: education
+references: [sidbi]
+coverage: Schools, colleges and universities; training, coaching and research labs.
+problem: >-
+  Knowledge, student services and institutional administration are often spread across departments, portals,
+  documents and individual staff knowledge. This can make routine enquiries, approvals, reporting and research
+  coordination slow and difficult to track.
+
+industry:
+  what: >-
+    Schools, colleges, training centres and research labs teach, assess and support learners while running admissions,
+    accounts, accreditation and research. Most work involves many departments answering the same questions and
+    approving the same kinds of request.
+  operations: [Admissions and enrolment, Teaching and assessment, Student services, Research and labs, Accreditation and reporting]
+  workflows:
+    - {name: Enquiry and admission, detail: Programmes, eligibility and documents}
+    - {name: Teaching and assessment, detail: Timetables, attendance and results}
+    - {name: Student services, detail: Certificates, requests and approvals}
+    - {name: Research and labs, detail: Procedures, bookings and records}
+    - {name: Accreditation, detail: Evidence gathered across departments}
+  requirements: [Current, approved answers for students and parents, Privacy for student and staff records, Traceable approvals, Accreditation evidence on demand]
+  narration: >-
+    Educational and research institutions run admissions, teaching, student services, labs and accreditation side by
+    side. Students, parents and staff ask many of the same questions, and the approved answers sit across departments,
+    portals and documents.
+
+pain_points:
+  - id: knowledge
+    title: Institutional knowledge and student-service fragmentation
+    source: Course and programme information, policies, circulars, research material, admissions guidance and student-service answers may be held in separate repositories. Staff and students can struggle to locate the current, approved answer.
+    keywords: [course, programme, policy, circular, admission, student, faq, answer, enquiry, parent, prospectus]
+    explanation: >-
+      Programme details, policies, circulars and admission guidance are published by different offices, in different
+      places and versions. Staff spend time answering the same questions, and students may act on outdated
+      information.
+    why: Each department maintains its own documents and channels, and updates are not reflected everywhere.
+    root_causes: [Several versions of the same policy or prospectus, Answers held by individual staff, No single, permission-aware search across repositories]
+    operational_impact: Repeated enquiries, inconsistent answers and slower student service.
+    business_impact: Staff time spent on routine queries and a weaker experience for applicants and students.
+    example: Three offices give an applicant three slightly different lists of required documents.
+    roles: [Admissions office, Student services, Faculty, Administrators]
+    services: [enterprise, eci]
+    solution_areas: ["Admissions & enrolment", "Parent & citizen communication"]
+    eci: [Governed institutional knowledge with sources, Student-service assistants, Request status for authorised users]
+    phases: [0, 1, 2, 3]
+    narration: >-
+      First, institutional knowledge is fragmented. Programme details, policies and circulars sit in different
+      repositories, so students and staff struggle to find the current, approved answer.
+    solution:
+      offer: Enterprise Transformation with ECI, alongside NEBULA's admissions and communication solution areas.
+      how: Policies, catalogues and circulars become one governed, source-cited knowledge base, and student-service assistants answer from approved material only.
+      implementation: Agree the authoritative sources and owners, connect them with access rules, then introduce assistants for student services and administrative staff.
+      value: Consistent answers, fewer repeated enquiries and less time searching.
+      dependencies: Document owners to confirm approved versions; privacy boundaries for student data.
+    solution_narration: >-
+      For fragmented knowledge, ECI brings approved policies and programme information together, so assistants give
+      every student the same, sourced answer.
+  - id: admin
+    title: Administrative workload and follow-up gaps
+    source: Admissions, document collection, certificates, leave and purchase approvals, event coordination and routine requests can involve repetitive checking, email exchanges and status chasing.
+    keywords: [certificate, document, approval, leave, purchase, request, status, follow, admin, event, fee]
+    explanation: >-
+      Routine requests such as certificates, document checks, leave and purchase approvals pass through several
+      people. Each step is checked by hand and progress is chased by email or phone.
+    why: Requests arrive through different channels and there is no shared queue or owner for each step.
+    root_causes: [Manual completeness checks, Approvals routed by email, No visible status for the requester]
+    operational_impact: Slow turnaround, lost requests and repeated status enquiries.
+    business_impact: Administrative effort that grows with every admission cycle.
+    example: A student asks twice whether a bonafide certificate request has been approved.
+    roles: [Administrative staff, Heads of department, Accounts, Students]
+    services: [enterprise, eci]
+    solution_areas: ["Fees & accounts", "Attendance & timetables"]
+    eci: [Request intake and completeness checks, Approval routing, Queue and turnaround tracking]
+    phases: [1, 4, 5]
+    narration: >-
+      Second, administrative workload. Certificates, document checks and approvals involve repetitive checking and
+      status chasing, because there is no shared queue or clear owner for each step.
+    solution:
+      offer: Enterprise Transformation with ECI.
+      how: ECI takes requests in, checks completeness, routes them to the right approver and shows status to the authorised requester.
+      implementation: Map the top request types and approvers, set permissions, then run governed intake and routing with an operations view of turnaround.
+      value: Faster turnaround, fewer lost requests and less status chasing.
+      dependencies: Agreed request rules and approvers for each request type.
+    solution_narration: >-
+      For administrative workload, ECI checks each request, routes it to the right approver and keeps its status
+      visible.
+  - id: research
+    title: Research, learning and compliance coordination
+    source: Research records, lab procedures, equipment bookings, learning resources and accreditation evidence may be difficult to find, standardise and assemble across departments.
+    keywords: [research, lab, equipment, booking, accreditation, naac, evidence, learning, resource, procedure]
+    explanation: >-
+      Research procedures, lab bookings, learning resources and accreditation evidence are kept department by
+      department. Assembling evidence or finding a procedure becomes a project of its own.
+    why: Records are created for local needs without a common structure.
+    root_causes: [Evidence stored in departmental folders, Equipment bookings tracked informally, Procedures not version-controlled]
+    operational_impact: Time-consuming accreditation preparation and inconsistent lab practice.
+    business_impact: Risk during audits and less time for teaching and research.
+    example: Before an accreditation visit, staff spend weeks collecting evidence from several departments.
+    roles: [Researchers, Lab managers, IQAC or accreditation teams, Faculty]
+    services: [enterprise, eci]
+    solution_areas: ["Exams & results"]
+    eci: [Accreditation evidence collection workflows, Searchable procedures and records, Booking requests with approval]
+    phases: [2, 4, 5, 6]
+    narration: >-
+      And third, research and compliance coordination. Lab procedures, equipment bookings and accreditation evidence
+      sit department by department, so assembling them takes far longer than it should.
+    solution:
+      offer: Enterprise Transformation with ECI.
+      how: ECI organises procedures and evidence with sources, runs booking and evidence-collection workflows, and tracks gaps before an audit.
+      implementation: Define the evidence structure with the accreditation team, connect departmental repositories, then automate collection requests and tracking.
+      value: Less last-minute evidence gathering and more consistent lab practice.
+      dependencies: Departmental owners for each evidence area.
+    solution_narration: >-
+      For research and compliance, ECI keeps procedures and evidence organised and collects what is missing before
+      it is needed.
+
+phases:
+  0: {example: "Map the admission enquiry journey for students, faculty and administrators, including enquiry types, approval owners and privacy boundaries.", narration: "Phase Zero, Goals and Immersion. NEBULA maps the real journeys of students, faculty and administrators, for example, an admission enquiry: the questions asked, who approves what, which systems hold the answers and where delays occur. Success is defined before any solution is designed."}
+  1: {example: "Set up an institutional workspace with roles for students, faculty and administrators and governed access to approved repositories.", narration: "Phase One, Foundation. An institutional workspace is set up with user roles, access boundaries and governed connections to approved repositories. Student and staff information stays protected, and every action is auditable."}
+  2: {example: "Organise policies, course catalogues, circulars, research records and accreditation evidence into governed, searchable knowledge.", narration: "Phase Two, Knowledge. Policies, course catalogues, circulars, research records and accreditation evidence are organised into governed, searchable knowledge. Every answer can be traced to its approved source."}
+  3: {example: "A student services assistant answers a programme question from the approved prospectus and explains the document checklist.", narration: "Phase Three, Assistants. Role-specific assistants support student services, faculty and research teams. For example, a student asks about a programme, and the assistant answers from the approved prospectus and explains the document checklist."}
+  4: {example: "An agent checks an application's documents for completeness, routes exceptions to staff and logs the request.", narration: "Phase Four, Agents. Bounded workflows take over routine steps: enquiry intake, document completeness checks, certificate routing and equipment bookings. Exceptions and approvals always go to the right member of staff."}
+  5: {example: "Request queues, owners, turnaround times and departmental hand-offs appear in one view.", narration: "Phase Five, Operations. Request queues, owners, turnaround times and departmental hand-offs appear in one view. Recurring enquiry patterns become visible, and nothing is left waiting without an owner."}
+  6: {example: "Model admission-cycle workload or lab utilisation where suitable historical data exists.", narration: "Phase Six, Simulation. Where suitable data exists, the institution can model enquiry demand, admission-cycle workload, staffing or lab utilisation, and plan ahead instead of reacting."}
+
+practical_example:
+  title: An admission enquiry, answered and tracked
+  pain_point: knowledge
+  current: [Applicant calls or emails several offices, Staff look up the prospectus and circulars, Document checklists are explained differently, Exceptions are handled by email]
+  service: Enterprise Transformation with ECI, using NEBULA's admissions solution area
+  contributions:
+    0: Map the enquiry journey and its delays
+    1: Set roles and privacy boundaries
+    2: Make the prospectus and policies searchable with sources
+    3: Answer the applicant from approved material
+    4: Check the document checklist and route exceptions
+    5: Show request status to authorised users
+  improved: [Applicant asks by voice or chat, ECI answers from the approved prospectus, The checklist is checked and exceptions become a staff review task, Status is visible to the authorised user]
+  integrations: [Admissions portal or records, Document repository]
+  approvals: [Admissions staff review exceptions]
+  value: Consistent answers and faster, traceable handling of admission requests.
+  narration: >-
+    Here is how it comes together. A student asks about a programme and its admission documents. ECI answers from the
+    approved prospectus, checks the request checklist, creates a staff review task for exceptions and shows the status
+    to the authorised user. This is an illustrative example.
+
+subsectors:
+  schools_colleges:
+    name: Schools, colleges & universities
+    world: education
+    profile: Institutions that admit, teach and assess students and serve parents, with academic, administrative and accreditation workloads across departments.
+    workflows: [Admissions, Timetables and attendance, Assessment and results, Student services, Accreditation]
+    examples: {knowledge: "Parents receive different answers about fee schedules from different offices.", admin: "Certificate requests wait in an inbox until someone chases them."}
+  training_labs:
+    name: Training, coaching & research labs
+    world: education
+    profile: Training centres, coaching institutes and research or testing labs delivering courses, learning content and lab services to learners and clients.
+    workflows: [Enquiry and enrolment, Course delivery, Lab procedures and bookings, Assessment, Records]
+    examples: {research: "Lab procedures and equipment bookings are tracked informally by each team.", knowledge: "Course details and batch schedules are shared through several channels."}
+
+discovery_question: Which of these feels closest to your institution's day-to-day?

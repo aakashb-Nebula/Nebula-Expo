@@ -60,6 +60,44 @@ KNOWN_CANONICAL_ENTITIES: Dict[str, str] = {
 }
 
 
+# Words that do not identify a company on their own (a match on these alone is not the same organisation).
+_GENERIC_NAME_WORDS = {
+    "india", "indian", "group", "groups", "company", "companies", "corp", "corporation", "private", "limited", "ltd",
+    "pvt", "llp", "inc", "industries", "industry", "enterprise", "enterprises", "systems", "system", "solutions",
+    "services", "technologies", "technology", "tech", "global", "international", "the", "and", "works",
+}
+
+
+def _squash(s: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", (s or "").lower())
+
+
+def identity_matches(requested_name: str, data: Dict[str, Any], domain_hint: Optional[str] = None) -> bool:
+    """Does a research result describe the organisation the visitor named?
+
+    The research prompt echoes the requested name back as `display_name`, so that field proves nothing. The
+    result's own legal name, website and domain must carry every distinctive word of the requested name
+    (e.g. "Vertex Mechatronics India" is NOT "Vertex Automation Systems"; "Vanguard Testing Corp" is NOT
+    "Olympic Analytical, LLC dba Vanguard Laboratory"), and must not contradict a domain the visitor supplied.
+    """
+    if not isinstance(data, dict):
+        return False
+    target = " ".join([data.get("legal_name") or "", data.get("domain") or "", data.get("website_url") or ""])
+    tsq = _squash(target)
+    words = [w for w in re.findall(r"[a-z0-9]+", (requested_name or "").lower()) if w not in _GENERIC_NAME_WORDS]
+    distinctive = [w for w in words if len(w) >= 3]
+    if distinctive and not all(w in tsq for w in distinctive):
+        # allow a joined brand form ("KaarTech" ~ "Kaar Technologies"): the squashed name inside the target
+        if _squash(requested_name) not in tsq:
+            return False
+    if domain_hint:
+        hint = _squash(re.sub(r"^https?://(www\.)?", "", domain_hint.lower()).split("/")[0])
+        got = _squash((data.get("domain") or "").lower().replace("www.", ""))
+        if hint and got and hint != got:
+            return False
+    return True
+
+
 class CompanyResearcher:
     """Researches companies from master list, discovers/verifies websites, extracts logos, and ingests into Supabase."""
 
@@ -108,7 +146,7 @@ class CompanyResearcher:
             try:
                 with open(cache_file, "r", encoding="utf-8") as f:
                     cached_data = json.load(f)
-                    if cached_data.get("verifiable"):
+                    if cached_data.get("verifiable") and identity_matches(raw_name, cached_data, domain_hint or website_hint):
                         self._dynamic_cache[clean_key] = cached_data
                         self._dynamic_cache[target_key] = cached_data
                         return cached_data
@@ -162,6 +200,11 @@ Rules:
             extracted = json.loads(raw_text)
         except Exception as exc:
             logger.warning("Dynamic search research failed for '%s': %s", target_name, exc)
+
+        if extracted and extracted.get("verifiable") and not identity_matches(raw_name, extracted, domain_hint or website_hint):
+            logger.warning("Research for '%s' returned a different organisation (%s, %s); treating as unverified.",
+                           raw_name, extracted.get("legal_name"), extracted.get("domain"))
+            extracted = {"verifiable": False, "reason": "Public sources describe a different organisation with a similar name"}
 
         if not extracted or not extracted.get("verifiable", False):
             logger.info("Company '%s' is not verifiable via live public sources.", target_name)

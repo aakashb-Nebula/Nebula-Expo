@@ -1,0 +1,155 @@
+# Source: [ECI] page 10. Sector-level content only.
+id: logistics
+name: Logistics, Supply Chain & Fleet
+group: existing
+site_domain: logistics
+world: logistics
+references: [leads]
+coverage: Warehousing and logistics parks; logistics and industrial parks.
+problem: >-
+  Shipment, warehouse, vehicle, document and exception information can be spread across transport partners and
+  operational systems. Teams need to see what is delayed, identify who owns the next action and coordinate resolution
+  across hand-offs.
+
+industry:
+  what: >-
+    Logistics companies, warehouses and logistics parks move and store goods for customers through a network of
+    partners, vehicles and facilities. Their work is keeping every shipment visible and resolving exceptions quickly.
+  operations: [Shipment planning, Warehousing, Fleet and transport partners, Documentation, Exception handling]
+  workflows:
+    - {name: Booking and planning, detail: Orders, capacity and schedules}
+    - {name: Warehouse, detail: Inward, storage and dispatch}
+    - {name: Transport, detail: Vehicles, partners and milestones}
+    - {name: Documentation, detail: Invoices, manifests and proof of delivery}
+    - {name: Exceptions, detail: Delays, damage and escalations}
+  requirements: [Visibility across partners, Clear exception ownership, Complete documents, Service-level tracking]
+  narration: >-
+    Logistics companies, warehouses and logistics parks move and store goods through a network of partners, vehicles
+    and facilities. Success means every shipment stays visible and every exception has an owner.
+
+pain_points:
+  - id: visibility
+    title: Shipment, warehouse and fleet visibility
+    source: Status, location, capacity, gate events, proof of delivery and warehouse availability may live in different systems or partner channels.
+    keywords: [shipment, status, location, warehouse, capacity, gate, proof of delivery, fleet, vehicle, tracking, visibility]
+    explanation: >-
+      Status updates come from partners, drivers, gates and warehouse systems in different formats. Answering a simple
+      question, such as where a shipment is, can take several calls.
+    why: Each partner and facility uses its own system or channel.
+    root_causes: [Partner updates by phone and messages, Gate and warehouse events in separate systems, No single shipment record]
+    operational_impact: Slow status answers and late discovery of delays.
+    business_impact: Customer dissatisfaction and extra coordination cost.
+    example: A customer service agent calls three people to confirm a delivery time.
+    roles: [Operations control, Customer service, Warehouse supervisors, Fleet coordinators]
+    services: [enterprise, eci]
+    solution_areas: [Live shipment tracking, Warehouse management, "Fleet & trip management"]
+    eci: [Connected tracking and warehouse context, Status assistants with sources]
+    phases: [0, 1, 2, 3]
+    narration: >-
+      First, shipment, warehouse and fleet visibility. Status, location, capacity and proof of delivery live in
+      different systems and partner channels, so even simple questions take several calls.
+    solution:
+      offer: Enterprise Transformation with ECI, alongside NEBULA's shipment tracking, warehouse and fleet solution areas.
+      how: ECI connects approved tracking, warehouse and document sources, and operations assistants answer status questions with the latest connected milestone.
+      implementation: Map event sources and partners, connect TMS, WMS and tracking with partner access rules, then deploy status assistants.
+      value: Faster, sourced status answers and earlier warning of delays.
+      dependencies: Access to partner and system data feeds.
+    solution_narration: >-
+      For visibility, ECI connects tracking, warehouse and document sources, so status questions get a sourced answer
+      in seconds.
+  - id: exceptions
+    title: Exception handling and partner coordination
+    source: Delays, damage, missing documents, failed deliveries and service-level breaches require rapid context gathering, owner assignment and escalation.
+    keywords: [exception, delay, damage, failed delivery, sla, escalation, partner, missing document, claim, breach]
+    explanation: >-
+      When something goes wrong, someone must gather context, decide who owns it, contact partners and escalate.
+      Without a shared flow, exceptions wait and service levels are breached.
+    why: Exceptions are handled ad hoc through calls and messages.
+    root_causes: [No standard exception classification, Owners assigned informally, Partner follow-ups untracked]
+    operational_impact: Slow resolution and repeated escalations.
+    business_impact: Service-level penalties and lost customers.
+    example: A damaged consignment is reported twice before anyone takes ownership.
+    roles: [Operations control, Partner managers, Customer service]
+    services: [enterprise, eci]
+    solution_areas: [Route planning, Freight billing]
+    eci: [Exception classification and evidence collection, Owner assignment and escalation, SLA tracking]
+    phases: [4, 5]
+    narration: >-
+      Second, exception handling. Delays, damage and failed deliveries need rapid context gathering, a clear owner and
+      timely escalation, which ad-hoc calls cannot provide reliably.
+    solution:
+      offer: Enterprise Transformation with ECI.
+      how: ECI classifies exceptions, collects evidence, assigns the owner, follows up with partners and escalates within approved workflows.
+      implementation: Define exception types, owners and SLAs, connect partner channels, then run governed exception workflows and an exception queue.
+      value: Faster resolution and fewer service-level breaches.
+      dependencies: Agreed SLAs and escalation rules; partner communication access.
+    solution_narration: >-
+      For exceptions, ECI gathers the evidence, assigns an owner and tracks the partner's response against the SLA.
+  - id: documents
+    title: Documentation and capacity planning
+    source: Invoices, delivery proofs, manifests, permits, storage capacity and fleet availability require validation and coordinated planning.
+    keywords: [invoice, manifest, permit, document, capacity, planning, fleet availability, storage, billing, pod]
+    explanation: >-
+      Invoices, manifests, permits and proofs of delivery must be complete and correct, and capacity must be planned
+      across storage and fleet. Both are often done by hand.
+    why: Documents arrive from many parties and capacity data is spread across systems.
+    root_causes: [Manual document validation, Capacity tracked in spreadsheets, Billing delayed by missing proofs]
+    operational_impact: Billing delays and capacity surprises.
+    business_impact: Slower cash collection and under- or over-used capacity.
+    example: Invoices are held until missing delivery proofs are found.
+    roles: [Billing, Documentation, Capacity planners]
+    services: [enterprise, eci]
+    solution_areas: [Freight billing, Warehouse management]
+    eci: [Document validation workflows, Capacity views, Scenario modelling where data allows]
+    phases: [2, 4, 5, 6]
+    narration: >-
+      And third, documentation and capacity planning. Invoices, manifests, permits and proofs of delivery need
+      validation, and storage and fleet capacity need coordinated planning.
+    solution:
+      offer: Enterprise Transformation with ECI, alongside NEBULA's freight billing solution area.
+      how: ECI validates document sets, flags what is missing and brings capacity information into the operations view, with scenario modelling later where data allows.
+      implementation: Define document requirements, connect billing and warehouse data, then automate validation and capacity reporting.
+      value: Faster billing and better-planned capacity.
+      dependencies: Document standards and reliable capacity data.
+    solution_narration: >-
+      For documents and capacity, ECI validates every document set and keeps capacity visible for planning.
+
+phases:
+  0: {example: "Map the shipment exception-to-resolution flow with transport, warehouse, customer and partner roles, event sources and SLAs.", narration: "Phase Zero, Goals and Immersion. NEBULA maps one flow with your team, such as shipment exception to resolution: transport, warehouse, customer and partner roles, event sources, service levels and escalation rules."}
+  1: {example: "Connect approved TMS, WMS, ERP, tracking and document sources with partner access and auditability.", narration: "Phase One, Foundation. Approved transport, warehouse, ERP, tracking and document sources are connected, with partner access, data permissions and full auditability."}
+  2: {example: "Make operating procedures, customer commitments, warehouse rules, document requirements and exception history searchable.", narration: "Phase Two, Knowledge. Operating procedures, customer commitments, route and warehouse rules, document requirements and exception histories become searchable knowledge."}
+  3: {example: "An operations user asks why a shipment is late and receives the latest milestone and the relevant procedure.", narration: "Phase Three, Assistants. Operations assistants answer status questions, summarise shipment context and explain approved procedures, so teams spend less time on the phone."}
+  4: {example: "An agent classifies a delay, collects evidence, assigns an owner and follows up with the partner.", narration: "Phase Four, Agents. Governed workflows classify exceptions, collect evidence, assign owners, follow up with partners and escalate within approved rules."}
+  5: {example: "Exception queues, shipment milestones, SLA breaches and warehouse tasks appear in one view.", narration: "Phase Five, Operations. Exception queues, shipment milestones, service-level breaches, warehouse tasks and partner hand-offs come together in one coordinated view."}
+  6: {example: "Model capacity, fleet or warehouse scenarios where reliable tracking, cost and demand data exist.", narration: "Phase Six, Simulation. Where reliable tracking, cost and demand data and suitable optimisation models exist, the team can model capacity, fleet, warehouse or route scenarios."}
+
+practical_example:
+  title: Why is this shipment delayed?
+  pain_point: exceptions
+  current: [Customer asks about a delay, Operations calls the partner and the warehouse, Documents are checked by hand, The next step has no clear owner]
+  service: Enterprise Transformation with ECI, using NEBULA's shipment tracking solution area
+  contributions:
+    0: Map the exception flow and SLAs
+    1: Connect tracking and document sources
+    2: Make the SOPs and commitments searchable
+    3: Summarise the exception with sources
+    4: Assign the next action and follow up with the partner
+    5: Track the response against the SLA
+  improved: [Operations user asks why a shipment is delayed, ECI gathers the latest connected milestone, The relevant SOP and documents are checked, The exception is summarised and the next action assigned, The partner response is tracked against the SLA]
+  integrations: [Tracking or TMS, Warehouse system, Document store]
+  approvals: [Operations lead approves escalations and customer communication]
+  value: Faster answers and owned, tracked resolution of every exception.
+  narration: >-
+    Here is how it comes together. An operations user asks why a shipment is delayed. ECI gathers the latest connected
+    milestone, checks the relevant SOP and documents, summarises the exception, assigns the next action and tracks the
+    partner's response against the SLA. This is an illustrative example.
+
+subsectors:
+  warehousing:
+    name: Warehousing & logistics parks
+    world: logistics
+    profile: Warehousing, logistics and industrial parks offering storage, handling and space to clients, coordinating gates, tenants, capacity and services.
+    workflows: [Client enquiry, Inward and storage, Dispatch, Gate and security, Billing]
+    examples: {visibility: "Space availability across warehouses is checked by calling each site.", documents: "Billing waits for proofs of delivery from several partners."}
+
+discovery_question: Which of these is closest to your operations?

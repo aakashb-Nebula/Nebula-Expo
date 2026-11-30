@@ -163,7 +163,7 @@ export const ECIIntelligenceEntity: React.FC<ECIIntelligenceEntityProps> = ({
             Scanning {companyName}'s Operational World
           </h2>
 
-          <p className="text-xs sm:text-sm text-slate-300 max-w-lg mx-auto leading-relaxed">
+          <p className="text-xs sm:text-sm text-nebula-warmgrey max-w-lg mx-auto leading-relaxed">
             The ECI intelligence entity scans across {archetypeLabel}, binding fragmented documentation, equipment logs, and production workflows into a single cohesive workbench.
           </p>
 

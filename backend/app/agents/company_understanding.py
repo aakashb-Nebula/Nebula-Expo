@@ -4,6 +4,7 @@ Resolves enterprise identity with strict safeguards against generic shared domai
 retrieves comprehensive multi-table evidence from Supabase, and constructs a structured
 CompanyIntelligenceProfile without fabricating facts.
 """
+import time
 import uuid
 import re
 from typing import Any, Dict, List, Optional
@@ -11,6 +12,7 @@ from app.agents.base import BaseAgent
 from app.core.logging import get_logger
 from app.database.supabase import supabase_manager
 from app.schemas.intelligence import CompanyIdentityResolution, CompanyIntelligenceProfile
+from app.services.company_directory import display_name_for
 from app.services.company_researcher import KNOWN_CANONICAL_ENTITIES, company_researcher
 
 logger = get_logger("agents.company_understanding")
@@ -28,6 +30,10 @@ GENERIC_SHARED_DOMAINS = {
     "outlook.com",
 }
 
+
+
+_ID_CACHE: dict = {}  # company id -> (monotonic time, record): confirmation without a database round trip
+_ID_TTL = 600.0
 
 class CompanyUnderstandingAgent(BaseAgent):
     """Constructs a structured, evidence-grounded profile for a target enterprise."""
@@ -96,14 +102,23 @@ class CompanyUnderstandingAgent(BaseAgent):
 
             if is_valid_uuid:
                 try:
-                    res = client.table("companies").select("*").eq("id", cid).execute()
-                    if res.data and len(res.data) > 0:
-                        c = res.data[0]
+                    # the record is read once and reused for 10 minutes (every visitor of a company confirms it)
+                    hit = _ID_CACHE.get(cid)
+                    if hit and time.monotonic() - hit[0] < _ID_TTL:
+                        rows = [hit[1]]
+                    else:
+                        res = client.table("companies").select(
+                            "id,display_name,legal_name,website_domain,website_url").eq("id", cid).execute()
+                        rows = res.data or []
+                        if rows:
+                            _ID_CACHE[cid] = (time.monotonic(), rows[0])
+                    if rows:
+                        c = rows[0]
                         return CompanyIdentityResolution(
                             resolved=True,
                             status="resolved",
                             company_id=c["id"],
-                            display_name=c.get("display_name"),
+                            display_name=display_name_for(c["id"], c.get("display_name")),
                             legal_name=c.get("legal_name"),
                             domain=c.get("website_domain"),
                             website_url=c.get("website_url"),
@@ -139,6 +154,15 @@ class CompanyUnderstandingAgent(BaseAgent):
 
         clean_name = company_name.strip()
         clean_lower = clean_name.lower()
+
+        # A listed company is identified by the shared rule first (exact name or controlled alias), so a name that is
+        # the beginning of another company's name can never be taken for that other company.
+        listed = self._listed_company(clean_name)
+        if listed is not None and listed["status"] in ("exact", "alias"):
+            found = self.resolve_identity(company_id=str(listed["company"]["id"])) if not company_id else None
+            if found is not None and found.resolved:
+                found.resolution_method = "exact_name" if listed["status"] == "exact" else "alias"
+                return found
         target_name = KNOWN_CANONICAL_ENTITIES.get(clean_lower, clean_name)
 
         try:
@@ -190,8 +214,9 @@ class CompanyUnderstandingAgent(BaseAgent):
                         resolution_method="alias",
                     )
 
-            # C. Check substring / ILIKE match (only if query is longer than 3 characters or word boundary)
-            if len(clean_name) >= 4:
+            # C. Check substring / ILIKE match (only if query is longer than 3 characters or word boundary). Never when
+            # the name is exactly a listed company or fits several: that would return some other company.
+            if len(clean_name) >= 4 and (listed is None or listed["status"] in ("none", "unique")):
                 ilike_res = client.table("companies").select("*").ilike("display_name", f"%{target_name}%").execute()
                 ilike_matches = ilike_res.data or []
 
@@ -264,6 +289,16 @@ class CompanyUnderstandingAgent(BaseAgent):
             message=f"No company record found matching '{target_name}'.",
         )
 
+    @staticmethod
+    def _listed_company(name: str) -> Optional[Dict[str, Any]]:
+        try:
+            from app.services.visitor_orchestrator import visitor_orchestrator
+
+            return visitor_orchestrator.directory().resolve(name, "search")
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Company directory unavailable: %s", exc)
+            return None
+
     def _resolve_local(
         self,
         cid: Optional[str] = None,
@@ -295,10 +330,11 @@ class CompanyUnderstandingAgent(BaseAgent):
                                 resolution_method="dynamic_cache_id",
                             )
                         if name:
+                            from app.services.company_researcher import identity_matches
                             tname = name.strip().lower()
                             cname = (ddata.get("display_name") or "").lower()
                             lname = (ddata.get("legal_name") or "").lower()
-                            if tname == cname or tname == lname or (len(tname) >= 4 and tname in cname):
+                            if (tname == cname or tname == lname) and identity_matches(name, ddata):
                                 return CompanyIdentityResolution(
                                     resolved=True,
                                     status="resolved",
@@ -471,9 +507,13 @@ class CompanyUnderstandingAgent(BaseAgent):
                 data_quality_flags=["UNVERIFIED_ENTERPRISE", "EXPLORATION_MODE"],
             )
 
-        # Check dynamic research cache
+        # Persisted, evidence-classified enrichment in Supabase takes precedence over legacy local caches.
+        from app.services.enriched_intelligence import get_enrichment
+        enrichment = get_enrichment(company_id)
+
+        # Check dynamic research cache (legacy; only when no enriched profile exists)
         dyn_dir = os.path.join(settings.STORAGE_PROCESSED_DIR, "dynamic_research_cache")
-        if os.path.exists(dyn_dir):
+        if not enrichment and os.path.exists(dyn_dir):
             for fname in os.listdir(dyn_dir):
                 if fname.endswith(".json"):
                     try:
@@ -555,7 +595,7 @@ class CompanyUnderstandingAgent(BaseAgent):
             return self._build_local_profile(company_id)
 
         # Supplement missing information dynamically if products or operations are absent
-        if (not products or not operations) and comp.get("display_name"):
+        if not enrichment and (not products or not operations) and comp.get("display_name"):
             try:
                 dyn = company_researcher.research_company_dynamically_sync(comp["display_name"])
                 if dyn and dyn.get("verifiable"):
@@ -595,6 +635,14 @@ class CompanyUnderstandingAgent(BaseAgent):
         if comp.get("verification_status") == "unverified":
             data_quality_flags.append("unverified_visitor_company")
 
+        markets: List[str] = []
+        if enrichment:
+            prof = enrichment.get("profile") or {}
+            markets = [m.get("name") for m in (prof.get("markets_served") or []) + (prof.get("customer_segments") or []) if m.get("name")]
+            data_quality_flags.append(f"enrichment_{str(prof.get('status', '')).lower()}")
+            if prof.get("sub_industry") and prof["sub_industry"] not in industry_names:
+                industry_names.append(prof["sub_industry"])
+
         # Separate manufacturing processes from general operations
         mfg_processes = []
         for op in operations:
@@ -622,7 +670,7 @@ class CompanyUnderstandingAgent(BaseAgent):
             operations=[{"operation_name": o.get("operation_name"), "department": o.get("department"), "evidence_status": o.get("evidence_status"), "description": o.get("description")} for o in operations],
             manufacturing_processes=mfg_processes,
             technologies_and_standards=[{"technology_name": t.get("technology_name"), "evidence_status": t.get("evidence_status")} for t in technologies],
-            markets_and_segments=[],
+            markets_and_segments=markets,
             logos=[{"storage_path": l.get("storage_path"), "logo_type": l.get("logo_type")} for l in logos],
             evidence_sources=[{"source_url": sd.get("source_url"), "content_hash": sd.get("content_hash"), "source_type": sd.get("source_type")} for sd in sdocs],
             missing_information=missing_info,
@@ -688,14 +736,13 @@ class CompanyUnderstandingAgent(BaseAgent):
                             c.get("company_id") == company_id
                             or (company_id == "135e8a7d-fa18-478d-a049-1f067007c860" and "thriveni" in (c.get("legal_name") or c.get("name") or "").lower())
                             or (company_id == "843e6acb-f610-4b61-8b2b-c6cd3e036150" and "kaar" in (c.get("legal_name") or c.get("name") or "").lower())
-                            or (company_id in ["3ed4e1d0-3b6e-42fc-80c0-19394307f484", "6fea4fb3-8468-40c9-bbc6-46c8b106d70e"] and "apex" in (c.get("legal_name") or c.get("name") or "").lower())
                         )
                         if cid_match:
                             prods = c.get("products", [])
                             ops = c.get("operations", [])
                             techs = c.get("technologies", [])
                             cname = c.get("name") or "Verified Enterprise"
-                            logo_sp = "thriveni/d5fe0c7476304c9b.svg" if "thriveni" in cname.lower() else ("kaartech/82e94ee012007ed6.png" if "kaar" in cname.lower() else "apex-coco/beec6e3322a57cb4.svg")
+                            logo_sp = "thriveni/d5fe0c7476304c9b.svg" if "thriveni" in cname.lower() else ("kaartech/82e94ee012007ed6.png" if "kaar" in cname.lower() else None)
                             vstatus = c.get("verification_status") or "verified"
                             missing_info = []
                             dq_flags = []
@@ -723,7 +770,7 @@ class CompanyUnderstandingAgent(BaseAgent):
                                 manufacturing_processes=[o.get("operation_name") for o in ops if o.get("operation_name")],
                                 technologies_and_standards=[{"technology_name": t.get("technology_name") or t.get("name"), "evidence_status": t.get("evidence_status")} for t in techs],
                                 markets_and_segments=[],
-                                logos=[{"storage_path": logo_sp, "logo_type": "primary"}],
+                                logos=[{"storage_path": logo_sp, "logo_type": "primary"}] if logo_sp else [],
                                 evidence_sources=[{"source_url": c.get("website") or "https://example.com/"}],
                                 missing_information=missing_info,
                                 data_quality_flags=dq_flags,

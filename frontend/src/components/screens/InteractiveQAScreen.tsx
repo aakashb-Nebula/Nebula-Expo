@@ -154,11 +154,11 @@ export const InteractiveQAScreen: React.FC<InteractiveQAScreenProps> = ({
           <div>
             <h3 className="text-sm font-semibold text-white flex items-center gap-2">
               <span>Interactive Knowledge Assistant</span>
-              <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400 bg-emerald-950/60 border border-emerald-800/40 px-2 py-0.5 rounded-full">
+              <span className="inline-flex items-center gap-1 text-[10px] text-nebula-sage bg-nebula-teal-dark/60 border border-nebula-teal/40 px-2 py-0.5 rounded-full">
                 <ShieldCheck className="w-3 h-3" /> Grounded
               </span>
             </h3>
-            <span className="text-[11px] text-slate-400">
+            <span className="text-[11px] text-nebula-coolgrey">
               Tailored for {companyName} · Evidence-backed answers only
             </span>
           </div>
@@ -168,7 +168,7 @@ export const InteractiveQAScreen: React.FC<InteractiveQAScreenProps> = ({
           {onBackToPresentation && (
             <button
               onClick={onBackToPresentation}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-nebula-surface-900 border border-nebula-sage/20 text-slate-300 text-xs font-semibold hover:bg-nebula-surface-800 hover:text-white transition-all"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-nebula-surface-900 border border-nebula-sage/20 text-nebula-warmgrey text-xs font-semibold hover:bg-nebula-surface-800 hover:text-white transition-all"
             >
               <span>Back to Presentation</span>
             </button>
@@ -176,9 +176,9 @@ export const InteractiveQAScreen: React.FC<InteractiveQAScreenProps> = ({
 
           <button
             onClick={onProceedToLead}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-nebula-teal to-nebula-teal-dark border border-nebula-teal-light text-white text-xs font-semibold hover:scale-105 active:scale-95 transition-all glow-teal"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-nebula-teal to-nebula-teal-dark border border-nebula-sage text-white text-xs font-semibold hover:scale-105 active:scale-95 transition-all glow-teal"
           >
-            <span>Book Consultation</span>
+            <span>Request a consultation</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -203,14 +203,14 @@ export const InteractiveQAScreen: React.FC<InteractiveQAScreenProps> = ({
               className={`max-w-xl rounded-2xl p-4 text-xs sm:text-sm leading-relaxed ${
                 msg.sender === 'user'
                   ? 'bg-nebula-teal text-white rounded-tr-none'
-                  : 'bg-nebula-surface-900 border border-nebula-sage/15 text-slate-200 rounded-tl-none'
+                  : 'bg-nebula-surface-900 border border-nebula-sage/15 text-nebula-warmgrey rounded-tl-none'
               }`}
             >
               <p className="whitespace-pre-line">{msg.text}</p>
 
               {msg.groundingNotice && (
-                <div className="mt-2.5 pt-2 border-t border-nebula-sage/10 text-[10px] text-slate-400 flex items-center gap-1.5">
-                  <ShieldCheck className="w-3 h-3 text-emerald-400" />
+                <div className="mt-2.5 pt-2 border-t border-nebula-sage/10 text-[10px] text-nebula-coolgrey flex items-center gap-1.5">
+                  <ShieldCheck className="w-3 h-3 text-nebula-sage" />
                   <span>{msg.groundingNotice}</span>
                 </div>
               )}
@@ -225,7 +225,7 @@ export const InteractiveQAScreen: React.FC<InteractiveQAScreenProps> = ({
                       <button
                         key={pIdx}
                         onClick={() => handleSendMessage(prompt)}
-                        className="text-left text-[11px] px-2.5 py-1 rounded-lg bg-nebula-surface-800 border border-nebula-sage/20 text-slate-300 hover:text-white hover:border-nebula-sage/50 transition-colors"
+                        className="text-left text-[11px] px-2.5 py-1 rounded-lg bg-nebula-surface-800 border border-nebula-sage/20 text-nebula-warmgrey hover:text-white hover:border-nebula-sage/50 transition-colors"
                       >
                         {prompt}
                       </button>
@@ -234,13 +234,13 @@ export const InteractiveQAScreen: React.FC<InteractiveQAScreenProps> = ({
                 </div>
               )}
 
-              <span className="block text-[9px] text-slate-400 text-right mt-1 opacity-70">
+              <span className="block text-[9px] text-nebula-coolgrey text-right mt-1 opacity-70">
                 {msg.timestamp}
               </span>
             </div>
 
             {msg.sender === 'user' && (
-              <div className="w-8 h-8 rounded-xl bg-nebula-surface-800 border border-nebula-sage/20 flex items-center justify-center text-slate-300 flex-shrink-0 mt-1">
+              <div className="w-8 h-8 rounded-xl bg-nebula-surface-800 border border-nebula-sage/20 flex items-center justify-center text-nebula-warmgrey flex-shrink-0 mt-1">
                 <User className="w-4 h-4" />
               </div>
             )}
@@ -264,7 +264,7 @@ export const InteractiveQAScreen: React.FC<InteractiveQAScreenProps> = ({
       {/* Suggested prompts if thread is fresh */}
       {messages.length === 1 && (
         <div className="mb-3 space-y-1.5">
-          <span className="text-[11px] uppercase font-semibold text-slate-400 tracking-wider">
+          <span className="text-[11px] uppercase font-semibold text-nebula-coolgrey tracking-wider">
             Suggested Visitor Questions:
           </span>
           <div className="flex flex-wrap gap-2">
@@ -272,7 +272,7 @@ export const InteractiveQAScreen: React.FC<InteractiveQAScreenProps> = ({
               <button
                 key={idx}
                 onClick={() => handleSendMessage(q)}
-                className="text-xs px-3 py-1.5 rounded-xl bg-nebula-surface-900 border border-nebula-sage/20 text-slate-300 hover:text-white hover:border-nebula-teal/60 hover:bg-nebula-surface-800 transition-all text-left"
+                className="text-xs px-3 py-1.5 rounded-xl bg-nebula-surface-900 border border-nebula-sage/20 text-nebula-warmgrey hover:text-white hover:border-nebula-teal/60 hover:bg-nebula-surface-800 transition-all text-left"
               >
                 {q}
               </button>
@@ -288,7 +288,7 @@ export const InteractiveQAScreen: React.FC<InteractiveQAScreenProps> = ({
           onClick={handleVoiceToggle}
           className={`p-3 rounded-xl transition-all flex items-center justify-center ${
             isListening
-              ? 'bg-red-600 text-white animate-pulse glow-terracotta'
+              ? 'bg-nebula-terracotta text-white animate-pulse glow-terracotta'
               : 'bg-nebula-surface-800 text-nebula-sage hover:bg-nebula-surface-700 hover:text-white border border-nebula-sage/15'
           }`}
           title={isListening ? 'Stop listening' : 'Speak via microphone'}
@@ -309,21 +309,21 @@ export const InteractiveQAScreen: React.FC<InteractiveQAScreenProps> = ({
               ? 'Listening to your voice... Speak now...'
               : 'Ask a question or press the microphone to speak...'
           }
-          className="flex-1 px-3 py-2 bg-transparent text-white placeholder-slate-500 text-xs sm:text-sm focus:outline-none"
+          className="flex-1 px-3 py-2 bg-transparent text-white placeholder-nebula-slate text-xs sm:text-sm focus:outline-none"
         />
 
         {/* Send Button */}
         <button
           onClick={() => handleSendMessage()}
           disabled={!inputQuery.trim() || isLoading}
-          className="p-3 rounded-xl bg-nebula-teal text-white hover:bg-nebula-teal-light disabled:opacity-40 transition-colors glow-teal"
+          className="p-3 rounded-xl bg-nebula-teal text-white hover:bg-nebula-slate disabled:opacity-40 transition-colors glow-teal"
         >
           <Send className="w-4 h-4" />
         </button>
       </div>
 
       {speechError && (
-        <span className="text-[11px] text-amber-400 mt-1 pl-2 block">{speechError}</span>
+        <span className="text-[11px] text-nebula-blush mt-1 pl-2 block">{speechError}</span>
       )}
     </div>
   );

@@ -1,0 +1,173 @@
+# Source: [ECI] page 11. Sector-level content only.
+id: agri
+name: Agriculture and Agri-tech
+group: existing
+site_domain: agri
+world: agri
+references: [oecd]
+coverage: Farming, plantations, forestry and FPOs; agro-processing; agricultural equipment; agri-tech and agri-biotech.
+problem: >-
+  Agricultural and agri-business operations involve dispersed field information, seasonal procurement, multiple
+  intermediaries, quality and traceability records, equipment support and variable logistics. Information gaps can
+  slow coordination from farm or producer through collection, processing and buyer fulfilment.
+
+industry:
+  what: >-
+    Farms, plantations, producer companies, processors and agri-equipment firms work across many locations and
+    seasons, from field practice and procurement to processing, storage and buyers.
+  operations: [Field and crop practice, Farmer and procurement coordination, Processing and quality, Storage and traceability, Equipment support]
+  workflows:
+    - {name: Field work, detail: Crop practices and observations}
+    - {name: Procurement, detail: Farmer records, collection and grading}
+    - {name: Processing, detail: Batches, quality checks and capacity}
+    - {name: Storage and dispatch, detail: Lots, certificates and buyers}
+    - {name: Equipment support, detail: Manuals, service and spares}
+  requirements: [Consistent guidance across locations, Traceable batches, Coordinated seasonal procurement, Support in local languages]
+  narration: >-
+    Farms, plantations, producer companies, processors and agri-equipment firms work across many locations and
+    seasons, from field practice and procurement to processing, storage and buyers, often with many intermediaries.
+
+pain_points:
+  - id: field
+    title: Field, crop and technical knowledge access
+    source: Crop practices, approved input guidance, equipment instructions, field observations and expert knowledge may be difficult to share consistently across locations.
+    keywords: [crop, field, agronomy, input, guidance, equipment, observation, expert, farmer, language]
+    explanation: >-
+      Approved crop practices, input guidance and equipment instructions must reach field teams and farmers in many
+      locations, often in different languages. Expert knowledge is scarce and travels slowly.
+    why: Guidance is shared through calls, visits and printed sheets.
+    root_causes: [Guidance in several versions and languages, Field observations not captured centrally, Few experts for many locations]
+    operational_impact: Inconsistent practice and slow answers to field problems.
+    business_impact: Yield and quality variation and costly expert visits.
+    example: A field coordinator waits a day for an agronomist to call back about a crop issue.
+    roles: [Field staff, Farmers, Agronomists, Equipment support]
+    services: [enterprise, eci, upskill]
+    solution_areas: ["Estate & farm operations"]
+    eci: [Approved agronomy and equipment knowledge, Multilingual assistants where suitable, Field request capture]
+    phases: [0, 1, 2, 3]
+    narration: >-
+      First, field, crop and technical knowledge. Approved crop practices, input guidance and equipment instructions
+      are hard to share consistently across locations and languages.
+    solution:
+      offer: Enterprise Transformation with ECI, alongside NEBULA's estate and farm operations solution area.
+      how: Approved agronomy content and equipment manuals become governed knowledge, and role-appropriate, potentially multilingual assistants answer field questions.
+      implementation: Agree approved content and language needs, set access for field teams and producer groups, then deploy assistants that also capture field requests.
+      value: Consistent guidance and faster answers in the field.
+      dependencies: Approved agronomy content; connectivity constraints in the field.
+    solution_narration: >-
+      For field knowledge, ECI makes approved crop and equipment guidance available to field teams, potentially in
+      their own language.
+  - id: procurement
+    title: Farmer, procurement and processing coordination
+    source: Farmer records, collection schedules, input requests, grading, quality checks, processing capacity and buyer requirements require repeated coordination.
+    keywords: [farmer, procurement, collection, grading, quality, processing, capacity, buyer, input request, schedule]
+    explanation: >-
+      Seasonal procurement involves farmer records, collection schedules, grading and quality checks, all matched to
+      processing capacity and buyer needs. Coordination is repeated and manual.
+    why: Each step is managed by different people with separate records.
+    root_causes: [Farmer and collection records in registers, Grading exceptions handled by phone, Processing capacity not visible to procurement]
+    operational_impact: Collection delays and grading disputes.
+    business_impact: Produce losses and missed buyer commitments.
+    example: Collection trucks arrive while the processing unit is already at capacity.
+    roles: [Procurement teams, Producer groups, Quality, Processing managers]
+    services: [enterprise, eci]
+    solution_areas: [Procurement from growers, "Processing & batch tracking"]
+    eci: [Collection request workflows, Grading exception handling, Procurement lot tracking]
+    phases: [4, 5]
+    narration: >-
+      Second, farmer, procurement and processing coordination. Collection schedules, grading, quality checks and
+      processing capacity require repeated, manual coordination.
+    solution:
+      offer: Enterprise Transformation with ECI, alongside NEBULA's grower procurement and batch tracking solution areas.
+      how: ECI coordinates collection requests, input and service tickets, grading exceptions and supplier follow-ups with human review, and tracks lots through processing.
+      implementation: Connect farmer and procurement records, define grading rules and owners, then run collection and lot tracking.
+      value: Smoother collection and fewer grading disputes.
+      dependencies: Digital farmer and procurement records; agreed grading standards.
+    solution_narration: >-
+      For procurement, ECI coordinates collections, grading exceptions and lot tracking with human review.
+  - id: traceability
+    title: Traceability, storage and seasonal supply planning
+    source: Batch records, certificates, storage conditions, dispatch details and seasonal demand and supply changes may be difficult to consolidate.
+    keywords: [traceability, batch, certificate, storage, cold, dispatch, season, supply, demand, fssai, lot]
+    explanation: >-
+      Buyers and regulators ask for batch records, certificates and storage details, while seasonal swings change
+      supply and demand. Consolidating this information is slow.
+    why: Records are kept separately at farm, collection, processing and storage.
+    root_causes: [Batch records on paper, Certificates stored separately, No consolidated seasonal view]
+    operational_impact: Slow responses to buyers and planning by guesswork.
+    business_impact: Lost premium buyers and avoidable spoilage.
+    example: A buyer's traceability request takes days to answer.
+    roles: [Quality and compliance, Storage managers, Sales, Planning]
+    services: [enterprise, eci]
+    solution_areas: ["Cold storage & inventory", "Compliance & traceability"]
+    eci: [Traceability evidence collection, Storage and dispatch tracking, Seasonal scenarios where data allows]
+    phases: [2, 4, 5, 6]
+    narration: >-
+      And third, traceability and seasonal planning. Batch records, certificates, storage conditions and seasonal
+      changes are difficult to consolidate when buyers or regulators ask.
+    solution:
+      offer: Enterprise Transformation with ECI, alongside NEBULA's storage and traceability solution areas.
+      how: ECI collects traceability evidence, keeps batch and dispatch records connected and, where reliable data exists, models seasonal scenarios.
+      implementation: Define the traceability record, connect batch and storage data, then automate evidence collection.
+      value: Faster buyer responses and better seasonal planning.
+      dependencies: Batch records captured digitally; reliable historical and weather data for modelling.
+    solution_narration: >-
+      For traceability, ECI keeps batch, certificate and dispatch records connected and ready for every buyer request.
+
+phases:
+  0: {example: "Map a concrete process, such as procurement intake, with its actors, language needs, data sources and connectivity constraints.", narration: "Phase Zero, Goals and Immersion. NEBULA maps one concrete process with your team, such as a farmer enquiry, procurement intake or batch traceability, including the people involved, language needs, data sources and connectivity limits, and agrees the measurable outcome first."}
+  1: {example: "Establish secure access for field teams, producer groups, processors and administrators, and connect approved systems.", narration: "Phase One, Foundation. Secure access is set up for field teams, producer groups, processors and administrators, with connections to approved farmer, procurement, inventory and document systems."}
+  2: {example: "Organise approved agronomy content, equipment manuals, procurement rules, grading standards and batch records.", narration: "Phase Two, Knowledge. Approved agronomy content, equipment manuals, procurement rules, grading standards, batch records and buyer requirements are organised into governed knowledge."}
+  3: {example: "A field coordinator asks for the approved procedure for a crop issue and receives it in their language.", narration: "Phase Three, Assistants. Role-appropriate, potentially multilingual assistants support field staff, farmers, procurement teams, processors and equipment support."}
+  4: {example: "An agent records a collection request, flags a grading exception and follows up with the supplier for review.", narration: "Phase Four, Agents. Governed workflows coordinate collection requests, service tickets, document checks, grading exceptions, supplier follow-ups and traceability evidence, with human review."}
+  5: {example: "Procurement lots, collection schedules, quality exceptions and dispatch follow-ups appear in one view.", narration: "Phase Five, Operations. Procurement lots, collection schedules, service requests, quality exceptions, processing tasks and dispatch follow-ups are tracked in one view."}
+  6: {example: "Model seasonal procurement or storage scenarios with reliable historical, weather and yield data.", narration: "Phase Six, Simulation. With reliable historical, weather, yield and operational data, the organisation can model seasonal procurement, storage, processing or distribution scenarios, and the model's limits are always stated."}
+
+practical_example:
+  title: A crop or equipment issue, resolved from the field
+  pain_point: field
+  current: [Field coordinator calls an expert, Guidance is given from memory, The request is noted on paper, Resolution is not tracked]
+  service: Enterprise Transformation with ECI, using NEBULA's estate and farm operations solution area
+  contributions:
+    0: Map the field request process
+    1: Set access for field and expert teams
+    2: Organise approved guidance and manuals
+    3: Give the approved procedure in the field
+    4: Capture and route the field request
+    5: Track resolution through the service workflow
+  improved: [Field coordinator asks for the approved procedure, ECI retrieves the relevant guidance, The field request is captured and routed to the agronomist or service team, Resolution is tracked through the procurement or service workflow]
+  integrations: [Agronomy content library, Service or procurement records]
+  approvals: [Agronomist or service lead reviews recommendations]
+  value: Consistent guidance and tracked resolution across locations.
+  narration: >-
+    Here is how it comes together. A field coordinator asks for the approved procedure for a crop or equipment issue.
+    ECI retrieves the relevant guidance, captures the field request, routes it to the agronomist or service team and
+    tracks the resolution through the workflow. This is an illustrative example.
+
+subsectors:
+  farming:
+    name: Farming, plantations, forestry & FPOs
+    world: agri
+    profile: Farms, plantations, coconut and dairy producers and farmer producer organisations working with many members, seasons and buyers.
+    workflows: [Member and field records, Crop or herd practice, Collection, Sale to buyers, Member services]
+    examples: {field: "Members receive guidance through calls and printed sheets that vary between villages.", procurement: "Collection schedules are shared by phone and change at short notice."}
+  agro_processing:
+    name: Agro-processing
+    world: agri
+    profile: Processors of coconut, rice, condiments and other produce, turning seasonal raw material into packed products with quality and traceability records.
+    workflows: [Raw material intake, Grading, Processing, Packing and batch records, Dispatch]
+    examples: {traceability: "Batch records and certificates are compiled by hand for each buyer.", procurement: "Raw-material arrivals are not matched to processing capacity."}
+  agri_equipment:
+    name: Agri equipment
+    world: agri
+    profile: Makers of farm equipment and dryers who sell through dealers and support machines in the field.
+    workflows: [Dealer orders, Manufacturing, Delivery and demonstration, Field service, Spares]
+    examples: {field: "Dealers and farmers need operating instructions and troubleshooting for each model.", procurement: "Spare-part requests come by phone from many dealers."}
+  agritech:
+    name: Agri-tech & agri-biotech
+    world: agri
+    profile: Agri-tech and biotech companies developing products and services for growers, with research, trials and customer support.
+    workflows: [Research and trials, Product documentation, Customer onboarding, Field support, Feedback]
+    examples: {field: "Trial results and product guidance are shared inconsistently with customers.", traceability: "Trial and batch records are stored in different places."}
+
+discovery_question: Which of these is closest to your work across the season?

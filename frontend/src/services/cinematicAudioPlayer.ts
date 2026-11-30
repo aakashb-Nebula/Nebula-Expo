@@ -98,12 +98,9 @@ class CinematicAudioPlayer {
     audioUrl?: string,
     fallbackText?: string
   ): Promise<void> {
-    return globalAudioManager.playCinematicWav(sceneId, audioUrl, fallbackText, {
-      onDuration: (dur) => this.observers.forEach((obs) => obs.onDuration?.(dur)),
-      onTimeUpdate: (cur, dur) => this.observers.forEach((obs) => obs.onTimeUpdate?.(cur, dur)),
-      onEnded: () => this.observers.forEach((obs) => obs.onEnded?.()),
-      onError: (err) => this.observers.forEach((obs) => obs.onError?.(err)),
-    });
+    // The manager's observer (constructor) already forwards every event: passing callbacks here as well delivered
+    // each one twice, so a scene's narration "ended" twice.
+    return globalAudioManager.playCinematicWav(sceneId, audioUrl, fallbackText);
   }
 
   public async resume(): Promise<void> {

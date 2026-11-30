@@ -6,12 +6,17 @@ import {
   PresentationStatus,
   LeadSubmissionData,
   LogoCandidateItem,
+  CaptionPhrase,
+  CompanyResolution,
+  SectorChoice,
+  MasterPrepareResult,
 } from '../types/visitor';
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api/v1/visitor';
 
 export const apiClient = axios.create({
   baseURL: API_BASE,
+  timeout: 20000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -27,13 +32,25 @@ export const visitorApi = {
     return res.data;
   },
 
-  // 2. Search companies
+  // 2. Search companies (Instant in-memory & preload supported)
   searchCompanies: async (query: string, limit = 10): Promise<CompanySearchItem[]> => {
-    if (!query.trim()) return [];
+    const qTerm = (query || '').trim();
     const res = await apiClient.get('/company/search', {
-      params: { q: query, limit },
+      params: { q: qTerm || '*', limit },
     });
     return res.data.companies || [];
+  },
+
+  // 2b. The one company-resolution rule (voice, search, camera): which listed company does this name refer to?
+  resolveCompany: async (text: string, source: 'voice' | 'search' | 'camera'): Promise<CompanyResolution> => {
+    const res = await apiClient.get('/company/resolve', { params: { q: text, source } });
+    return res.data;
+  },
+
+  // Cinematic industry film (Explore Industries): plan, narration files and word times
+  getSectorFilm: async (domainId: string) => {
+    const res = await apiClient.get(`/sector-film/${domainId}`, { timeout: 90000 });
+    return res.data;
   },
 
   // 3. Confirm company
@@ -99,9 +116,19 @@ export const visitorApi = {
     return `${API_BASE}/film/${domainId}`;
   },
 
-  // 9. Poll presentation preparation status
+  // 9. Poll presentation preparation status (fast timeout to prevent queued poll stacking)
   getPresentationStatus: async (sessionId: string): Promise<PresentationStatus> => {
-    const res = await apiClient.get(`/presentation/status/${sessionId}`);
+    const res = await apiClient.get(`/presentation/status/${sessionId}`, { timeout: 4000 });
+    return res.data;
+  },
+
+  // 9b. Master template: sectors a visitor can choose, and the instant presentation build
+  getSectors: async (): Promise<SectorChoice[]> => {
+    const res = await apiClient.get('/sectors', { timeout: 6000 });
+    return res.data.sectors || [];
+  },
+  prepareMaster: async (sessionId: string, sectorId?: string, subsector?: string, companyName?: string): Promise<MasterPrepareResult> => {
+    const res = await apiClient.post('/presentation/prepare', { session_id: sessionId, sector_id: sectorId, subsector, company_name: companyName || undefined });
     return res.data;
   },
 
@@ -109,6 +136,14 @@ export const visitorApi = {
   getPresentationContent: async (sessionId: string): Promise<CustomerPresentationContent> => {
     const res = await apiClient.get(`/presentation/${sessionId}`);
     return res.data;
+  },
+
+  // 10b. Film timeline with the narration files finished so far (audio_url per scene, filled in scene order)
+  getFilmTimeline: async (sessionId: string) => {
+    const res = await apiClient.get(`/film-timeline/${sessionId}`, { params: { narration_only: true }, timeout: 6000 });
+    return res.data as {
+      scenes?: { scene_id?: string; audio_url?: string; duration?: number; validation_status?: string; phrases?: CaptionPhrase[] }[];
+    };
   },
 
   // 11. Interactive Grounded Q&A
@@ -124,17 +159,26 @@ export const visitorApi = {
 
   // 12. Submit qualified lead
   submitLead: async (leadData: LeadSubmissionData) => {
-    const res = await apiClient.post('/lead', leadData);
+    // the API field is `email`; sending only work_email stored every visitor's address as null
+    const { work_email, ...rest } = leadData;
+    const res = await apiClient.post('/lead', { ...rest, email: work_email });
     return res.data;
   },
 
   // 13. Feedback
+  // Matches backend VisitorFeedbackRequest (overall_rating 1–5, interest_level, optional comments).
   submitFeedback: async (feedback: {
     session_id: string;
     rating: number;
+    interest_level?: 'high' | 'medium' | 'exploratory';
     feedback_notes?: string;
   }) => {
-    const res = await apiClient.post('/feedback', feedback);
+    const res = await apiClient.post('/feedback', {
+      session_id: feedback.session_id,
+      overall_rating: feedback.rating,
+      interest_level: feedback.interest_level || 'exploratory',
+      comments: feedback.feedback_notes,
+    });
     return res.data;
   },
 

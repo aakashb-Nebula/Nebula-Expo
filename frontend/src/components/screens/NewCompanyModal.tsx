@@ -55,17 +55,17 @@ export const NewCompanyModal: React.FC<NewCompanyModalProps> = ({
             </div>
             <button
               onClick={onClose}
-              className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-nebula-surface-800 transition-colors"
+              className="p-1 rounded-lg text-nebula-coolgrey hover:text-white hover:bg-nebula-surface-800 transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
           {/* Unverified Disclosure Banner */}
-          <div className="my-4 p-3.5 rounded-xl bg-amber-950/40 border border-amber-800/50 flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
-            <div className="text-xs text-amber-200/90 leading-relaxed">
-              <span className="font-semibold text-amber-300">Unverified Entry Notice: </span>
+          <div className="my-4 p-3.5 rounded-xl bg-nebula-plum/40 border border-nebula-crimson/50 flex items-start gap-3">
+            <AlertCircle className="w-5 h-5 text-nebula-blush flex-shrink-0 mt-0.5" />
+            <div className="text-xs text-nebula-blush/90 leading-relaxed">
+              <span className="font-semibold text-nebula-blush">Unverified Entry Notice: </span>
               Your organization will be analyzed using general industry patterns and authoritative
               Nebula frameworks. Presentation items will be marked as unverified to ensure factual
               integrity.
@@ -74,8 +74,8 @@ export const NewCompanyModal: React.FC<NewCompanyModalProps> = ({
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                Organization / Company Name <span className="text-red-400">*</span>
+              <label className="block text-xs font-medium text-nebula-warmgrey mb-1.5">
+                Organization / Company Name <span className="text-nebula-terracotta">*</span>
               </label>
               <input
                 type="text"
@@ -83,12 +83,12 @@ export const NewCompanyModal: React.FC<NewCompanyModalProps> = ({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Apex Precision Technologies"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-nebula-surface-800 border border-nebula-sage/20 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-nebula-teal focus:ring-1 focus:ring-nebula-teal transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-nebula-surface-800 border border-nebula-sage/20 text-white placeholder-nebula-slate text-sm focus:outline-none focus:border-nebula-teal focus:ring-1 focus:ring-nebula-teal transition-all"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">
+              <label className="block text-xs font-medium text-nebula-warmgrey mb-1.5">
                 Primary Enterprise Domain
               </label>
               <select
@@ -110,23 +110,23 @@ export const NewCompanyModal: React.FC<NewCompanyModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">
+              <label className="block text-xs font-medium text-nebula-warmgrey mb-1.5">
                 Website URL (optional)
               </label>
               <div className="relative">
-                <Globe className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+                <Globe className="w-4 h-4 text-nebula-slate absolute left-3 top-3" />
                 <input
                   type="url"
                   value={website}
                   onChange={(e) => setWebsite(e.target.value)}
                   placeholder="https://example.com"
-                  className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-nebula-surface-800 border border-nebula-sage/20 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-nebula-teal transition-all"
+                  className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-nebula-surface-800 border border-nebula-sage/20 text-white placeholder-nebula-slate text-sm focus:outline-none focus:border-nebula-teal transition-all"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">
+              <label className="block text-xs font-medium text-nebula-warmgrey mb-1.5">
                 Key Operations or Products (optional)
               </label>
               <textarea
@@ -134,7 +134,7 @@ export const NewCompanyModal: React.FC<NewCompanyModalProps> = ({
                 value={overview}
                 onChange={(e) => setOverview(e.target.value)}
                 placeholder="Brief summary of what your company produces or delivers..."
-                className="w-full px-3.5 py-2 rounded-xl bg-nebula-surface-800 border border-nebula-sage/20 text-white placeholder-slate-500 text-xs focus:outline-none focus:border-nebula-teal transition-all resize-none"
+                className="w-full px-3.5 py-2 rounded-xl bg-nebula-surface-800 border border-nebula-sage/20 text-white placeholder-nebula-slate text-xs focus:outline-none focus:border-nebula-teal transition-all resize-none"
               />
             </div>
 
@@ -142,14 +142,14 @@ export const NewCompanyModal: React.FC<NewCompanyModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white transition-colors"
+                className="px-4 py-2 rounded-xl text-xs font-medium text-nebula-coolgrey hover:text-white transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={!name.trim() || isLoading}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-nebula-teal to-nebula-teal-dark border border-nebula-teal-light/40 text-white text-xs font-semibold hover:scale-105 active:scale-95 transition-all glow-teal disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-nebula-teal to-nebula-teal-dark border border-nebula-sage/40 text-white text-xs font-semibold hover:scale-105 active:scale-95 transition-all glow-teal disabled:opacity-50"
               >
                 <Sparkles className="w-3.5 h-3.5 text-nebula-sage" />
                 <span>{isLoading ? 'Registering...' : 'Register & Proceed'}</span>

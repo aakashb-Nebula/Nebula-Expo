@@ -17,7 +17,14 @@ import { CustomerPresentationContent, FilmTimelineScene } from '../../types/visi
 import { voiceService } from '../../services/voiceService';
 import { soundEngine } from './core/soundEngine';
 import { getAdaptiveTheme, AdaptiveTheme } from './core/adaptiveTheme';
-import { cinematicAudioPlayer, AudioPlaybackState } from '../../services/cinematicAudioPlayer';
+import { visitorApi } from '../../services/api';
+import { globalAudioManager } from '../../services/globalAudioManager';
+import { FilmStage } from './cinema/FilmStage';
+import { FilmPlan } from './cinema/types';
+import { EVIDENCE_HUD } from './cinema/renderer';
+import { FilmConductor, FilmFrame, ConductorScene } from './filmConductor';
+import { SceneSpeech, phraseAt } from './cinema/speech';
+import { assistantBus, FilmSceneInfo } from '../../assistant/assistantBus';
 
 // Import All 14 Scenes
 import { Scene01_CompanyEstablishing } from './scenes/Scene01_CompanyEstablishing';
@@ -39,33 +46,38 @@ export interface ECIShowreelEngineProps {
   presentation: CustomerPresentationContent;
   onProceedToEngagement: () => void;
   onProceedToQA: () => void;
+  /** the final narration has finished and the end card has rested: called exactly once */
+  onFilmComplete?: () => void;
   isMuted: boolean;
   onToggleMute: () => void;
+  /** Explore Industries: no company badges, and the original NEBULA film stays one tap away */
+  sector?: { onOriginal?: () => void };
 }
 
 export const ECIShowreelEngine: React.FC<ECIShowreelEngineProps> = ({
   presentation,
   onProceedToEngagement,
   onProceedToQA,
+  onFilmComplete,
   isMuted,
   onToggleMute,
+  sector,
 }) => {
-  const [currentSceneIdx, setCurrentSceneIdx] = useState<number>(0);
-  const [isPlaying, setIsPlaying] = useState<boolean>(true);
+  // Everything on screen is drawn from the conductor's frame: scene, scene time, narration time, state.
+  const [frame, setFrame] = useState<FilmFrame | null>(null);
   const [showCaptions, setShowCaptions] = useState<boolean>(true);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
-  const [filmCompleted, setFilmCompleted] = useState<boolean>(false);
-  const [sceneProgress, setSceneProgress] = useState<number>(0); // 0..1 inside active scene
-  const [audioState, setAudioState] = useState<AudioPlaybackState>('IDLE');
-  const [measuredDuration, setMeasuredDuration] = useState<number | null>(null);
-  const [autoplayBlocked, setAutoplayBlocked] = useState<boolean>(false);
+  const conductorRef = useRef<FilmConductor | null>(null);
+  const onCompleteRef = useRef(onFilmComplete);
+  onCompleteRef.current = onFilmComplete;
+
+  const currentSceneIdx = frame?.idx ?? 0;
+  const filmCompleted = frame?.mode === 'done';
+  const isPlaying = !!frame && !frame.paused && !filmCompleted;
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const animFrameRef = useRef<number | null>(null);
-  const sceneStartTimeRef = useRef<number>(Date.now());
-  const whooshTriggeredRef = useRef<boolean>(false);
-  const stampTriggeredRef = useRef<boolean>(false);
-  const advanceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const whooshRef = useRef<number>(-1);
+  const closeRef = useRef(false);
 
   const companyName = presentation.company_name || 'Aqua Group';
   const isVerified =
@@ -133,8 +145,19 @@ export const ECIShowreelEngine: React.FC<ECIShowreelEngineProps> = ({
     return 'universal_enterprise';
   }, [companyName, presentation]);
 
+  // Director-planned film (variable length, canvas-rendered) when the backend supplied a plan
+  const directorPlan: FilmPlan | null = useMemo(() => {
+    const plan = (presentation.film_timeline as any)?.plan as FilmPlan | undefined;
+    const tl = presentation.film_timeline?.scenes;
+    if (plan?.scenes?.length && tl && tl.length === plan.scenes.length) return plan;
+    return null;
+  }, [presentation.film_timeline]);
+
   // Retrieve scenes from presentation.film_timeline
   const scenes: FilmTimelineScene[] = useMemo(() => {
+    if (directorPlan && presentation.film_timeline?.scenes) {
+      return presentation.film_timeline.scenes;
+    }
     if (presentation.film_timeline?.scenes && presentation.film_timeline.scenes.length === 14) {
       return presentation.film_timeline.scenes;
     }
@@ -143,7 +166,7 @@ export const ECIShowreelEngine: React.FC<ECIShowreelEngineProps> = ({
       { scene_number: 2, scene_id: 'SCENE-02-MOTION', title: 'THE BUSINESS IN MOTION', subtitle: 'Operations at Scale', duration: 12, text: `Inside ${companyName}'s daily operations, workflows across specialized engineering run in continuous synchronization.` },
       { scene_number: 3, scene_id: 'SCENE-03-PAIN', title: 'THE PAIN POINT EMERGES', subtitle: 'The Critical Bottleneck', duration: 12, text: `Yet inside this operating environment, a critical bottleneck emerges: ${challengeTitle}. When operational variances occur, manual processes encounter friction.` },
       { scene_number: 4, scene_id: 'SCENE-04-CONSEQUENCE', title: 'THE OPERATIONAL CONSEQUENCE', subtitle: 'Compounding Friction', duration: 11, text: `Without unified intelligence, the consequence compounds: downstream operations pause, manual triage queues grow, and decisions lag behind physical reality.` },
-      { scene_number: 5, scene_id: 'SCENE-05-ECI-ENTERS', title: 'ECI ENTERS', subtitle: 'The Connected Intelligence Layer', duration: 12, text: `This is where ECI enters. Enterprise Contextual Intelligence is an organisation-internal AI workbench that weaves directly into existing systems.` },
+      { scene_number: 5, scene_id: 'SCENE-05-ECI-ENTERS', title: 'ECI ENTERS', subtitle: 'The Connected Intelligence Layer', duration: 12, text: `This is where ECI enters. E C I, the Enterprise Chat Interface, is an organisation-internal AI workbench that weaves directly into existing systems.` },
       { scene_number: 6, scene_id: 'SCENE-06-PHASE-0', title: 'PHASE 0 — GOALS & IMMERSION', subtitle: 'Understand Objectives, People & Workflows', duration: 13, text: `In Phase Zero, Goals and Immersion, we start with business outcomes first, technology second. An eight-hour diagnostic maps role tasks to quantify friction around ${challengeTitle} without disruption.` },
       { scene_number: 7, scene_id: 'SCENE-07-PHASE-1', title: 'PHASE 1 — FOUNDATION', subtitle: 'Digital Foundation & Single Trusted Source', duration: 13, text: `In Phase One, Foundation, we unify the data and standardize the work. ECI connects disparate machine logs, work orders, and records into one trusted data layer with enterprise governance and data security.` },
       { scene_number: 8, scene_id: 'SCENE-08-PHASE-2', title: 'PHASE 2 — KNOWLEDGE', subtitle: 'Semantic Knowledge Graph & Operational Memory', duration: 13, text: `In Phase Two, Knowledge, we liberate what is trapped in equipment manuals, historical logs, and veteran staff expertise into a searchable semantic knowledge graph.` },
@@ -154,165 +177,101 @@ export const ECIShowreelEngine: React.FC<ECIShowreelEngineProps> = ({
       { scene_number: 13, scene_id: 'SCENE-13-TRANSFORMATION', title: 'THE TRANSFORMATION', subtitle: 'Harmonious Flow & Resolved Throughput', duration: 12, text: `Returning to the same operating environment, the transformation is immediate: what was previously delayed now operates with continuous flow.` },
       { scene_number: 14, scene_id: 'SCENE-14-REVEAL', title: 'THE FINAL REVEAL', subtitle: 'Intelligence Connected to Your Work', duration: 14, text: `Imagine what your organisation could do when its knowledge, systems, people, and workflows work together as one. This is ECI: intelligence connected to the way your organisation works.` },
     ] as unknown as FilmTimelineScene[];
-  }, [presentation, companyName, challengeTitle]);
+  }, [presentation, companyName, challengeTitle, directorPlan]);
 
-  const activeScene = scenes[currentSceneIdx] || scenes[0];
-  const activeDuration = measuredDuration || Math.max(8, activeScene.duration || 12);
 
-  // Sync Mute with Sound Engine & Audio Player
   useEffect(() => {
     soundEngine.setMuted(isMuted);
-    cinematicAudioPlayer.setMuted(isMuted);
+    globalAudioManager.setMuted(isMuted);
   }, [isMuted]);
 
-  // Audio Playback & Scene Advancement Callback
-  const advanceToNext = useCallback(() => {
-    if (advanceTimerRef.current) {
-      clearTimeout(advanceTimerRef.current);
-      advanceTimerRef.current = null;
-    }
-    cinematicAudioPlayer.stopAndCleanup();
-
-    setCurrentSceneIdx((prev) => {
-      if (prev < scenes.length - 1) {
-        return prev + 1;
-      } else {
-        setFilmCompleted(true);
-        setIsPlaying(false);
-        return prev;
-      }
+  // The film runs in the conductor (outside React): renders, caption changes and mute toggles never restart narration.
+  useEffect(() => {
+    const planScenes = directorPlan?.scenes;
+    const items: ConductorScene[] = scenes.map((sc, i) => {
+      const tr = i > 0 ? planScenes?.[i - 1]?.transition_out : undefined;
+      return {
+        id: sc.scene_id,
+        spoken: sc.spoken_text || sc.text,
+        caption: sc.caption || sc.text,
+        audioUrl: sc.audio_url || undefined,
+        phrases: sc.phrases,
+        estimate: Math.max(6, sc.duration || 10),
+        transitionIn: tr && tr.type !== 'none' ? Math.max(0.3, tr.duration || 0.6) : 0,
+      };
     });
-  }, [scenes.length]);
+    const sessionId = presentation.session_id;
+    const conductor = new FilmConductor({
+      scenes: items,
+      poll:
+        directorPlan && sessionId && !sector
+          ? async () =>
+              ((await visitorApi.getFilmTimeline(sessionId)).scenes || []).map((n) => ({
+                audioUrl: n.audio_url || undefined,
+                phrases: n.phrases,
+                failed: n.validation_status === 'SYNTHESIS_ERROR',
+              }))
+          : undefined,
+      onFrame: (f) => {
+        setFrame(f);
+        if (f.mode === 'tail' && f.D - f.t < 0.45 && whooshRef.current !== f.idx && f.idx < items.length - 1) {
+          whooshRef.current = f.idx;
+          soundEngine.cue('whoosh');
+        }
+        // the last word has been spoken: one closing chord under the final picture
+        if (f.mode === 'tail' && f.idx === items.length - 1 && !closeRef.current) {
+          closeRef.current = true;
+          soundEngine.cue('close');
+        }
+      },
+      onScene: (i) => {
+        whooshRef.current = -1;
+        closeRef.current = false;
+        if (!directorPlan && i === 2) soundEngine.playImpact();
+        else if (!directorPlan && i === 7) soundEngine.playLaserScan();
+      },
+      onComplete: () => {
+        soundEngine.stopAll();
+        onCompleteRef.current?.();
+      },
+    });
+    conductorRef.current = conductor;
+    (window as any).__NEBULA_FILM__ = conductor;
+    conductor.start(0);
+    return () => {
+      conductor.dispose();
+      if (conductorRef.current === conductor) conductorRef.current = null;
+      if ((window as any).__NEBULA_FILM__ === conductor) delete (window as any).__NEBULA_FILM__;
+      soundEngine.stopAll();
+    };
+  }, [scenes, directorPlan, presentation.session_id]);
 
-  const prevScene = useCallback(() => {
-    if (advanceTimerRef.current) {
-      clearTimeout(advanceTimerRef.current);
-      advanceTimerRef.current = null;
-    }
-    cinematicAudioPlayer.stopAndCleanup();
-    setCurrentSceneIdx((prev) => Math.max(0, prev - 1));
+  const togglePlay = useCallback(() => {
+    const c = conductorRef.current;
+    if (!c) return;
+    if (c.isPaused()) c.resume();
+    else c.pause();
   }, []);
+  const nextScene = useCallback(() => conductorRef.current?.next(), []);
+  const prevScene = useCallback(() => conductorRef.current?.prev(), []);
 
-  // Per-Scene Narration Loading & State Machine Subscription
+  // Autoplay was refused: the visitor's next tap anywhere starts the voice.
   useEffect(() => {
-    if (!isPlaying || filmCompleted) return;
-
-    if (advanceTimerRef.current) {
-      clearTimeout(advanceTimerRef.current);
-      advanceTimerRef.current = null;
-    }
-
-    sceneStartTimeRef.current = Date.now();
-    whooshTriggeredRef.current = false;
-    stampTriggeredRef.current = false;
-    setSceneProgress(0);
-    setMeasuredDuration(null);
-
-    // Intro sound cues
-    if (currentSceneIdx === 2) {
-      soundEngine.playImpact();
-    } else if (currentSceneIdx === 7) {
-      soundEngine.playLaserScan();
-    }
-
-    // Subscribe to CinematicAudioPlayer state machine
-    const unsubscribe = cinematicAudioPlayer.subscribe({
-      onStateChange: (st) => {
-        setAudioState(st);
-        setAutoplayBlocked(cinematicAudioPlayer.isAutoplayBlocked());
-      },
-      onDuration: (dur) => {
-        if (dur > 3) {
-          setMeasuredDuration(Math.round(dur * 10) / 10);
-        }
-      },
-      onEnded: () => {
-        // Natural 500ms breathing window after narration concludes
-        if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
-        advanceTimerRef.current = setTimeout(() => {
-          advanceToNext();
-        }, 500);
-      },
-      onError: (err) => {
-        console.warn('[Showreel] Audio error, falling back to timed progression:', err);
-      },
-    });
-
-    // Launch narration via Blob URL Architecture
-    cinematicAudioPlayer.playSceneNarration(
-      activeScene.scene_id,
-      activeScene.audio_url,
-      activeScene.text
-    );
-
-    // Preload next scene audio in background (Scene N+1)
-    if (scenes[currentSceneIdx + 1]?.audio_url) {
-      cinematicAudioPlayer.preloadAudio(scenes[currentSceneIdx + 1].audio_url);
-    }
-
-    return () => {
-      if (advanceTimerRef.current) {
-        clearTimeout(advanceTimerRef.current);
-        advanceTimerRef.current = null;
-      }
-      unsubscribe();
-      cinematicAudioPlayer.stopAndCleanup();
-    };
-  }, [currentSceneIdx, isPlaying, isMuted, activeScene, advanceToNext, filmCompleted, scenes]);
-
-  // Animation Frame Loop driving camera math, progress bar, and transition cues
-  useEffect(() => {
-    let active = true;
-
-    const tick = () => {
-      if (!active) return;
-
-      if (isPlaying && !filmCompleted) {
-        const elapsed = (Date.now() - sceneStartTimeRef.current) / 1000;
-        const p = Math.min(1, elapsed / activeDuration);
-        setSceneProgress(p);
-
-        // Sound Cue: Cut Whoosh 0.45s before end of scene
-        if (elapsed >= activeDuration - 0.45 && !whooshTriggeredRef.current) {
-          whooshTriggeredRef.current = true;
-          soundEngine.playWhoosh();
-        }
-
-        // Sound Cue: Supervisor Approval Stamp during Phase 4 at 50%
-        if (currentSceneIdx === 9 && p >= 0.48 && !stampTriggeredRef.current) {
-          stampTriggeredRef.current = true;
-          soundEngine.playStamp();
-        }
-
-        // Auto-advance watchdog fallback if audio element finished without firing onEnded
-        if (elapsed >= activeDuration + 0.9 && audioState !== 'PLAYING') {
-          advanceToNext();
-        }
-      }
-
-      animFrameRef.current = requestAnimationFrame(tick);
-    };
-
-    animFrameRef.current = requestAnimationFrame(tick);
-
-    return () => {
-      active = false;
-      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
-    };
-  }, [isPlaying, filmCompleted, activeDuration, currentSceneIdx, advanceToNext, audioState]);
+    if (!frame?.blocked) return;
+    const go = () => conductorRef.current?.resume();
+    window.addEventListener('pointerdown', go, { once: true });
+    return () => window.removeEventListener('pointerdown', go);
+  }, [frame?.blocked]);
 
   // Expose headless frame renderer hook to window for test scripts & MP4 exporter
+  const [still, setStill] = useState<{ idx: number; p: number } | null>(null);
   useEffect(() => {
     (window as any).__NEBULA_RENDER_FRAME__ = (sceneIdx: number, prog: number) => {
-      setCurrentSceneIdx(sceneIdx);
-      setSceneProgress(prog);
-      setIsPlaying(false);
-      cinematicAudioPlayer.stopAndCleanup();
+      conductorRef.current?.pause();
+      setStill({ idx: sceneIdx, p: prog });
     };
     return () => {
       delete (window as any).__NEBULA_RENDER_FRAME__;
-      cinematicAudioPlayer.resetAll();
-      soundEngine.stopAll();
     };
   }, []);
 
@@ -323,13 +282,9 @@ export const ECIShowreelEngine: React.FC<ECIShowreelEngineProps> = ({
 
       if (e.code === 'Space') {
         e.preventDefault();
-        setIsPlaying((p) => {
-          if (p) cinematicAudioPlayer.pause();
-          else cinematicAudioPlayer.resume();
-          return !p;
-        });
+        togglePlay();
       } else if (e.code === 'ArrowRight') {
-        advanceToNext();
+        nextScene();
       } else if (e.code === 'ArrowLeft') {
         prevScene();
       } else if (e.code === 'KeyM') {
@@ -341,7 +296,7 @@ export const ECIShowreelEngine: React.FC<ECIShowreelEngineProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [advanceToNext, prevScene, onToggleMute]);
+  }, [nextScene, prevScene, togglePlay, onToggleMute]);
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -354,34 +309,91 @@ export const ECIShowreelEngine: React.FC<ECIShowreelEngineProps> = ({
   };
 
   const handleRestart = () => {
-    if (advanceTimerRef.current) {
-      clearTimeout(advanceTimerRef.current);
-      advanceTimerRef.current = null;
-    }
-    cinematicAudioPlayer.stopAndCleanup();
     voiceService.stop();
-    setFilmCompleted(false);
-    setCurrentSceneIdx(0);
-    setSceneProgress(0);
-    setIsPlaying(true);
+    conductorRef.current?.goto(0);
   };
 
-  const handleAutoplayResume = () => {
-    cinematicAudioPlayer.resume();
-    setAutoplayBlocked(false);
-  };
+  // ---- Neb: register the film's real controls and report the current scene ----
+  const sceneInfo = useCallback(
+    (idx: number): FilmSceneInfo | null => {
+      const s = scenes[idx];
+      if (!s) return null;
+      const ps = directorPlan?.scenes?.[idx] as any;
+      return {
+        index: idx,
+        total: scenes.length,
+        title: ps?.title || s.title,
+        subtitle: ps?.subtitle || s.subtitle,
+        text: ps?.narration || s.text,
+        evidence: ps?.evidence_level ? EVIDENCE_HUD[ps.evidence_level]?.[0] || undefined : undefined,
+        kind: ps?.kind,
+      };
+    },
+    [scenes, directorPlan],
+  );
+  const filmLive = useRef({ isPlaying, currentSceneIdx, handleRestart, sceneInfo });
+  filmLive.current = { isPlaying, currentSceneIdx, handleRestart, sceneInfo };
+  useEffect(() => {
+    assistantBus.registerFilm({
+      play: () => conductorRef.current?.resume(),
+      pause: () => conductorRef.current?.pause(),
+      next: () => conductorRef.current?.next(),
+      prev: () => conductorRef.current?.prev(),
+      restart: () => filmLive.current.handleRestart(),
+      goto: (i: number) => conductorRef.current?.goto(i),
+      isPlaying: () => filmLive.current.isPlaying,
+      current: () => filmLive.current.sceneInfo(filmLive.current.currentSceneIdx),
+    });
+    return () => assistantBus.registerFilm(null);
+  }, [scenes.length]);
+  useEffect(() => {
+    const info = sceneInfo(currentSceneIdx);
+    if (info) assistantBus.emit({ type: 'film-scene', scene: info });
+  }, [currentSceneIdx, sceneInfo]);
+  useEffect(() => {
+    assistantBus.emit({ type: 'film-state', playing: isPlaying, completed: filmCompleted });
+  }, [isPlaying, filmCompleted]);
+
+  const rawDomain = presentation.selected_domain;
+  const normalizedDomainId =
+    typeof rawDomain === 'object' && rawDomain !== null
+      ? (rawDomain as any).id || (rawDomain as any).name || ''
+      : String(rawDomain || '');
 
   const theme: AdaptiveTheme = useMemo(() => {
     return getAdaptiveTheme(
       companyName,
-      presentation.selected_domain,
+      normalizedDomainId,
       presentation.storyline,
       isVerified
     );
-  }, [companyName, presentation.selected_domain, presentation.storyline, isVerified]);
+  }, [companyName, normalizedDomainId, presentation.storyline, isVerified]);
+
+  const conductor = conductorRef.current;
+  const viewIdx = still?.idx ?? currentSceneIdx;
+  const viewScene = scenes[viewIdx] || scenes[0];
+  const activeDuration = conductor?.durationOf(viewIdx) ?? Math.max(8, viewScene.duration || 12);
+  const sceneTime = still ? still.p * activeDuration : frame?.t ?? 0;
+
+  // Scene lengths and spoken phrases for the canvas (stable between frames)
+  const measured = scenes.map((_, i) => (conductor ? conductor.durationOf(i).toFixed(2) : '8')).join('|');
+  const filmDurations = useMemo(() => measured.split('|').map(Number), [measured]);
+  // Keyed on the phrases themselves: cached narration arrives without changing any scene length.
+  const phraseKey = scenes.map((_, i) => conductor?.phrasesOf(i).length ?? 0).join('|');
+  const filmSpeech: SceneSpeech[] = useMemo(
+    () => scenes.map((_, i) => ({ lead: conductor?.leadOf(i) ?? 0.7, phrases: conductor?.phrasesOf(i) ?? [] })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [scenes, conductor, measured, phraseKey],
+  );
+
+  // Caption: the phrase being spoken now, from the voice model's own word times
+  const phrases = conductor?.phrasesOf(currentSceneIdx) ?? [];
+  const said = frame?.said ?? null;
+  const phrase = said !== null && phrases.length ? phraseAt(phrases, said) : null;
+  const captionOn = showCaptions && !still && !!frame && (frame.mode === 'speaking' || (frame.mode === 'tail' && sceneTime < activeDuration - 0.3));
 
   const commonSceneProps = {
-    progress: sceneProgress,
+    progress: Math.min(1, sceneTime / Math.max(0.1, activeDuration)),
     companyName,
     isVerified,
     archetype: theme.archetype,
@@ -393,24 +405,24 @@ export const ECIShowreelEngine: React.FC<ECIShowreelEngineProps> = ({
   return (
     <div
       ref={containerRef}
-      className="relative w-full h-[calc(100vh-65px)] bg-[#030609] text-white flex flex-col justify-between overflow-hidden select-none"
+      className="relative w-full h-[calc(100vh-65px)] bg-[#0e0b0d] text-white flex flex-col justify-between overflow-hidden select-none"
     >
       {/* Top Cinema HUD Bar */}
-      <div className="relative z-30 w-full px-6 py-4 flex items-center justify-between pointer-events-auto bg-gradient-to-b from-[#030609] to-transparent">
+      <div className="relative z-30 w-full px-6 py-4 flex items-center justify-between pointer-events-auto bg-gradient-to-b from-[#0e0b0d] to-transparent">
         <div className="flex items-center gap-3">
-          <div className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping" />
+          <div className="w-2.5 h-2.5 rounded-full bg-nebula-sage animate-ping" />
           <div className="flex items-center gap-2">
-            <span className="text-xs uppercase tracking-widest font-mono text-cyan-400 font-bold">
-              ECI Product Showreel ·
+            <span className="text-xs uppercase tracking-widest font-mono text-nebula-sage font-bold">
+              {sector ? 'Industry film ·' : 'ECI Product Showreel ·'}
             </span>
             <span className="text-sm font-bold text-white tracking-wide">{companyName}</span>
-            {isVerified ? (
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-400 bg-emerald-950/60 border border-emerald-700/40 px-2 py-0.5 rounded-full">
+            {sector ? null : isVerified ? (
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-nebula-sage bg-nebula-teal-dark/60 border border-nebula-teal/40 px-2 py-0.5 rounded-full">
                 <ShieldCheck className="w-3 h-3" />
                 Verified
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-400 bg-amber-950/60 border border-amber-700/40 px-2 py-0.5 rounded-full">
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-nebula-blush bg-nebula-plum/60 border border-nebula-crimson/40 px-2 py-0.5 rounded-full">
                 <AlertCircle className="w-3 h-3" />
                 Illustrative
               </span>
@@ -419,28 +431,36 @@ export const ECIShowreelEngine: React.FC<ECIShowreelEngineProps> = ({
         </div>
 
         {/* Center / Autoplay blocked prompt */}
-        {autoplayBlocked && (
+        {frame?.blocked && (
           <button
-            onClick={handleAutoplayResume}
-            className="flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/60 text-cyan-200 text-xs font-mono animate-bounce cursor-pointer shadow-lg shadow-cyan-500/30"
+            onClick={() => conductorRef.current?.resume()}
+            className="flex items-center gap-2 px-3 py-1 rounded-full bg-nebula-sage/20 border border-nebula-sage/60 text-nebula-sage text-xs font-mono cursor-pointer shadow-lg shadow-nebula-sage/30"
           >
-            <Volume2 className="w-3.5 h-3.5 text-cyan-400" />
+            <Volume2 className="w-3.5 h-3.5 text-nebula-sage" />
             <span>Click to Enable Voice Narration</span>
           </button>
         )}
 
         {/* Right Action: Skip to Engagement & Fullscreen */}
         <div className="flex items-center gap-3">
+          {sector?.onOriginal && (
+            <button
+              onClick={sector.onOriginal}
+              className="px-3 py-1.5 rounded-lg bg-nebula-surface-900/80 border border-nebula-surface-700/40 text-xs font-medium text-nebula-coolgrey hover:text-white transition-colors cursor-pointer"
+            >
+              Original NEBULA animation
+            </button>
+          )}
           <button
             onClick={onProceedToEngagement}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-950/70 hover:bg-cyan-900/80 border border-cyan-500/30 text-xs font-medium text-cyan-200 hover:text-white transition-all shadow-md cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-nebula-teal-dark/70 hover:bg-nebula-teal-dark/80 border border-nebula-sage/30 text-xs font-medium text-nebula-sage hover:text-white transition-all shadow-md cursor-pointer"
           >
-            <span>Explore Solutions</span>
-            <ArrowRight className="w-3.5 h-3.5 text-cyan-400" />
+            <span>{sector ? 'All industries' : 'Explore Solutions'}</span>
+            <ArrowRight className="w-3.5 h-3.5 text-nebula-sage" />
           </button>
           <button
             onClick={toggleFullscreen}
-            className="p-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-700/40 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg bg-nebula-surface-900/80 hover:bg-nebula-surface-700 text-nebula-coolgrey hover:text-white border border-nebula-surface-700/40 transition-colors cursor-pointer"
             title="Toggle Fullscreen (F)"
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -450,20 +470,31 @@ export const ECIShowreelEngine: React.FC<ECIShowreelEngineProps> = ({
 
       {/* Main 1920x1080 Stage Viewport */}
       <div className="relative z-20 flex-1 w-full max-w-[1800px] mx-auto px-2 sm:px-6 flex flex-col justify-center items-center overflow-hidden">
-        {currentSceneIdx === 0 && <Scene01_CompanyEstablishing {...commonSceneProps} />}
-        {currentSceneIdx === 1 && <Scene02_OperationalWorld {...commonSceneProps} />}
-        {currentSceneIdx === 2 && <Scene03_PainPoint {...commonSceneProps} />}
-        {currentSceneIdx === 3 && <Scene04_FrictionConsequence {...commonSceneProps} />}
-        {currentSceneIdx === 4 && <Scene05_ECIWorkspace {...commonSceneProps} />}
-        {currentSceneIdx === 5 && <Scene06_Phase0_Diagnostic {...commonSceneProps} />}
-        {currentSceneIdx === 6 && <Scene07_Phase1_Foundation {...commonSceneProps} />}
-        {currentSceneIdx === 7 && <Scene08_Phase2_Knowledge {...commonSceneProps} />}
-        {currentSceneIdx === 8 && <Scene09_Phase3_Assistants {...commonSceneProps} />}
-        {currentSceneIdx === 9 && <Scene10_Phase4_Agents {...commonSceneProps} />}
-        {currentSceneIdx === 10 && <Scene11_Phase5_Operations {...commonSceneProps} />}
-        {currentSceneIdx === 11 && <Scene12_Phase6_Simulation {...commonSceneProps} />}
-        {currentSceneIdx === 12 && <Scene13_Transformation {...commonSceneProps} />}
-        {currentSceneIdx === 13 && (
+        {directorPlan && (
+          <FilmStage
+            plan={directorPlan}
+            sceneIdx={viewIdx}
+            t={sceneTime}
+            durations={filmDurations}
+            speech={filmSpeech}
+            playing={isPlaying && !filmCompleted}
+            muted={isMuted}
+          />
+        )}
+        {!directorPlan && viewIdx === 0 && <Scene01_CompanyEstablishing {...commonSceneProps} />}
+        {!directorPlan && viewIdx === 1 && <Scene02_OperationalWorld {...commonSceneProps} />}
+        {!directorPlan && viewIdx === 2 && <Scene03_PainPoint {...commonSceneProps} />}
+        {!directorPlan && viewIdx === 3 && <Scene04_FrictionConsequence {...commonSceneProps} />}
+        {!directorPlan && viewIdx === 4 && <Scene05_ECIWorkspace {...commonSceneProps} />}
+        {!directorPlan && viewIdx === 5 && <Scene06_Phase0_Diagnostic {...commonSceneProps} />}
+        {!directorPlan && viewIdx === 6 && <Scene07_Phase1_Foundation {...commonSceneProps} />}
+        {!directorPlan && viewIdx === 7 && <Scene08_Phase2_Knowledge {...commonSceneProps} />}
+        {!directorPlan && viewIdx === 8 && <Scene09_Phase3_Assistants {...commonSceneProps} />}
+        {!directorPlan && viewIdx === 9 && <Scene10_Phase4_Agents {...commonSceneProps} />}
+        {!directorPlan && viewIdx === 10 && <Scene11_Phase5_Operations {...commonSceneProps} />}
+        {!directorPlan && viewIdx === 11 && <Scene12_Phase6_Simulation {...commonSceneProps} />}
+        {!directorPlan && viewIdx === 12 && <Scene13_Transformation {...commonSceneProps} />}
+        {!directorPlan && viewIdx === 13 && (
           <Scene14_FinalReveal
             {...commonSceneProps}
             onProceedToEngagement={onProceedToEngagement}
@@ -473,14 +504,32 @@ export const ECIShowreelEngine: React.FC<ECIShowreelEngineProps> = ({
 
       {/* Bottom Subtitles & Timeline Controls */}
       <div className="relative z-30 w-full max-w-5xl mx-auto px-6 pb-5 pt-1 flex flex-col items-center gap-3">
-        {/* Dynamic Subtitles */}
-        {showCaptions && activeScene.text && (
-          <div className="w-full text-center px-6 py-2 rounded-xl bg-black/75 backdrop-blur-md border border-cyan-500/20 shadow-xl">
-            <p className="text-xs sm:text-sm font-medium text-slate-100 leading-relaxed tracking-wide">
-              {activeScene.text}
+        {/* Captions: the phrase being spoken, highlighted word by word when the word times are exact */}
+        <div className="w-full min-h-[2.75rem] sm:min-h-[3rem] flex items-center justify-center" aria-live="off">
+          {frame?.waiting && !still ? (
+            <p className="text-xs font-mono tracking-widest uppercase text-nebula-coolgrey" data-testid="film-waiting">
+              Preparing the narration
             </p>
-          </div>
-        )}
+          ) : (
+            captionOn &&
+            (phrase || frame?.liveCaption) && (
+              <div className="max-w-full text-center px-6 py-2 rounded-xl bg-black/75 backdrop-blur-md border border-nebula-sage/20 shadow-xl">
+                <p className="text-sm sm:text-base font-medium leading-relaxed tracking-wide text-nebula-warmgrey" data-testid="film-caption" data-said={said?.toFixed(2)}>
+                  {phrase
+                    ? phrase.exact
+                      ? phrase.words.map((w, i) => (
+                          <span key={i} className={said! >= w.s - 0.02 ? (said! < w.e + 0.04 ? 'text-nebula-blush' : 'text-white') : 'text-nebula-coolgrey'}>
+                            {w.t}
+                            {i < phrase.words.length - 1 ? ' ' : ''}
+                          </span>
+                        ))
+                      : <span className="text-white">{phrase.text}</span>
+                    : <span className="text-white">{frame?.liveCaption}</span>}
+                </p>
+              </div>
+            )
+          )}
+        </div>
 
         {/* 14-Scene Scrub Dots */}
         <div className="flex items-center justify-center gap-1.5 sm:gap-2 w-full">
@@ -488,14 +537,8 @@ export const ECIShowreelEngine: React.FC<ECIShowreelEngineProps> = ({
             <button
               key={s.scene_id || idx}
               onClick={() => {
-                if (advanceTimerRef.current) {
-                  clearTimeout(advanceTimerRef.current);
-                  advanceTimerRef.current = null;
-                }
-                cinematicAudioPlayer.stopAndCleanup();
-                setCurrentSceneIdx(idx);
-                setSceneProgress(0);
-                setIsPlaying(true);
+                setStill(null);
+                conductorRef.current?.goto(idx);
               }}
               className="group flex flex-col items-center focus:outline-none cursor-pointer"
               title={`Scene ${idx + 1}: ${s.title}`}
@@ -503,10 +546,10 @@ export const ECIShowreelEngine: React.FC<ECIShowreelEngineProps> = ({
               <div
                 className={`h-1.5 rounded-full transition-all duration-300 ${
                   idx === currentSceneIdx
-                    ? 'w-8 sm:w-12 bg-gradient-to-r from-cyan-400 via-teal-300 to-emerald-400 shadow-md shadow-cyan-500/50'
+                    ? 'w-8 sm:w-12 bg-gradient-to-r from-nebula-sage via-nebula-sage to-nebula-sage shadow-md shadow-nebula-sage/50'
                     : idx < currentSceneIdx
-                    ? 'w-2 sm:w-3.5 bg-cyan-600/60'
-                    : 'w-1.5 sm:w-2 bg-slate-800'
+                    ? 'w-2 sm:w-3.5 bg-nebula-teal/60'
+                    : 'w-1.5 sm:w-2 bg-nebula-surface-700'
                 }`}
               />
             </button>
@@ -514,24 +557,18 @@ export const ECIShowreelEngine: React.FC<ECIShowreelEngineProps> = ({
         </div>
 
         {/* Media Controls */}
-        <div className="flex items-center justify-center gap-4 text-slate-400 pt-1">
+        <div className="flex items-center justify-center gap-4 text-nebula-coolgrey pt-1">
           <button
-            onClick={() => {
-              setIsPlaying((p) => {
-                if (p) cinematicAudioPlayer.pause();
-                else cinematicAudioPlayer.resume();
-                return !p;
-              });
-            }}
-            className="p-2.5 rounded-full bg-slate-900/80 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700/40 transition-all shadow-md active:scale-95 cursor-pointer"
+            onClick={togglePlay}
+            className="p-2.5 rounded-full bg-nebula-surface-900/80 hover:bg-nebula-surface-700 text-nebula-warmgrey hover:text-white border border-nebula-surface-700/40 transition-all shadow-md active:scale-95 cursor-pointer"
             title={isPlaying ? 'Pause film (Space)' : 'Resume film (Space)'}
           >
-            {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 text-cyan-400 ml-0.5" />}
+            {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 text-nebula-sage ml-0.5" />}
           </button>
 
           <button
             onClick={handleRestart}
-            className="p-2.5 rounded-full bg-slate-900/80 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700/40 transition-all shadow-md active:scale-95 cursor-pointer"
+            className="p-2.5 rounded-full bg-nebula-surface-900/80 hover:bg-nebula-surface-700 text-nebula-warmgrey hover:text-white border border-nebula-surface-700/40 transition-all shadow-md active:scale-95 cursor-pointer"
             title="Replay from Scene 1"
           >
             <RotateCcw className="w-4 h-4" />
@@ -541,20 +578,20 @@ export const ECIShowreelEngine: React.FC<ECIShowreelEngineProps> = ({
             onClick={onToggleMute}
             className={`p-2.5 rounded-full border transition-all shadow-md active:scale-95 cursor-pointer ${
               isMuted
-                ? 'bg-rose-950/50 border-rose-800/50 text-rose-400'
-                : 'bg-slate-900/80 border-slate-700/40 text-slate-200 hover:text-white'
+                ? 'bg-nebula-plum/50 border-nebula-crimson/60 text-nebula-blush'
+                : 'bg-nebula-surface-900/80 border-nebula-surface-700/40 text-nebula-warmgrey hover:text-white'
             }`}
             title={isMuted ? 'Unmute voice narration (M)' : 'Mute voice narration (M)'}
           >
-            {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-cyan-400" />}
+            {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-nebula-sage" />}
           </button>
 
           <button
             onClick={() => setShowCaptions(!showCaptions)}
             className={`p-2.5 rounded-full border transition-all shadow-md active:scale-95 cursor-pointer ${
               showCaptions
-                ? 'bg-cyan-950/60 border-cyan-500/50 text-cyan-300'
-                : 'bg-slate-900/80 border-slate-700/40 text-slate-500'
+                ? 'bg-nebula-teal-dark/60 border-nebula-sage/50 text-nebula-sage'
+                : 'bg-nebula-surface-900/80 border-nebula-surface-700/40 text-nebula-slate'
             }`}
             title="Toggle subtitles"
           >

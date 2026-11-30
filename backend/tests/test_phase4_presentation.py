@@ -412,7 +412,7 @@ def test_lead_capture_consent_enforcement():
     ))
     assert res.recorded is True
     assert res.lead_id is not None
-    assert res.follow_up_scheduled is True
+    assert res.follow_up_requested is True and res.follow_up_scheduled is False  # saved, not booked
 
 
 # -------------------------------------------------------------

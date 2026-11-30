@@ -135,7 +135,7 @@ def test_e2e_aqua_group_full_visitor_journey():
     assert lead_resp.status_code == 200
     lead_data = lead_resp.json()
     assert lead_data["recorded"] is True
-    assert lead_data["follow_up_scheduled"] is True
+    assert lead_data["follow_up_requested"] is True and lead_data["follow_up_scheduled"] is False  # saved, not booked
 
     # Step 11: Visitor Feedback
     fb_resp = client.post(
@@ -151,8 +151,12 @@ def test_e2e_aqua_group_full_visitor_journey():
     assert fb_resp.json()["recorded"] is True
 
 
-def test_e2e_unverified_new_company_journey():
+def test_e2e_unverified_new_company_journey(monkeypatch):
     """Complete visitor journey for an unlisted organization (transparent unverified disclosure)."""
+    # Isolation: an unlisted test company must never reach live web research (network, quota, shared cache).
+    from app.services.company_researcher import CompanyResearcher
+    monkeypatch.setattr(CompanyResearcher, "research_company_dynamically_sync",
+                        lambda self, name, *a, **k: {"verifiable": False, "display_name": name, "reason": "test isolation"})
     # 1. Start session
     start_resp = client.post("/api/v1/visitor/session/start", json={})
     session_id = start_resp.json()["session_id"]

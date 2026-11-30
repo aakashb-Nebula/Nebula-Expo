@@ -70,11 +70,45 @@ export interface SpeakOptions {
   category?: AudioCategory;
 }
 
+/** A narration file that is downloaded and measured: playing it starts immediately. */
+export interface PreparedNarration {
+  url: string;
+  src: string; // blob url
+  duration: number; // seconds, read from the decoded file itself
+}
+
+export interface NarrationHandlers {
+  /** the first sample is actually playing (the element's own `playing` event) */
+  onPlaying?: () => void;
+  onEnded?: () => void;
+  onError?: (error: string) => void;
+  /** the browser refused autoplay: a tap is needed */
+  onBlocked?: () => void;
+  /** something else in the app took the audio (never called for the film's own stop/pause) */
+  onInterrupted?: (at: number, reason: string) => void;
+}
+
 export interface CinematicPlayOptions {
   onDuration?: (duration: number) => void;
   onTimeUpdate?: (currentTime: number, duration: number) => void;
   onEnded?: () => void;
   onError?: (error: string) => void;
+}
+
+/** Exact length of a WAV file from its own header and data size. */
+function wavSeconds(buf: ArrayBuffer): number {
+  const v = new DataView(buf);
+  const tag = (o: number) => String.fromCharCode(v.getUint8(o), v.getUint8(o + 1), v.getUint8(o + 2), v.getUint8(o + 3));
+  if (buf.byteLength < 44 || tag(0) !== 'RIFF' || tag(8) !== 'WAVE') throw new Error('narration file is not a WAV');
+  let o = 12;
+  let byteRate = 0;
+  while (o + 8 <= buf.byteLength) {
+    const size = v.getUint32(o + 4, true);
+    if (tag(o) === 'fmt ') byteRate = v.getUint32(o + 16, true);
+    if (tag(o) === 'data' && byteRate) return Math.min(size, buf.byteLength - o - 8) / byteRate;
+    o += 8 + size + (size % 2);
+  }
+  throw new Error('narration file has no audio data');
 }
 
 class GlobalAudioManager {
@@ -94,6 +128,11 @@ class GlobalAudioManager {
 
   private observers: Set<GlobalAudioObserver> = new Set();
   private preloadedBlobs: Map<string, string> = new Map(); // url -> blobUrl
+  private preparedNarrations: Map<string, Promise<PreparedNarration>> = new Map();
+  private narration: NarrationHandlers | null = null;
+  private narrationSrc: string | null = null;
+  private speechHeld: boolean = false; // film paused while fallback speech is between sentences
+  private releaseSpeech: (() => void) | null = null;
 
   // Kokoro synthesis availability cache
   private kokoroAvailable: boolean | null = null;
@@ -130,6 +169,11 @@ class GlobalAudioManager {
     return this.state;
   }
 
+  /** Read-only access to the element currently playing (used by the mascot's lip sync; never routed or modified). */
+  public getActiveAudioElement(): HTMLAudioElement | null {
+    return this.audioElement;
+  }
+
   public getActiveMetadata(): AudioRequestMetadata | null {
     return this.activeMetadata;
   }
@@ -143,7 +187,9 @@ class GlobalAudioManager {
     if (this.audioElement) {
       this.audioElement.muted = muted;
     }
-    if (muted && this.state === 'PLAYING') {
+    // Film narration keeps running silently, so picture, captions and speech stay on one clock and unmuting
+    // joins in at the right word. Other speech is paused as before.
+    if (muted && this.state === 'PLAYING' && this.activeMetadata?.category !== 'cinematic') {
       this.pause();
     }
   }
@@ -175,6 +221,12 @@ class GlobalAudioManager {
    * Stops audio element, aborts HTTP requests, cancels WebSpeech, and cleans up memory.
    */
   public cancel(reason?: string): void {
+    if (import.meta.env.DEV) console.debug(`[GlobalAudioManager] cancel: ${reason || 'unspecified'}`, new Error().stack?.split('\n')[2]?.trim());
+    this.activeGeneration++;
+    const interrupted = this.narration;
+    const interruptedAt = this.audioElement?.currentTime || 0;
+    this.narration = null;
+    this.narrationSrc = null;
     this.setState('STOPPING');
 
     // 1. Abort in-flight network requests
@@ -210,9 +262,131 @@ class GlobalAudioManager {
       } catch (_) {}
     }
 
+    this.speechHeld = false;
+    this.releaseSpeech?.();
+    this.releaseSpeech = null;
     this.activeMetadata = null;
     this.autoplayBlocked = false;
     this.setState('IDLE');
+    if (interrupted && reason !== 'narration_stop') interrupted.onInterrupted?.(interruptedAt, reason || 'unspecified');
+  }
+
+  // ---------------------------------------------------------------- film narration
+
+  /**
+   * Download a narration file and read its real duration. Nothing plays. The film prepares a scene's narration
+   * before it shows the scene, so a scene never waits for the network and its length is known from the start.
+   */
+  public prepareNarration(url: string): Promise<PreparedNarration> {
+    const known = this.preparedNarrations.get(url);
+    if (known) return known;
+    const job = (async () => {
+      const res = await fetch(url, { headers: { Accept: 'audio/wav,audio/*;q=0.9' } });
+      if (!res.ok) throw new Error(`narration HTTP ${res.status}`);
+      const blob = await res.blob();
+      if (blob.size < 500) throw new Error('narration file is empty');
+      const duration = wavSeconds(await blob.arrayBuffer());
+      return { url, src: URL.createObjectURL(blob), duration };
+    })();
+    this.preparedNarrations.set(url, job);
+    job.catch(() => this.preparedNarrations.delete(url)); // a failed download may be tried again
+    if (this.preparedNarrations.size > 40) {
+      const oldest = this.preparedNarrations.keys().next().value as string;
+      const old = this.preparedNarrations.get(oldest);
+      this.preparedNarrations.delete(oldest);
+      old?.then((o) => o.src !== this.narrationSrc && URL.revokeObjectURL(o.src)).catch(() => {});
+    }
+    return job;
+  }
+
+  /** Play a prepared narration. The audio element itself is the film's clock: see getNarrationTime(). */
+  public playNarration(sceneId: string, prepared: PreparedNarration, handlers: NarrationHandlers, startAt = 0): void {
+    this.cancel('play_narration');
+    const generation = this.activeGeneration;
+    const audio = new Audio();
+    this.audioElement = audio;
+    this.narration = handlers;
+    this.narrationSrc = prepared.src;
+    this.activeMetadata = {
+      requestId: `req-narr-${++this.requestCounter}`,
+      category: 'cinematic',
+      screenId: 'PRESENTATION',
+      sceneId,
+      companyId: this.currentCompanyId || undefined,
+      generation,
+    };
+    this.setState('PREPARING');
+    const mine = () => generation === this.activeGeneration;
+    audio.muted = this.isMuted;
+    audio.preload = 'auto';
+    audio.onplaying = () => {
+      if (!mine()) return;
+      this.autoplayBlocked = false;
+      this.setState('PLAYING');
+      handlers.onPlaying?.();
+    };
+    audio.onended = () => {
+      if (!mine()) return;
+      this.narration = null;
+      this.setState('COMPLETED');
+      handlers.onEnded?.();
+    };
+    audio.onerror = () => {
+      if (!mine()) return;
+      this.narration = null;
+      this.setState('FAILED');
+      handlers.onError?.('Audio source error');
+    };
+    audio.src = prepared.src;
+    if (startAt > 0) audio.currentTime = startAt;
+    this.startNarrationElement(audio, generation, handlers);
+  }
+
+  private startNarrationElement(audio: HTMLAudioElement, generation: number, handlers: NarrationHandlers): void {
+    audio.play().catch((err: any) => {
+      if (generation !== this.activeGeneration || err?.name === 'AbortError') return; // paused before it started
+      if (err?.name === 'NotAllowedError') {
+        this.autoplayBlocked = true;
+        this.setState('READY');
+        handlers.onBlocked?.();
+      } else {
+        this.narration = null;
+        this.setState('FAILED');
+        handlers.onError?.(String(err?.message || err));
+      }
+    });
+  }
+
+  public pauseNarration(): void {
+    if (this.narration && this.audioElement) {
+      this.audioElement.pause();
+      this.setState('PAUSED');
+      return;
+    }
+    if (this.activeMetadata?.category === 'cinematic') {
+      this.speechHeld = true;
+      this.pause();
+    }
+  }
+
+  public resumeNarration(): void {
+    if (this.narration && this.audioElement) {
+      this.startNarrationElement(this.audioElement, this.activeGeneration, this.narration);
+      return;
+    }
+    this.speechHeld = false;
+    this.releaseSpeech?.();
+    this.releaseSpeech = null;
+    this.resume();
+  }
+
+  public stopNarration(): void {
+    this.cancel('narration_stop');
+  }
+
+  /** Seconds of the current narration that have actually been played, or null when no narration file is playing. */
+  public getNarrationTime(): number | null {
+    return this.narrationSrc && this.audioElement ? this.audioElement.currentTime : null;
   }
 
   public pause(): void {
@@ -265,9 +439,10 @@ class GlobalAudioManager {
       const blobUrl = URL.createObjectURL(blob);
       this.preloadedBlobs.set(audioUrl, blobUrl);
 
-      // Keep cache bounded to 6 blobs
+      // Keep cache bounded to 6 blobs (never drop the one that is playing)
       if (this.preloadedBlobs.size > 6) {
-        const oldestKey = this.preloadedBlobs.keys().next().value;
+        const playing = this.audioElement?.src;
+        const oldestKey = [...this.preloadedBlobs.entries()].find(([, b]) => b !== playing)?.[0];
         if (oldestKey) {
           const oldUrl = this.preloadedBlobs.get(oldestKey);
           if (oldUrl) URL.revokeObjectURL(oldUrl);
@@ -290,9 +465,8 @@ class GlobalAudioManager {
     options?: CinematicPlayOptions
   ): Promise<void> {
     // 1. Advance generation & terminate existing audio
-    this.activeGeneration++;
-    const generation = this.activeGeneration;
     this.cancel('play_cinematic_wav');
+    const generation = this.activeGeneration;
 
     if (this.isMuted) {
       options?.onEnded?.();
@@ -434,9 +608,8 @@ class GlobalAudioManager {
     }
 
     // Advance generation & cancel existing audio
-    this.activeGeneration++;
-    const generation = this.activeGeneration;
     this.cancel('speak_requested');
+    const generation = this.activeGeneration;
 
     if (this.isMuted) {
       options?.onComplete?.();
@@ -465,17 +638,26 @@ class GlobalAudioManager {
 
     // Try Kokoro first if backend available
     const isKokoroOk = await this.checkKokoroAvailable();
-    if (generation !== this.activeGeneration) return;
+    if (generation !== this.activeGeneration || signal.aborted) return;
 
     if (isKokoroOk) {
       try {
         await this.playKokoroSentences(sentences, generation, signal, options);
         return;
       } catch (kokoroErr: any) {
-        if (generation !== this.activeGeneration) return;
+        if (
+          generation !== this.activeGeneration ||
+          signal.aborted ||
+          kokoroErr?.name === 'AbortError' ||
+          String(kokoroErr?.message || kokoroErr).toLowerCase().includes('abort')
+        ) {
+          return;
+        }
         console.warn('[GlobalAudioManager] Kokoro playback fallback to WebSpeech:', kokoroErr);
       }
     }
+
+    if (generation !== this.activeGeneration || signal.aborted) return;
 
     // Fallback: Web Speech API
     this.playWebSpeech(clean, generation, options);
@@ -499,7 +681,7 @@ class GlobalAudioManager {
         body: JSON.stringify({
           text: sentence,
           voice: options?.voice || 'af_sarah',
-          speed: options?.speed || 1.08,
+          speed: options?.speed, // default: the exhibition narration pace (backend kokoro_tts_service.DEFAULT_SPEED)
           session_id: this.currentCompanyId,
         }),
         signal,
@@ -510,6 +692,7 @@ class GlobalAudioManager {
       }
 
       const data = await res.json();
+      if (this.speechHeld) await new Promise<void>((r) => (this.releaseSpeech = r)); // paused while synthesising
       if (generation !== this.activeGeneration || signal.aborted) return;
 
       // Play the sentence WAV audio
@@ -522,6 +705,7 @@ class GlobalAudioManager {
         const audio = new Audio();
         this.audioElement = audio;
         audio.preload = 'auto';
+        audio.muted = this.isMuted;
 
         audio.onplay = () => {
           if (generation === this.activeGeneration) {
@@ -565,7 +749,7 @@ class GlobalAudioManager {
     try {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = options?.speed || 1.02;
+      utterance.rate = options?.speed || 1.08;
       utterance.pitch = 1.0;
 
       // Prefer high-quality English voice

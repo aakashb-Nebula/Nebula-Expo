@@ -1,7 +1,8 @@
 """FastAPI endpoints for Phase 4: Presentation & Interaction Engine."""
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, HTTPException, Query, Response, status
+from fastapi import APIRouter, HTTPException, Query, Request, Response, WebSocket, status
 from fastapi.responses import HTMLResponse, Response
+from pydantic import BaseModel
 from app.core.logging import get_logger
 from app.schemas.visitor import (
     CompanyConfirmRequest,
@@ -105,18 +106,27 @@ async def confirm_company(request: CompanyConfirmRequest):
 async def search_companies(
     q: Optional[str] = Query(None, description="Company name or brand alias"),
     query: Optional[str] = Query(None, description="Alternative parameter for search query"),
-    limit: int = Query(10, ge=1, le=50, description="Max candidate results"),
+    limit: int = Query(10, ge=1, le=500, description="Max candidate results"),
 ):
-    """Search registered companies and aliases from Supabase."""
+    """Search registered companies and aliases with high-speed in-memory indexing."""
     search_term = (q or query or "").strip()
-    if not search_term:
-        return CompanySearchResponse(query="", total_matches=0, companies=[])
+    if search_term == "*":
+        search_term = ""
     try:
         data = visitor_orchestrator.search_companies(query=search_term, limit=limit)
         return CompanySearchResponse(**data)
     except Exception as exc:
         logger.error("Search companies failed: %s", exc)
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
+
+
+@router.get(
+    "/company/resolve",
+    summary="Which listed company a spoken, typed or read name refers to",
+)
+async def resolve_company(q: str = Query(..., min_length=1, max_length=200), source: str = Query("search")):
+    """The single resolution rule for voice, manual search and camera: exact, alias, unique, ambiguous or none."""
+    return visitor_orchestrator.resolve_company(q, source if source in ("voice", "search", "camera") else "search")
 
 
 @router.post(
@@ -176,22 +186,46 @@ async def register_new_company(request: NewCompanyRegisterRequest):
     summary="Proxy company logo image to avoid CORS or insecure HTTP blocks",
 )
 async def proxy_logo(url: str = Query(..., description="Target image URL")):
-    """Proxies external logo images with safe fallback."""
+    """Proxies external logo images with safe fallback: public web addresses only (never this machine or the local
+    network), no redirects, images only, at most 3 MB."""
+    import asyncio
+    import ipaddress
+    import socket
+    from urllib.parse import urlparse
+
     import requests
+
+    parts = urlparse(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise HTTPException(status_code=400, detail="Invalid URL")
+
+    def fetch() -> Response:
+        try:
+            infos = socket.getaddrinfo(parts.hostname, parts.port or (443 if parts.scheme == "https" else 80))
+        except OSError:
+            raise HTTPException(status_code=404, detail="Image could not be retrieved")
+        if not infos or any(not ipaddress.ip_address(i[4][0].split("%")[0]).is_global for i in infos):
+            raise HTTPException(status_code=400, detail="Address not allowed")
+        resp = requests.get(url, timeout=5, allow_redirects=False, stream=True,
+                            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
+        content_type = resp.headers.get("Content-Type", "")
+        if resp.status_code != 200 or not content_type.startswith("image/"):
+            raise HTTPException(status_code=404, detail="Image could not be retrieved")
+        data = resp.raw.read(3 * 1024 * 1024 + 1, decode_content=True)
+        if len(data) > 3 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="Image too large")
+        return Response(content=data, media_type=content_type)
+
     try:
-        # Don't allow internal or local ip SSRF
-        if not (url.startswith("http://") or url.startswith("https://")):
-            raise HTTPException(status_code=400, detail="Invalid URL protocol")
-        
-        resp = requests.get(url, timeout=5, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
-        if resp.status_code == 200:
-            content_type = resp.headers.get("Content-Type", "image/png")
-            return Response(content=resp.content, media_type=content_type)
-        raise HTTPException(status_code=resp.status_code, detail="Remote server returned error")
+        return await asyncio.to_thread(fetch)
+    except HTTPException:
+        raise
     except Exception as exc:
         logger.warning("Proxy logo failed for %s: %s", url, exc)
         raise HTTPException(status_code=404, detail="Image could not be retrieved")
 
+
+_cached_domains_response: Optional[List[DomainChoice]] = None
 
 @router.get(
     "/domains",
@@ -200,6 +234,12 @@ async def proxy_logo(url: str = Query(..., description="Target image URL")):
 )
 async def get_enterprise_domains():
     """Retrieve the authoritative 10 Enterprise domains and film metadata."""
+    global _cached_domains_response
+    from app.services.presentation_director import nebula_site
+
+    if _cached_domains_response is not None:
+        return _cached_domains_response
+
     nebula_knowledge_service.ensure_loaded()
     domains = nebula_knowledge_service.get_enterprise_domains()
     films = nebula_knowledge_service.get_domain_films()
@@ -212,15 +252,31 @@ async def get_enterprise_domains():
             id=did,
             name=d["name"],
             short=d["short"],
-            introduction=d["introduction"],
+            introduction=d["introduction"] or (nebula_site.sector(did) or {}).get("nebula_intro") or "",
             has_film=film_info.get("has_film", False),
             film_title=film_info.get("title"),
             fallback=film_info.get("fallback", False),
-            solutions=d.get("solutions", []),
-            audiences=d.get("audiences", []),
+            solutions=d.get("solutions") or [dict(title=x["title"], description=x["description"]) for x in (nebula_site.sector(did) or {}).get("solutions") or []],
+            audiences=d.get("audiences") or list((nebula_site.sector(did) or {}).get("audiences") or []),
             story=d.get("story"),
         ))
+    _cached_domains_response = result
     return result
+
+
+@router.get(
+    "/sector-film/{domain_id}",
+    summary="Cinematic industry film: plan, narration and word times (content from the official NEBULA site)",
+)
+def get_sector_film(domain_id: str):
+    from app.services.presentation_director.sector_film import sector_film
+
+    nebula_knowledge_service.ensure_loaded()
+    domain = next((d for d in nebula_knowledge_service.get_enterprise_domains() if d["id"] == domain_id), None)
+    film = sector_film(domain) if domain else None
+    if not film:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Unknown industry")
+    return film
 
 
 @router.get(
@@ -295,6 +351,106 @@ async def select_domain(request: DomainSelectRequest):
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
 
 
+class MasterPrepareRequest(BaseModel):
+    session_id: str
+    sector_id: Optional[str] = None
+    subsector: Optional[str] = None
+    # a company that is not listed: the name as the visitor gave it (shown on screen, labelled; never spoken)
+    company_name: Optional[str] = None
+
+
+@router.post("/voice/transcribe", summary="Local speech recognition: one utterance in, words and meaning out")
+async def transcribe_voice(request: Request):
+    """The kiosk posts one recorded utterance (webm/ogg/wav). Whisper runs on this machine; no cloud service.
+    Returns the words, the intent (navigation, yes/no, or a company name) and, for a name, the resolved company."""
+    import asyncio
+
+    from app.services.local_speech import interpret, local_speech
+
+    audio = await request.body()
+    if not audio or len(audio) < 800:
+        return {"text": "", "intent": "none", "query": "", "status": "none", "company": None, "candidates": []}
+    if len(audio) > 6_000_000:
+        raise HTTPException(status_code=413, detail="audio too long")
+    mime = request.headers.get("content-type", "audio/webm")
+    try:
+        heard = await asyncio.get_running_loop().run_in_executor(None, local_speech.transcribe, audio, mime)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("local speech failed: %s", exc)
+        raise HTTPException(status_code=503, detail="local speech recognition unavailable")
+    out = voice_result(heard["text"])
+    out.update(ms=heard["ms"], seconds=heard["seconds"])
+    return out
+
+
+def voice_result(text: str) -> Dict[str, Any]:
+    """What was heard -> what was meant -> which company (one rule for local Whisper and online streaming)."""
+    from app.services.local_speech import interpret
+
+    meaning = interpret(text)
+    out: Dict[str, Any] = dict(text=text, **meaning, status="none", company=None, candidates=[])
+    if meaning["intent"] == "company" and meaning["query"]:
+        res = visitor_orchestrator.resolve_company(meaning["query"], "voice")
+        out.update(status=res["status"], company=res.get("company"), candidates=res.get("candidates") or [])
+        if not res.get("company") and not res.get("candidates"):
+            # heard, but not as any listed name: offer the names that sound closest, for the visitor to confirm
+            from app.services.local_speech import sounds_like
+
+            out.update(status="sounds_like", candidates=sounds_like(meaning["query"]))
+    return out
+
+
+@router.websocket("/voice/stream")
+async def voice_stream(ws: WebSocket):
+    """Online voice: the kiosk streams its microphone here; Deepgram Nova-3 (key held by the server) returns partial
+    and final transcripts; finals are resolved like the local path. Without DEEPGRAM_API_KEY it says so and closes."""
+    from app.core.config import settings
+    from app.services.deepgram_stream import relay
+
+    # browsers do not apply CORS to WebSockets: a page from another site must not use the (metered) voice relay
+    origin = ws.headers.get("origin")
+    allowed = {o.strip() for o in settings.CORS_ORIGINS.split(",") if o.strip()}
+    if origin and origin not in allowed:
+        await ws.close(code=1008)
+        return
+    await ws.accept()
+    await relay(ws, voice_result)
+
+
+@router.get("/voice/status", summary="Whether local speech recognition is ready on this machine")
+async def voice_status():
+    from app.services.local_speech import MODEL, local_speech
+
+    from app.services.deepgram_stream import available
+
+    return {"engine": "local-whisper", "model": MODEL, "ready": local_speech._model is not None, "error": local_speech.error,
+            "stream": "deepgram-nova-3" if available() else None}
+
+
+@router.get("/sectors", summary="Sectors and sub-sectors of the NEBULA content library (visitor sector picker)")
+async def list_sectors():
+    from app.services import sector_library
+
+    return {"sectors": sector_library.catalogue()}
+
+
+@router.post(
+    "/presentation/prepare",
+    summary="Build the session's presentation from the master template (instant; asks for a sector when unknown)",
+)
+async def prepare_master_presentation(request: MasterPrepareRequest):
+    try:
+        return visitor_orchestrator.prepare_master_presentation(request.session_id, request.sector_id, request.subsector,
+                                                                 company_name=request.company_name)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    except Exception as exc:
+        logger.error("Master presentation failed: %s", exc, exc_info=True)
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
+
+
 @router.get(
     "/presentation/status/{session_id}",
     response_model=PresentationStatusResponse,
@@ -350,7 +506,7 @@ async def ask_visitor_question(request: VisitorQARequest):
     "/film-timeline/{session_id}",
     summary="Get pre-validated 14-scene cinematic narration timeline and audio status",
 )
-async def get_film_timeline(session_id: str):
+async def get_film_timeline(session_id: str, narration_only: bool = False):
     """Retrieve or generate the 14-scene cinematic film narration timeline."""
     session = visitor_orchestrator.get_session(session_id)
     if not session:
@@ -360,10 +516,12 @@ async def get_film_timeline(session_id: str):
     if not pres:
         raise HTTPException(status_code=404, detail="Presentation not ready for session")
 
-    if pres.film_timeline:
-        return pres.film_timeline
-
     from app.services.film_timeline_service import film_timeline_service
+
+    if pres.film_timeline:
+        film_timeline_service.touch(pres)
+        return film_timeline_service.narration_view(pres.film_timeline) if narration_only else pres.film_timeline
+
     timeline = film_timeline_service.generate_film_timeline(pres, synthesize_audio=True)
     pres.film_timeline = timeline
     return timeline

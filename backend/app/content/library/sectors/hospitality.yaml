@@ -1,0 +1,173 @@
+# Source: [ECI] page 9. Sector-level content only.
+id: hospitality
+name: Hospitality, F&B & Retail
+group: existing
+site_domain: hospitality
+world: retail
+references: [cii_retail]
+coverage: Retail stores; jewellery and silverware; hospitality, resorts and travel; food and beverage.
+problem: >-
+  Customer experience and daily operations depend on consistent product and service information, availability,
+  bookings, inventory, supplier updates and staff coordination. Disconnected channels and manual processes can lead to
+  slow responses, stock or booking confusion and missed follow-ups.
+
+industry:
+  what: >-
+    Stores, jewellers, hotels, travel companies and food businesses serve customers across counters, phones, websites
+    and messaging. Their daily work is answering questions, managing stock or bookings, and coordinating staff and
+    suppliers across outlets.
+  operations: [Customer enquiries and service, Inventory or bookings, Supplier and replenishment, Outlet operations, Feedback and loyalty]
+  workflows:
+    - {name: Customer enquiry, detail: Products, bookings, policies and hours}
+    - {name: Availability, detail: Stock, variants or reservations}
+    - {name: Purchase or booking, detail: Billing, confirmation and changes}
+    - {name: Replenishment, detail: Suppliers, transfers and deliveries}
+    - {name: After-sales, detail: Returns, service requests and feedback}
+  requirements: [Consistent answers across channels, Accurate availability, Quick escalation of issues, Customer privacy]
+  narration: >-
+    Retail, hospitality, travel and food businesses serve customers across counters, phones, websites and messaging.
+    Every day they answer questions, manage stock or bookings, and coordinate staff and suppliers across outlets.
+
+pain_points:
+  - id: service
+    title: Customer enquiry and service consistency
+    source: Product details, store policies, bookings, travel information, returns, opening hours and service requests may be answered differently across staff and channels.
+    keywords: [customer, enquiry, policy, return, booking, travel, hours, service, answer, channel, whatsapp]
+    explanation: >-
+      Customers ask about products, policies, bookings or travel details through many channels. Different staff give
+      different answers, and requests made on one channel are not visible on another.
+    why: Approved information is not kept in one place and channels are not connected.
+    root_causes: [Policies and product details known differently by each staff member, Messages handled in separate apps, No shared record of a customer's request]
+    operational_impact: Slow and inconsistent responses and repeated questions.
+    business_impact: Lost sales and weaker customer trust.
+    example: A customer gets one return policy at the counter and another on the phone.
+    roles: [Store staff, Front office, Travel consultants, Customer service]
+    services: [enterprise, eci]
+    solution_areas: ["Guest loyalty & feedback", "Reservations & table management"]
+    eci: [Customer- and employee-facing assistants from approved content, Request capture across channels]
+    phases: [0, 1, 2, 3]
+    narration: >-
+      First, customer enquiry and service consistency. Product details, policies, bookings and travel information are
+      answered differently across staff and channels, and requests get lost between them.
+    solution:
+      offer: Enterprise Transformation with ECI, alongside NEBULA's reservations and guest-feedback solution areas.
+      how: Approved catalogues, policies, FAQs and booking rules feed customer-facing and employee-facing assistants, so every channel gives the same answer.
+      implementation: Agree approved content owners, connect booking or POS sources with privacy controls, then deploy assistants for staff and customers.
+      value: Consistent, faster answers across channels.
+      dependencies: Approved content and channel integrations.
+    solution_narration: >-
+      For customer service, ECI gives every channel the same approved answer about products, policies and bookings.
+  - id: inventory
+    title: Inventory, sourcing and fulfilment visibility
+    source: Stock availability, product variants, replenishment, supplier deliveries, outlet transfers and online/offline inventory may not be synchronised.
+    keywords: [stock, inventory, availability, variant, replenishment, supplier, transfer, branch, online, offline]
+    explanation: >-
+      Knowing what is available, where, and in which variant is hard when online and offline stock, outlet transfers
+      and supplier deliveries are not synchronised.
+    why: Inventory sits in separate systems and transfers are recorded late.
+    root_causes: [Online and store inventory out of sync, Variants and transfers tracked manually, Supplier deliveries confirmed by phone]
+    operational_impact: Staff cannot confirm availability and promises are broken.
+    business_impact: Lost sales and excess or missing stock.
+    example: A customer is told an item is in stock at a branch, but it was transferred the day before.
+    roles: [Store managers, Merchandising, Purchase, Outlet staff]
+    services: [enterprise, eci]
+    solution_areas: ["Inventory & recipe costing", "Multi-outlet reporting"]
+    eci: [Inventory checks where connected, Replenishment tasks, Supplier reminders]
+    phases: [1, 4, 5, 6]
+    narration: >-
+      Second, inventory and fulfilment visibility. Stock, variants, transfers and supplier deliveries are not always
+      synchronised, so staff cannot confirm availability with confidence.
+    solution:
+      offer: Enterprise Transformation with ECI, alongside NEBULA's inventory and multi-outlet reporting solution areas.
+      how: ECI checks connected inventory, creates replenishment and transfer tasks and reminds suppliers, with approval controls.
+      implementation: Connect POS and inventory sources, define replenishment rules, then run stock checks and alerts across outlets.
+      value: Reliable availability answers and fewer stock surprises.
+      dependencies: Inventory and POS integration; replenishment rules.
+    solution_narration: >-
+      For inventory, ECI checks connected stock and turns gaps into replenishment tasks and supplier reminders.
+  - id: operations
+    title: Bookings, outlet operations and customer feedback
+    source: Reservation changes, guest requests, supplier tasks, outlet checklists, complaints and campaign feedback require coordinated action and timely escalation.
+    keywords: [reservation, guest, checklist, complaint, feedback, outlet, escalation, supplier task, booking change, campaign]
+    explanation: >-
+      Reservation changes, guest requests, checklists and complaints need quick action across teams. When they are
+      tracked on paper or in chats, escalation is slow and issues repeat.
+    why: There is no shared queue or owner for outlet tasks and feedback.
+    root_causes: [Checklists on paper, Complaints handled informally, Booking changes communicated by phone]
+    operational_impact: Missed requests and slow service recovery.
+    business_impact: Poor reviews and repeat issues.
+    example: A guest's room-change request is noted at the front desk but never reaches housekeeping.
+    roles: [Outlet managers, Front office, Housekeeping or operations, Marketing]
+    services: [enterprise, eci]
+    solution_areas: ["POS & billing", "Guest loyalty & feedback"]
+    eci: [Booking and service request intake, Outlet task tracking, Escalation and feedback summaries]
+    phases: [4, 5, 6]
+    narration: >-
+      And third, bookings, outlet operations and feedback. Reservation changes, guest requests, checklists and
+      complaints need coordinated action and timely escalation that paper and chats cannot provide.
+    solution:
+      offer: Enterprise Transformation with ECI.
+      how: ECI captures permitted booking and service requests, tracks outlet tasks and checklists, and escalates complaints to the right owner.
+      implementation: Map outlet tasks and escalation paths, connect booking and service systems, then run request and checklist tracking.
+      value: Faster service recovery and fewer missed requests.
+      dependencies: Booking system access and escalation rules.
+    solution_narration: >-
+      For outlet operations, ECI tracks requests, checklists and complaints with an owner and escalates them in time.
+
+phases:
+  0: {example: "Map the customer journey and outlet operations, channels, product and booking data, service standards and escalation paths.", narration: "Phase Zero, Goals and Immersion. NEBULA maps the customer journey and outlet operations with your team: the channels customers use, where product, booking and inventory data live, the service standards and how issues are escalated. Nothing is built before the goal is agreed."}
+  1: {example: "Connect approved POS, CRM, booking, inventory and catalogue systems with outlet roles and privacy controls.", narration: "Phase One, Foundation. Approved POS, CRM, booking, inventory and catalogue systems are connected, with outlet roles, data access rules and customer privacy controls."}
+  2: {example: "Organise current catalogues, policies, FAQs, booking rules, supplier information and checklists.", narration: "Phase Two, Knowledge. Current catalogues, product details, policies, FAQs, booking rules, supplier information and operating checklists become one organised source."}
+  3: {example: "A store assistant answers a customer's question about a jewellery design and its availability at another branch.", narration: "Phase Three, Assistants. Customer-facing and employee-facing assistants handle product discovery, service enquiries, booking information and outlet knowledge, from approved content only."}
+  4: {example: "An agent checks stock, creates a replenishment task and schedules a customer follow-up, with approval controls.", narration: "Phase Four, Agents. Permitted workflows handle booking requests, stock checks, replenishment tasks, returns, customer follow-ups and supplier reminders, with approval controls."}
+  5: {example: "Customer requests, booking exceptions, inventory alerts and outlet checklists appear in one view.", narration: "Phase Five, Operations. Customer requests, booking exceptions, inventory alerts, supplier tasks and outlet checklists appear in one view, so service recovery is quick and visible."}
+  6: {example: "Model demand, staffing or stock allocation using historical sales and bookings.", narration: "Phase Six, Simulation. Using historical sales, bookings and inventory, the business can model demand, staffing, stock allocation or outlet capacity before peak seasons."}
+
+practical_example:
+  title: Is this item available at my branch?
+  pain_point: inventory
+  current: [Customer calls or messages a store, Staff check stock by phone with another branch, The answer is uncertain, No one follows up]
+  service: Enterprise Transformation with ECI, using NEBULA's inventory solution area
+  contributions:
+    0: Map the enquiry and inventory sources
+    1: Connect POS and inventory with roles
+    2: Organise approved product details
+    3: Answer the customer's product question
+    4: Check stock and create a staff follow-up
+    5: Track the follow-up to closure
+  improved: [Customer asks about an item, ECI retrieves approved product details, Connected inventory is checked if available, The permitted next step is offered, A staff follow-up is created if confirmation is needed]
+  integrations: [POS or inventory system, Product catalogue]
+  approvals: [Store staff confirm holds or transfers]
+  value: Confident availability answers and no lost follow-ups.
+  narration: >-
+    Here is how it comes together. A customer asks whether a jewellery item or product is available at a branch. ECI
+    retrieves the approved product details, checks connected inventory if available, offers the permitted next step and
+    creates a staff follow-up if the item needs confirmation. This is an illustrative example.
+
+subsectors:
+  retail_stores:
+    name: Retail stores
+    world: retail
+    profile: Stores and marketplaces selling textiles, home goods, fashion and everyday products across counters and online channels.
+    workflows: [Customer enquiry, Billing, Inventory, Replenishment, Returns]
+    examples: {inventory: "Online stock shows an item that the store sold that morning.", service: "Return policies are explained differently by each staff member."}
+  jewellery:
+    name: Jewellery & silverware
+    world: retail
+    profile: Jewellers and silver and diamond businesses where product details, certification, custom orders and availability across branches matter to every sale.
+    workflows: [Customer enquiry, Design or custom order, Certification and pricing, Availability across branches, After-sales]
+    examples: {inventory: "Availability of a design at another branch is confirmed by phone.", service: "Customers ask for certification and care details that staff look up in files."}
+  hospitality_travel:
+    name: Hospitality, resorts & travel
+    world: hospitality
+    profile: Hotels, resorts and travel companies managing bookings, guest requests, itineraries, documents and supplier coordination.
+    workflows: [Enquiry, Booking and confirmation, Changes and requests, Stay or travel, Feedback]
+    examples: {operations: "Itinerary or reservation changes travel through phone calls and messages.", service: "Travel and visa questions are answered differently by each consultant."}
+  food_beverage:
+    name: Food & beverage
+    world: hospitality
+    profile: Food producers, restaurants and F&B brands managing recipes, ingredients, outlets, orders and quality.
+    workflows: [Order or enquiry, Ingredients and stock, Preparation, Quality and hygiene, Delivery or service]
+    examples: {inventory: "Ingredient stock across outlets is counted and shared manually.", operations: "Outlet hygiene checklists are kept on paper."}
+
+discovery_question: Which of these feels closest to your daily operations?

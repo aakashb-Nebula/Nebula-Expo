@@ -34,7 +34,7 @@ export const NebulaLogo: React.FC<NebulaLogoProps> = ({
       <svg
         viewBox="160 20 752 86"
         style={{ height: `${wordmarkHeight}px`, width: 'auto' }}
-        className="fill-current text-slate-100 flex-shrink-0"
+        className="fill-current text-nebula-warmgrey flex-shrink-0"
         aria-label="Nebula KnowLab™"
         role="img"
       >

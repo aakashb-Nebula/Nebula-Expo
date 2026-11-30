@@ -150,12 +150,16 @@ async def test_phase_alignment_agro_processing_apex_coco():
     analysis = await intelligence_orchestrator.run_analysis(req)
     storyline = company_storyline_generator.generate_storyline(analysis)
 
-    assert "Apex" in storyline.company_name
+    # Record 3ed4e1d0 is "Coco Mama" (legal name Apex Coconuts) in Supabase; the enriched, website-verified
+    # profile is coconut beverages/milk/oil - the storyline must use the stored identity, not a legacy cache.
+    assert storyline.company_name == "Coco Mama"
+    assert "Apex" in (analysis.company or {}).get("legal_name", "")
     assert len(storyline.aligned_phases) == 7
 
-    # Phase 1: Foundation verifies telemetry/sensor stream
+    # Phase 1: Foundation context names the company and is grounded in its coconut operations
     p1 = storyline.aligned_phases[1]
-    assert "Apex" in p1.company_specific_context
+    assert "Coco Mama" in p1.company_specific_context
+    assert "coconut" in p1.company_specific_context.lower()
     assert "Phase 1" in p1.phase_name
 
 
@@ -163,8 +167,12 @@ async def test_phase_alignment_agro_processing_apex_coco():
 # Test 5: Unverified / Sparse Company (Illustrative Fallback Scenario)
 # ---------------------------------------------------------------------------
 @pytest.mark.asyncio
-async def test_phase_alignment_unverified_sparse_company():
+async def test_phase_alignment_unverified_sparse_company(monkeypatch):
     """Verify unverified sparse companies receive a coherent, grounded journey without fabricated facts."""
+    # Isolation: the fictional test company must never reach live web research (network, quota, shared cache).
+    from app.services.company_researcher import CompanyResearcher
+    monkeypatch.setattr(CompanyResearcher, "research_company_dynamically_sync",
+                        lambda self, name, *a, **k: {"verifiable": False, "display_name": name, "reason": "test isolation"})
     req = IntelligenceAnalysisRequest(
         company_id=None,
         company_name="Vanguard Testing Corp",

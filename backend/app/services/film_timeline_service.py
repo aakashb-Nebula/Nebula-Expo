@@ -11,6 +11,7 @@ Ensures:
 import os
 import re
 import sys
+import threading
 import time
 from typing import Any, Dict, List, Optional, Tuple
 import soundfile as sf
@@ -19,6 +20,7 @@ from app.core.config import settings
 from app.core.logging import get_logger
 from app.schemas.storyline import ECIStoryline, AlignedTransformationPhase
 from app.schemas.visitor import CustomerPresentationContent
+from app.services import narration_timing
 from app.services.kokoro_tts_service import kokoro_tts_service
 
 logger = get_logger("services.film_timeline")
@@ -28,9 +30,9 @@ PRONUNCIATION_OVERRIDES = [
     (re.compile(r"\bECI\b"), "E C I"),
     (re.compile(r"\bKaarTech\b", re.IGNORECASE), "Car Tech"),
     (re.compile(r"\bThriveni\b", re.IGNORECASE), "Tree venny"),
-    (re.compile(r"\bS/4HANA\b", re.IGNORECASE), "S 4 HAH-nah"),
-    (re.compile(r"\bS/4\b", re.IGNORECASE), "S 4"),
-    (re.compile(r"\bHANA\b", re.IGNORECASE), "HAH-nah"),
+    (re.compile(r"\bS/4HANA\b", re.IGNORECASE), "S four Hana"),
+    (re.compile(r"\bS/4\b", re.IGNORECASE), "S four"),
+    (re.compile(r"\bHANA\b"), "Hana"),
     (re.compile(r"\bERP\b"), "E R P"),
     (re.compile(r"\bSCADA\b"), "Scada"),
     (re.compile(r"\bPLC\b"), "P L C"),
@@ -41,16 +43,16 @@ PRONUNCIATION_OVERRIDES = [
     (re.compile(r"\bBOM\b"), "B O M"),
     (re.compile(r"\bHEMM\b"), "H E M M"),
     (re.compile(r"\bDPDP\b"), "D P D P"),
-    (re.compile(r"\bABAP\b"), "A B A P"),
+    (re.compile(r"\bABAP\b"), "Eh-bap"),
     (re.compile(r"\bCFD\b"), "C F D"),
     (re.compile(r"\bCNC\b"), "C N C"),
-    (re.compile(r"\bIoT\b"), "I o T"),
-    (re.compile(r"\bAI\b"), "A I"),
+    (re.compile(r"\bIoT\b"), "I oh T"),
     (re.compile(r"\bCAD\b"), "Cad"),
-    (re.compile(r"\bAPI\b"), "A P I"),
-    (re.compile(r"\bAPIs\b"), "A P I's"),
     (re.compile(r"\bHUD\b"), "Hud"),
     (re.compile(r"\bKnowLab\b", re.IGNORECASE), "No Lab"),
+    (re.compile(r"\bCoimbatore\b"), "Coimba-tore"),
+    (re.compile(r"\bHosur\b"), "Ho-soor"),
+    (re.compile(r"\beight-hour\b", re.IGNORECASE), "eight hour"),
 ]
 
 
@@ -60,12 +62,21 @@ class FilmTimelineService:
     def __init__(self) -> None:
         self.validation_dir = os.path.join(settings.STORAGE_PROCESSED_DIR, "validation")
         os.makedirs(self.validation_dir, exist_ok=True)
+        self._jobs: Dict[str, float] = {}  # session -> when its narration job started
+        self._seen: Dict[str, float] = {}  # session -> when its film last asked for narration
+        self._jobs_lock = threading.Lock()
 
     def apply_pronunciation_overrides(self, text: str) -> str:
         """Apply pronunciation overrides to ensure accurate spoken English."""
         spoken = text
         for pattern, replacement in PRONUNCIATION_OVERRIDES:
             spoken = pattern.sub(replacement, spoken)
+        # A lone "A" inside spelled letters is read as the article ("uh"), so "A I" is spoken from "AI".
+        spoken = re.sub(r"\bA I\b", "AI", spoken)
+        # Remaining short all-caps words are company acronyms (CRI, BKS, URC): spell them out ("Eh" = the letter A).
+        spoken = re.sub(r"\b(?!(?:OK|AI|API)\b)([A-Z]{2,4})\b",
+                        lambda m: " ".join("Eh" if c == "A" else c for c in m.group(1)), spoken)
+        spoken = spoken.replace("&", " and ")
         # Normalize punctuation and spacing for natural cadence
         spoken = re.sub(r"\s+", " ", spoken).strip()
         return spoken
@@ -100,8 +111,25 @@ class FilmTimelineService:
         focal_obj_2 = scenario.focal_objects[1] if scenario and len(scenario.focal_objects) > 1 else "downstream stations"
         prods_str = ", ".join(storyline.company_context.verified_products[:3]) or "core offerings"
 
-        # Define the exact 14 narrative scenes
-        raw_scenes = [
+        # The Presentation Director plans a variable-length, company-specific film. The legacy 14-scene list
+        # below is kept only as a fallback if planning fails.
+        from app.services.presentation_director import plan_film_for
+        plan = plan_film_for(presentation)
+        raw_scenes = []
+        if plan and plan.get("scenes"):
+            for sc in plan["scenes"]:
+                raw_scenes.append({
+                    "scene_id": sc["scene_id"],
+                    "narration_id": f"NARR-{sc['scene_number']:02d}",
+                    "scene_number": sc["scene_number"],
+                    "phase_number": sc.get("phase_number"),
+                    "title": sc["title"],
+                    "subtitle": sc.get("subtitle", ""),
+                    "text": sc["narration"],
+                    "cue_intent": sc.get("visual_concept", ""),
+                    "kind": sc["kind"],
+                })
+        legacy_scenes = [
             # Scene 1: The Company
             {
                 "scene_id": "SCENE-01-COMPANY",
@@ -112,7 +140,7 @@ class FilmTimelineService:
                 "subtitle": "The Operational World",
                 "text": (
                     f"Welcome to {comp_name}. Across {storyline.company_context.industry_environment}, "
-                    f"your organisation delivers {prods_str} with verified precision at industrial scale."
+                    f"your organisation delivers {prods_str}."
                 ),
                 "cue_intent": f"Cinematic wide establishing shot of {comp_name}'s authentic operating environment.",
             },
@@ -126,7 +154,7 @@ class FilmTimelineService:
                 "subtitle": "Operations at Scale",
                 "text": (
                     f"Inside {comp_name}'s daily operations, workflows across {challenge.operational_domain} "
-                    f"run in continuous rhythm, requiring thousands of synchronized decisions every single shift."
+                    f"depend on documents, decisions and know-how passed between teams."
                 ),
                 "cue_intent": "Active animated operating world showing physical or digital flow running in rhythm.",
             },
@@ -139,8 +167,8 @@ class FilmTimelineService:
                 "title": "THE PAIN POINT EMERGES",
                 "subtitle": "The Critical Bottleneck",
                 "text": (
-                    f"Yet inside this operating rhythm, a critical bottleneck emerges: {challenge.title}. "
-                    f"As {qualifier}, when operational variances occur, conventional manual sampling encounters friction."
+                    f"One area worth exploring is {challenge.title}. "
+                    f"This is {qualifier}, to be confirmed with your team."
                 ),
                 "cue_intent": f"Camera tightens on {focal_obj} with amber stress pulse highlighting the friction point.",
             },
@@ -153,8 +181,7 @@ class FilmTimelineService:
                 "title": "THE OPERATIONAL CONSEQUENCE",
                 "subtitle": "Compounding Friction",
                 "text": (
-                    f"Without connected intelligence, the consequences compound: {challenge.business_impact.lower()} "
-                    f"Downstream stations pause, triage queues grow, and decisions lag behind physical reality."
+                    f"Why it matters: {challenge.business_impact.lower()}"
                 ),
                 "cue_intent": f"Downstream stoppage visualized at {focal_obj_2}; amber backlog queues grow.",
             },
@@ -167,7 +194,7 @@ class FilmTimelineService:
                 "title": "ECI ENTERS",
                 "subtitle": "The Connected Intelligence Layer",
                 "text": (
-                    f"This is where ECI enters. Enterprise Contextual Intelligence is an organisation-internal AI workbench "
+                    f"This is where ECI enters. Enterprise Chat Interface is an organisation-internal AI workbench "
                     f"designed to weave directly into {comp_name}'s existing systems and daily workflows."
                 ),
                 "cue_intent": "Luminous turquoise neural core weaves data threads across isolated systems and stations.",
@@ -210,7 +237,7 @@ class FilmTimelineService:
                 "subtitle": "Semantic Knowledge Graph & Operational Memory",
                 "text": (
                     f"In Phase Two, Knowledge, we liberate what is trapped in equipment manuals, historical logs, and veteran staff expertise. "
-                    f"ECI builds a searchable knowledge graph, finding technical answers in seconds instead of hours."
+                    f"ECI builds a searchable knowledge layer, and every answer shows its source."
                 ),
                 "cue_intent": f"Dense operating manuals and specs transform into a glowing 3D semantic neural graph linked to {focal_obj}.",
             },
@@ -224,7 +251,7 @@ class FilmTimelineService:
                 "subtitle": "Internal Assistants for Daily Operational Guidance",
                 "text": (
                     f"In Phase Three, Assistants, we empower employees before deploying autonomous agents. "
-                    f"Frontline teams interact with grounded AI assistants on approved devices, receiving instant diagnostic guidance while people decide and act."
+                    f"Frontline teams get grounded, cited answers from assistants, while people decide and act."
                 ),
                 "cue_intent": "Frontline technician receives instant, citation-backed guidance on mobile tablet and confirms with one tap.",
             },
@@ -279,9 +306,8 @@ class FilmTimelineService:
                 "title": "THE TRANSFORMATION",
                 "subtitle": "Harmonious Flow & Resolved Friction",
                 "text": (
-                    f"Returning to the same operating environment, the transformation is immediate and visible. "
-                    f"With ECI active, {challenge.title} is definitively resolved under full code ownership and workforce enablement. "
-                    f"What was previously delayed now operates with continuous flow."
+                    f"Returning to the same operating environment, now connected. "
+                    f"With ECI in place, progress on {challenge.title} is measured against the baseline set in Phase Zero."
                 ),
                 "cue_intent": "In-situ metamorphosis of the exact operating world from amber friction into radiant emerald harmonious flow.",
             },
@@ -300,6 +326,9 @@ class FilmTimelineService:
                 "cue_intent": "Grand cinematic pullback to horizon revealing celestial ribbon emblem and ECI signature lockup.",
             },
         ]
+        if not raw_scenes:
+            plan = None
+            raw_scenes = legacy_scenes
 
         # Process and synthesize each scene sequentially in deterministic order
         timeline_items = []
@@ -317,14 +346,16 @@ class FilmTimelineService:
             duration = max(7.0, round((len(scene_text.split()) / 130) * 60, 2))
             validation_status = "PENDING"
 
+            scene_phrases: List[Dict[str, Any]] = []
             if synthesize_audio and kokoro_tts_service.is_available():
                 try:
-                    t_synth = kokoro_tts_service.synthesize(
-                        text=spoken_text,
+                    t_synth = kokoro_tts_service.synthesize_timed(
+                        narration_timing.tokens_for(scene_text, self.apply_pronunciation_overrides),
                         voice="af_sarah",
-                        speed=1.08,
+                        speed=kokoro_tts_service.default_speed,
                         session_id=presentation.session_id,
                     )
+                    scene_phrases = t_synth.get("phrases") or []
                     audio_url = t_synth.get("audio_url", "")
                     duration = float(t_synth.get("duration", duration))
                     audio_id = t_synth.get("audio_id", "")
@@ -350,13 +381,16 @@ class FilmTimelineService:
                 "title": scene["title"],
                 "subtitle": scene["subtitle"],
                 "text": scene_text,
+                "caption": narration_timing.caption_text(scene_text),
                 "spoken_text": spoken_text,
+                "phrases": scene_phrases,
                 "audio_url": audio_url,
                 "audio_file": audio_file,
                 "start_time": round(current_time, 2),
                 "duration": round(duration, 2),
                 "validation_status": validation_status,
                 "cue_intent": scene["cue_intent"],
+                "kind": scene.get("kind"),
             }
             timeline_items.append(item)
             report_rows.append(item)
@@ -388,8 +422,107 @@ class FilmTimelineService:
             "total_duration": total_film_duration,
             "scenes": timeline_items,
             "validation_report": report_md,
+            "plan": plan,
             "all_validated": all(r["validation_status"] in ["VALIDATED", "VALIDATED_SYNTHETIC"] for r in report_rows),
         }
+
+    def timeline_from_plan(self, plan: Dict[str, Any], session_id: str) -> Dict[str, Any]:
+        """Timeline for a ready-made plan (master template). No synthesis here: `start_background_synthesis` fills
+        each scene's audio in order, and narration already in the cache (pre-synthesised sector scenes) is found at
+        once, so the film can start immediately."""
+        items = []
+        t = 0.0
+        for sc in plan["scenes"]:
+            text = sc["narration"]
+            dur = float(sc.get("duration_hint") or 6.0)
+            items.append({
+                "scene_id": sc["scene_id"], "narration_id": f"NARR-{sc['scene_number']:02d}",
+                "scene_number": sc["scene_number"], "phase_number": sc.get("phase_number"),
+                "title": sc["title"], "subtitle": sc.get("subtitle", ""), "text": text,
+                "caption": narration_timing.caption_text(text), "spoken_text": self.apply_pronunciation_overrides(text),
+                "phrases": [], "audio_url": "", "audio_file": "", "start_time": round(t, 2), "duration": round(dur, 2),
+                "validation_status": "PENDING", "cue_intent": sc.get("visual_concept", ""), "kind": sc["kind"],
+            })
+            t += dur + 0.8
+        c = plan["company"]
+        return {
+            "session_id": session_id, "company_id": c.get("id"), "company_name": c.get("name"),
+            "scene_count": len(items), "total_duration": round(max(0.0, t - 0.8), 2), "scenes": items,
+            "validation_report": "", "plan": plan, "all_validated": False,
+        }
+
+    def start_background_synthesis(self, presentation: CustomerPresentationContent) -> None:
+        """Narrate the film in scene order on a background thread (fast preparation, finished audio at playback).
+
+        The timeline is generated without audio so the presentation is ready at once; Kokoro synthesizes faster than
+        real time, so files stay ahead of playback. Each scene's audio, duration and phrase times are filled in place,
+        and the film reads them through GET /visitor/film-timeline/{session_id}. The film never starts a scene's
+        narration before it exists.
+        """
+        tl = getattr(presentation, "film_timeline", None)
+        if not tl or "pytest" in sys.modules or not kokoro_tts_service.is_available():
+            return
+        sid = presentation.session_id
+        with self._jobs_lock:
+            self._seen[sid] = time.time()
+            if sid in self._jobs:
+                return
+            self._jobs[sid] = time.time()
+        threading.Thread(target=self._synthesize_timeline, args=(tl, sid), daemon=True).start()
+
+    def touch(self, presentation: CustomerPresentationContent) -> None:
+        """A film is reading this timeline: keep its narration going (or resume it if it was set aside)."""
+        tl = getattr(presentation, "film_timeline", None)
+        if not tl:
+            return
+        self._seen[presentation.session_id] = time.time()
+        if any(not s.get("audio_url") and s.get("validation_status") != "SYNTHESIS_ERROR" for s in tl.get("scenes") or []):
+            self.start_background_synthesis(presentation)
+
+    def _set_aside(self, session_id: str) -> bool:
+        """A newer visitor's film has priority over one nobody has read for a while (abandoned session)."""
+        with self._jobs_lock:
+            mine = self._jobs.get(session_id, 0)
+            newer = any(t > mine for sid, t in self._jobs.items() if sid != session_id)
+            return newer and time.time() - self._seen.get(session_id, 0) > 20
+
+    def _synthesize_timeline(self, tl: Dict[str, Any], session_id: str) -> None:
+        try:
+            for sc in tl.get("scenes") or []:
+                if sc.get("audio_url"):
+                    continue
+                if self._set_aside(session_id):
+                    logger.info("narration set aside for inactive session %s", session_id)
+                    return
+                try:
+                    r = kokoro_tts_service.synthesize_timed(
+                        narration_timing.tokens_for(sc.get("text") or "", self.apply_pronunciation_overrides),
+                        voice="af_sarah",
+                        speed=kokoro_tts_service.default_speed,
+                        session_id=session_id,
+                    )
+                    path = os.path.join(kokoro_tts_service.cache_dir, f"{r['audio_id']}.wav")
+                    ok = os.path.exists(path) and os.path.getsize(path) > 500
+                    sc["audio_file"] = f"{r['audio_id']}.wav"
+                    sc["duration"] = round(float(r["duration"]), 2)
+                    sc["phrases"] = r.get("phrases") or []
+                    sc["validation_status"] = "VALIDATED" if ok else "FAILED_FILE_MISSING"
+                    if ok:
+                        sc["audio_url"] = r["audio_url"]  # set last: the client treats a url as "ready to play"
+                except Exception as exc:  # noqa: BLE001 - live speech remains the fallback for this scene
+                    logger.warning("background narration failed for %s: %s", sc.get("scene_id"), exc)
+                    sc["validation_status"] = "SYNTHESIS_ERROR"
+            tl["total_duration"] = round(sum(float(s.get("duration") or 0) for s in tl.get("scenes") or []), 2)
+            logger.info("background narration finished for session %s", session_id)
+        finally:
+            with self._jobs_lock:
+                self._jobs.pop(session_id, None)
+
+    @staticmethod
+    def narration_view(tl: Dict[str, Any]) -> Dict[str, Any]:
+        """Only what the film needs while it plays: per-scene audio, duration, phrase times and status."""
+        keys = ("scene_id", "audio_url", "duration", "phrases", "validation_status")
+        return {"session_id": tl.get("session_id"), "scenes": [{k: s.get(k) for k in keys} for s in tl.get("scenes") or []]}
 
     def _build_validation_report_md(
         self,
@@ -403,7 +536,7 @@ class FilmTimelineService:
             f"",
             f"**Target Enterprise:** {comp_name}  ",
             f"**Total Film Duration:** {total_duration:.2f} seconds ({total_duration/60:.1f} minutes)  ",
-            f"**Narrator Voice:** Kokoro ONNX `af_sarah` (1.08x Speed, American English)  ",
+            f"**Narrator Voice:** Kokoro ONNX `af_sarah` ({kokoro_tts_service.default_speed:.2f}x Speed, American English)  ",
             f"**Validation Date:** {time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime())}  ",
             f"",
             f"| Scene ID | Narration ID | Title | Start Time | Duration | Audio File | Validation Status |",

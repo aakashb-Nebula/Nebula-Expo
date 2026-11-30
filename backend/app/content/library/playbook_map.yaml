@@ -1,0 +1,74 @@
+# Which sub-sector playbooks (playbooks.yaml) a library sub-sector uses.
+#   playbooks: candidate playbook ids, the first is the default
+#   pick:      optional name keywords -> playbook id, used only to choose among this sub-sector's own candidates
+#   match:     exact    the classification sub-sector and the playbook are the same
+#              grouped  the classification groups several playbook sub-sectors together
+#              closest  the playbook PDF has no entry for this sub-sector; the nearest playbook is used (flagged)
+#              none     no suitable playbook; the sector-level library content is used instead (flagged)
+# Gaps between the two PDFs are listed in docs/MASTER_PRESENTATION.md.
+
+education:
+  schools_colleges: {playbooks: ["1.1", "1.2"], match: grouped, pick: {school: "1.1", college: "1.2", universit: "1.2", institution: "1.2", engineering: "1.2"}}
+  training_labs: {playbooks: ["1.3", "1.4"], match: grouped, pick: {lab: "1.4", research: "1.4", biolog: "1.4", scien: "1.4"}}
+it-saas:
+  it_software: {playbooks: ["2.1", "2.3"], match: grouped, pick: {tally: "2.3", cadsoft: "2.3", "cad ": "2.3", erp: "2.3"}}
+  finance_wealth: {playbooks: ["2.2"], match: exact}
+manufacturing:
+  textiles: {playbooks: ["3.2"], match: exact}
+  machining: {playbooks: ["3.3"], match: exact}
+  machinery: {playbooks: ["3.1"], match: exact}
+  plastics_packaging: {playbooks: ["3.5", "3.8"], match: grouped, pick: {pack: "3.8", paper: "3.8"}}
+  construction: {playbooks: ["3.9", "3.11"], match: grouped, pick: {epc: "3.11", projects: "3.11"}}
+  electrical: {playbooks: ["3.4"], match: exact}
+  automation: {playbooks: ["3.1"], match: closest, note: "No playbook for Industrial automation & robotics; Industrial machinery (3.1) is the nearest."}
+  engineering_design: {playbooks: ["3.10"], match: exact}
+  foundry: {playbooks: ["3.7"], match: exact}
+  pumps: {playbooks: ["3.6"], match: exact}
+  metals: {playbooks: ["3.7"], match: exact}
+  other_manufacturing: {playbooks: [], match: none, note: "Other manufacturing has no playbook; sector-level manufacturing content is used."}
+  renewable: {playbooks: ["12.3"], match: closest, note: "Classified under Manufacturing; the nearest playbook is Renewable and infrastructure support (12.3, Energy & Utilities)."}
+  textile_machinery: {playbooks: ["3.1"], match: closest, note: "No playbook for Textile machinery, components & instruments; Industrial machinery (3.1) is the nearest."}
+  automotive_components: {playbooks: ["3.3"], match: closest, note: "No playbook for Automotive, aerospace & defence components; Precision machining (3.3) is the nearest."}
+  chemicals: {playbooks: ["3.5"], match: grouped}
+  printing: {playbooks: ["3.8"], match: closest, note: "No playbook for Printing & publishing; Packaging (3.8) is the nearest (artwork and print revisions)."}
+healthcare:
+  hospitals: {playbooks: ["4.1"], match: exact}
+  wellness: {playbooks: ["4.2"], match: exact}
+  medtech: {playbooks: ["4.3"], match: exact}
+agencies:
+  traders: {playbooks: ["5.1"], match: exact}
+  exporters: {playbooks: ["5.2"], match: exact}
+  equipment_sales: {playbooks: ["5.3"], match: exact}
+hospitality:
+  retail_stores: {playbooks: ["6.1"], match: exact}
+  jewellery: {playbooks: ["6.2"], match: exact}
+  hospitality_travel: {playbooks: ["6.3", "6.4"], match: grouped, pick: {holiday: "6.4", travel: "6.4", tour: "6.4", resort: "6.3", hotel: "6.3"}}
+  food_beverage: {playbooks: ["6.5"], match: exact}
+logistics:
+  warehousing: {playbooks: ["7.1", "7.2"], match: grouped, pick: {park: "7.2"}}
+agri:
+  farming: {playbooks: ["8.1"], match: exact}
+  agro_processing: {playbooks: ["8.2"], match: exact}
+  agri_equipment: {playbooks: ["8.3"], match: exact}
+  agritech: {playbooks: ["8.4"], match: exact}
+marketing:
+  advertising: {playbooks: ["9.1", "9.4"], match: grouped, pick: {event: "9.4"}}
+  creative_studios: {playbooks: ["9.2"], match: exact}
+  film_video: {playbooks: ["9.3"], match: exact}
+professional-services:
+  business_services: {playbooks: ["10.1"], match: exact}
+  tax_advisory: {playbooks: ["10.2"], match: exact}
+real-estate:
+  real_estate: {playbooks: ["11.2", "11.1", "11.3"], match: grouped, pick: {broker: "11.1", sales: "11.1", "property management": "11.3"}}
+energy-utilities:
+  energy: {playbooks: ["12.1", "12.2", "12.3"], match: grouped, pick: {green: "12.3", solar: "12.3", wind: "12.3", power: "12.1"}}
+environmental-recycling:
+  environmental: {playbooks: ["13.1", "13.2", "13.3"], match: grouped, pick: {recycl: "13.2", compose: "13.2"}}
+mining:
+  mining: {playbooks: ["14.1", "14.2"], match: grouped, pick: {metals: "14.2"}}
+tic:
+  tic: {playbooks: ["15.1", "15.2", "15.3"], match: grouped, pick: {laborator: "15.1", lab: "15.1", inspection: "15.2", calibration: "15.3"}}
+interior-design:
+  interior: {playbooks: ["16.1", "16.2"], match: grouped, pick: {"fit-out": "16.2", interiors: "16.2"}}
+automotive-aftermarket:
+  automotive: {playbooks: ["17.1"], match: exact}

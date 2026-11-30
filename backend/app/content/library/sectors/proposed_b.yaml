@@ -1,0 +1,616 @@
+# Proposed groupings, [ECI] pages 17 to 21. The NEBULA site lists no solution areas for these sectors.
+- id: environmental-recycling
+  name: Environmental Services & Recycling
+  group: proposed
+  site_domain: other
+  world: logistics
+  footage_prefer: [tipper, container_yard, warehouse_racks, forklift, control_desk]
+  references: [sidbi]
+  coverage: Recycling, waste and environmental management.
+  problem: >-
+    Collection, processing, customer service and compliance depend on reliable schedules, site information, material
+    records and proof of service. Manual coordination can make exceptions and documentation hard to track.
+  industry:
+    what: Recycling and environmental-service firms collect, process and document materials for customers, under permits and compliance rules.
+    operations: [Service requests and collection, Processing, Compliance documentation, Facility management, Customer service]
+    workflows:
+      - {name: Request, detail: Customer collection requests}
+      - {name: Collection, detail: Vehicles, sites and schedules}
+      - {name: Processing, detail: Facility capacity and equipment}
+      - {name: Compliance, detail: Manifests, permits and weighbridge records}
+      - {name: Proof of service, detail: Completion evidence and reports}
+    requirements: [Reliable schedules, Traceable material records, Complete compliance evidence]
+    narration: Recycling and environmental-service firms collect, process and document materials for their customers, with permits, manifests and proof of service required at every step.
+  pain_points:
+    - id: collection
+      title: Collection and service request coordination
+      source: Customer requests, collection schedules, vehicle and site assignments and completion confirmations need coordination.
+      keywords: [collection, request, schedule, vehicle, site, completion, customer]
+      explanation: Customer requests must become scheduled collections with the right vehicle and site, and completion must be confirmed. This is often coordinated by phone.
+      why: Requests, schedules and confirmations live in separate channels.
+      root_causes: [Requests by phone and message, Assignments in spreadsheets, Completion not confirmed systematically]
+      operational_impact: Missed collections and repeated customer calls.
+      business_impact: Customer churn and wasted trips.
+      example: A customer calls twice to ask whether a collection happened.
+      roles: [Customer service, Dispatch, Drivers]
+      services: [enterprise, eci]
+      solution_areas: []
+      eci: [Request intake, Schedule confirmation, Task assignment]
+      phases: [0, 1, 3, 4]
+      narration: First, collection and service coordination. Customer requests, schedules, vehicle assignments and completion confirmations need coordination that phones and spreadsheets cannot give.
+      solution:
+        offer: Enterprise Transformation with ECI.
+        how: ECI captures requests, checks service rules, confirms schedules, assigns tasks and tracks completion evidence.
+        implementation: Map request-to-collection, connect service and fleet systems with roles, then run intake and assignment workflows.
+        value: Reliable collections and fewer customer calls.
+        dependencies: Service and fleet system access.
+      solution_narration: For collections, ECI turns every request into a confirmed, assigned and tracked job.
+    - id: compliance
+      title: Compliance and material traceability
+      source: Waste manifests, permits, test reports, weighbridge records and audit evidence require accurate retrieval.
+      keywords: [manifest, permit, test report, weighbridge, audit, traceability, compliance]
+      explanation: Regulators and customers expect manifests, permits, weighbridge records and test reports on demand. Retrieving them by hand is slow.
+      why: Records come from different sites and partners.
+      root_causes: [Paper manifests, Separate weighbridge records, Evidence compiled for each audit]
+      operational_impact: Slow audit and customer responses.
+      business_impact: Compliance risk.
+      example: An audit request takes days because weighbridge slips are stored at each site.
+      roles: [Compliance, Site supervisors]
+      services: [enterprise, eci]
+      solution_areas: []
+      eci: [Organised permits and manifests, Document checks]
+      phases: [2, 4]
+      narration: Second, compliance and traceability. Manifests, permits, test reports and weighbridge records must be retrieved accurately, often at short notice.
+      solution:
+        offer: Enterprise Transformation with ECI.
+        how: ECI organises procedures, permits, manifests and facility records, and checks document completeness.
+        implementation: Define compliance records, connect site and facility data, then automate checks.
+        value: Evidence ready on demand.
+        dependencies: Digitised records.
+      solution_narration: For compliance, ECI keeps permits, manifests and records organised and checks they are complete.
+    - id: capacity
+      title: Facility and resource planning
+      source: Collection volumes, processing capacity, equipment availability and service exceptions affect operations.
+      keywords: [capacity, volume, equipment, facility, planning, exception, route]
+      explanation: Collection volumes, processing capacity and equipment availability must be balanced, and exceptions handled quickly.
+      why: Volume and capacity data are not joined up.
+      root_causes: [Manual volume tracking, Equipment status unknown to planners, Exceptions handled ad hoc]
+      operational_impact: Bottlenecks and missed services.
+      business_impact: Underused or overloaded facilities.
+      example: Collections continue while the facility's equipment is down.
+      roles: [Operations managers, Planners]
+      services: [enterprise, eci]
+      solution_areas: []
+      eci: [Operations view, Route and capacity scenarios where data allows]
+      phases: [5, 6]
+      narration: And third, facility and resource planning. Volumes, processing capacity, equipment and exceptions must be balanced, but the data is not joined up.
+      solution:
+        offer: Enterprise Transformation with ECI.
+        how: ECI tracks collections, missed services, facility tasks and compliance actions, and models routes or capacity where structured data exists.
+        implementation: Connect operational data, then build the operations view.
+        value: Balanced capacity and fewer missed services.
+        dependencies: Structured operational data.
+      solution_narration: For planning, ECI brings collections, facility tasks and exceptions into one operational view.
+  phases:
+    0: {example: "Map request-to-collection with locations, actors, document obligations and operational measures.", narration: "Phase Zero, Goals and Immersion. NEBULA maps request-to-collection or collection-to-processing with your team: locations, people, document obligations and operational measures."}
+    1: {example: "Connect approved service, fleet, facility and document systems with role-based access.", narration: "Phase One, Foundation. Approved service, fleet, facility and document systems are connected with role-based access."}
+    2: {example: "Organise procedures, permits, manifests, customer requirements and facility records.", narration: "Phase Two, Knowledge. Operating procedures, permits, manifests, customer requirements and facility records become organised knowledge."}
+    3: {example: "A site supervisor asks for the permit conditions for a material type.", narration: "Phase Three, Assistants. Service teams, site supervisors and compliance staff get assistants grounded in approved procedures and records."}
+    4: {example: "An agent captures a collection request, confirms the schedule and assigns the task.", narration: "Phase Four, Agents. Governed workflows coordinate request intake, schedule confirmation, task assignment, document checks and exception escalation."}
+    5: {example: "Collections, missed services and compliance evidence appear in one view.", narration: "Phase Five, Operations. Collections, missed services, facility tasks, compliance evidence and outstanding actions are tracked in one view."}
+    6: {example: "Model collection routes or facility capacity where structured data exists.", narration: "Phase Six, Simulation. Where structured data and optimisation methods are available, the team can model collection routes, facility capacity or resources."}
+  practical_example:
+    title: A collection request, from call to proof of service
+    pain_point: collection
+    current: [Customer calls, Dispatcher checks schedules by hand, Driver is informed by phone, Completion is not confirmed]
+    service: Enterprise Transformation with ECI
+    contributions: {0: Map the collection flow, 1: Connect service and fleet systems, 2: Organise service rules, 3: Answer the customer, 4: Route the request to operations, 5: Track completion evidence}
+    improved: [Customer requests a collection, ECI captures the details and checks service rules, The request is routed to the operations team, Completion evidence is tracked and exceptions flagged]
+    integrations: [Service and fleet systems]
+    approvals: [Operations lead handles exceptions]
+    value: Reliable service and traceable proof.
+    narration: >-
+      Here is how it comes together. A customer requests a collection. ECI captures the details, checks the service rules,
+      routes the request to the operations team, tracks completion evidence and flags exceptions. This is an illustrative
+      example.
+  subsectors:
+    environmental:
+      name: Environmental Services & Recycling
+      world: logistics
+      profile: Recycling and environmental management firms handling collection, processing and compliance for customers.
+      workflows: [Request, Collection, Processing, Compliance, Reporting]
+      examples: {collection: "Collection requests arrive by phone and are scheduled on a whiteboard.", compliance: "Manifests are filed on paper at each site."}
+  discovery_question: Which of these is closest to your operations?
+
+- id: mining
+  name: Mining & Natural Resources
+  group: proposed
+  site_domain: other
+  world: logistics
+  footage_prefer: [ore_yard, quarry_plant, tipper, twin_mining, control_desk]
+  footage_tags: [mining, quarry, ore, crusher]
+  references: [sidbi]
+  coverage: Mining, metals and natural-resource operations.
+  problem: >-
+    Mining and natural-resource operations coordinate site procedures, equipment, contractors, shift handovers, permits
+    and production information. Missing context between shifts or teams can delay maintenance and action closure.
+  industry:
+    what: Mining and natural-resource companies run sites around the clock with heavy equipment, contractors, permits and shift teams.
+    operations: [Site operations, Equipment maintenance, Shift handover, Contractor coordination, Production reporting]
+    workflows:
+      - {name: Shift operations, detail: Procedures, permits and logs}
+      - {name: Equipment, detail: Issues, work requests and spares}
+      - {name: Contractors, detail: Instructions and tasks}
+      - {name: Handover, detail: Open actions for the next shift}
+      - {name: Production, detail: Targets, availability and material movement}
+    requirements: [Controlled access to safety documentation, Continuity between shifts, Safety-critical decisions kept with authorised people]
+    narration: Mining and natural-resource companies run sites around the clock, coordinating heavy equipment, contractors, permits and shift teams, with safety-critical decisions always made by authorised people.
+  pain_points:
+    - id: site
+      title: Site knowledge and safety documentation
+      source: Approved operating procedures, equipment manuals, permits, contractor instructions and incident records require controlled access.
+      keywords: [procedure, safety, permit, manual, contractor instruction, incident, site, sop]
+      explanation: Approved procedures, manuals, permits and incident records must be available to the right people, and only to them.
+      why: Documents are held per site and access is managed informally.
+      root_causes: [Paper procedures at site offices, Permits tracked separately, Incident records hard to search]
+      operational_impact: Delays finding the right procedure.
+      business_impact: Safety and compliance exposure.
+      example: A supervisor searches site files for the current procedure for a piece of equipment.
+      roles: [Shift supervisors, Safety officers, Engineers]
+      services: [enterprise, eci]
+      solution_areas: []
+      eci: [Site-specific permissions, Approved SOP and manual lookup]
+      phases: [0, 1, 2, 3]
+      narration: First, site knowledge and safety documentation. Procedures, manuals, permits and incident records need controlled access, and finding the right one can take too long.
+      solution:
+        offer: Enterprise Transformation with ECI.
+        how: ECI organises approved SOPs, manuals, shift logs and contractor records with site-specific permissions, and role-restricted assistants support lookup.
+        implementation: Set site-specific permissions and approved document access, then deploy role-restricted assistants.
+        value: Faster access to approved procedures under controlled access.
+        dependencies: Site permissions and document owners.
+      solution_narration: For site knowledge, ECI gives each role controlled access to approved procedures and records.
+    - id: handover
+      title: Maintenance and shift handover
+      source: Equipment issues, shift logs, work requests, contractor tasks and spare-part dependencies need continuity.
+      keywords: [shift, handover, log, equipment issue, work request, contractor, spare, maintenance]
+      explanation: Issues, work requests and contractor tasks must carry across shifts. When handovers rely on memory or notebooks, actions are lost.
+      why: Shift logs and work orders are kept separately.
+      root_causes: [Handover by conversation, Open work orders not summarised, Spare-part dependencies unknown to the next shift]
+      operational_impact: Repeated issues and delayed maintenance.
+      business_impact: Equipment downtime.
+      example: An unresolved equipment issue is rediscovered by the next shift.
+      roles: [Shift supervisors, Maintenance, Contractors]
+      services: [enterprise, eci]
+      solution_areas: []
+      eci: [Structured handovers from shift logs, Work request and contractor follow-ups with approval]
+      phases: [3, 4, 5]
+      narration: Second, maintenance and shift handover. Equipment issues, work requests and contractor tasks must carry across shifts, and handovers often depend on memory.
+      solution:
+        offer: Enterprise Transformation with ECI.
+        how: ECI prepares structured handovers from approved shift logs, open work orders and contractor actions, and coordinates non-autonomous work requests with approval.
+        implementation: Connect shift logs and work-order sources, then run handover and follow-up workflows.
+        value: Continuity between shifts and fewer lost actions.
+        dependencies: Digital shift logs and work orders.
+      solution_narration: For handovers, ECI prepares a structured summary of open issues and work orders for the incoming supervisor.
+    - id: production
+      title: Production and resource planning
+      source: Production targets, equipment availability, energy, material movement and site constraints interact.
+      keywords: [production, target, equipment availability, energy, material movement, planning, capacity]
+      explanation: Targets, equipment availability, energy and material movement interact in ways that are hard to see from separate reports.
+      why: Operational data is held in different systems.
+      root_causes: [Manual production reports, Equipment status not linked to plans, Constraints discussed verbally]
+      operational_impact: Plans that miss constraints.
+      business_impact: Missed targets and inefficient resource use.
+      example: A production plan assumes equipment that is under maintenance.
+      roles: [Planning, Site leadership]
+      services: [enterprise, eci]
+      solution_areas: []
+      eci: [Operations reporting, Scenarios using reliable data]
+      phases: [5, 6]
+      narration: And third, production and resource planning. Targets, equipment, energy and material movement interact, and separate reports hide the constraints.
+      solution:
+        offer: Enterprise Transformation with ECI.
+        how: ECI tracks work orders, handovers and outstanding actions in one view, and models capacity or production scenarios using reliable data.
+        implementation: Connect operational sources, then build the operations view.
+        value: Plans that reflect real constraints.
+        dependencies: Reliable operational data; safety-critical decisions remain with authorised personnel.
+      solution_narration: For planning, ECI joins work orders and site status in one view, with scenarios where data allows.
+  phases:
+    0: {example: "Choose a support workflow and map shift roles, site permissions, safety boundaries and handover requirements.", narration: "Phase Zero, Goals and Immersion. NEBULA chooses one support workflow with your team and maps shift roles, site permissions, safety boundaries, asset systems and handover requirements."}
+    1: {example: "Establish site-specific permissions, approved document access, audit logs and integration boundaries.", narration: "Phase One, Foundation. Site-specific permissions, approved document access, audit logs and integration boundaries are established."}
+    2: {example: "Organise approved SOPs, manuals, shift logs, contractor records and maintenance histories.", narration: "Phase Two, Knowledge. Approved SOPs, manuals, shift logs, contractor records and maintenance histories are organised into governed knowledge."}
+    3: {example: "A supervisor asks for the procedure for an equipment task and a summary of the last shift.", narration: "Phase Three, Assistants. Role-restricted assistants support procedure lookup, shift summaries and maintenance context."}
+    4: {example: "An agent drafts the shift action list and contractor follow-ups for authorised approval.", narration: "Phase Four, Agents. Governed workflows coordinate non-autonomous work requests, shift action lists, contractor follow-ups and document checks, with authorised approval."}
+    5: {example: "Work orders, handovers and outstanding actions appear in one view.", narration: "Phase Five, Operations. Work orders, handovers, outstanding actions and maintenance queues are tracked in one view for operational reporting."}
+    6: {example: "Model capacity or maintenance scenarios using reliable operational data.", narration: "Phase Six, Simulation. Using reliable operational data, the site can model capacity, maintenance or production scenarios, while safety-critical decisions and controls stay with authorised personnel."}
+  practical_example:
+    title: A structured shift handover
+    pain_point: handover
+    current: [Outgoing supervisor briefs verbally, Notes are in a logbook, Open work orders are not summarised, Contractor actions are forgotten]
+    service: Enterprise Transformation with ECI
+    contributions: {0: Map handover requirements, 1: Set site permissions, 2: Organise shift logs and work orders, 3: Summarise the shift, 4: Prepare the action list for approval, 5: Track open actions}
+    improved: [At shift change ECI prepares a structured handover, Approved shift logs, open work orders and pending contractor actions are combined, Unresolved issues are highlighted for the incoming supervisor]
+    integrations: [Shift logs, Work-order system]
+    approvals: [Incoming supervisor confirms the action list]
+    value: Continuity between shifts and fewer lost actions.
+    narration: >-
+      Here is how it comes together. At shift change, ECI prepares a structured handover from approved shift logs, open
+      work orders and pending contractor actions, highlighting unresolved issues for the incoming supervisor. This is an
+      illustrative example.
+  subsectors:
+    mining:
+      name: Mining & Natural Resources
+      world: logistics
+      profile: Mining, metals and infrastructure firms operating sites, heavy equipment and contractors.
+      workflows: [Planning, Extraction, Haulage, Processing, Reporting]
+      examples: {handover: "Open equipment issues are passed between shifts verbally.", site: "Procedures and permits are kept in site office files."}
+  discovery_question: Which of these is closest to your sites?
+
+- id: tic
+  name: Testing, Inspection & Certification (TIC)
+  group: proposed
+  site_domain: other
+  world: machining
+  footage_prefer: [lab_microscope, lab_samples, machine_operator, profile_machining, control_desk]
+  footage_tags: [laboratory, inspection, testing]
+  references: [cii_quality]
+  coverage: Analytical, testing and inspection laboratories.
+  problem: >-
+    Testing and certification workflows require correct intake, sample or inspection traceability, current methods,
+    calibrated equipment records and reviewable reports. Missing information or outdated documents can delay completion.
+  industry:
+    what: Testing labs and inspection bodies receive samples or requests, apply approved methods with calibrated equipment and issue reviewed reports and certificates.
+    operations: [Request and sample intake, Method selection, Testing or inspection, Technical review, Reporting and certificates]
+    workflows:
+      - {name: Intake, detail: Requirements, samples and scope}
+      - {name: Method, detail: Approved standards and procedures}
+      - {name: Testing, detail: Calibrated equipment and records}
+      - {name: Review, detail: Findings, evidence and comments}
+      - {name: Certificate, detail: Authorised sign-off}
+    requirements: [Correct versions of methods, Sample traceability, Calibration records, Authorised sign-off]
+    narration: Testing labs and inspection bodies receive samples and requests, apply approved methods with calibrated equipment, and issue reviewed reports and certificates under strict traceability.
+  pain_points:
+    - id: intake
+      title: Test and inspection intake
+      source: Customer requirements, sample details, scope, methods and schedules need consistent capture.
+      keywords: [intake, sample, request, scope, requirement, schedule, customer]
+      explanation: Each request needs the right sample details, scope, method and schedule. Incomplete intake causes delays and rework.
+      why: Requests arrive in different formats with missing details.
+      root_causes: [Free-text requests, Missing sample information, Manual scheduling]
+      operational_impact: Delayed testing and repeated customer contact.
+      business_impact: Longer turnaround times.
+      example: Testing waits because the sample's required standard was not specified.
+      roles: [Customer service, Sample reception, Lab managers]
+      services: [enterprise, eci]
+      solution_areas: []
+      eci: [Intake completeness checks, Sample and task routing]
+      phases: [0, 1, 3, 4]
+      narration: First, test and inspection intake. Customer requirements, sample details, scope and methods need consistent capture, or testing waits.
+      solution:
+        offer: Enterprise Transformation with ECI.
+        how: ECI checks request completeness and supporting documents, then routes samples and tasks to the correct team.
+        implementation: Define intake requirements, connect LIMS or QMS with roles, then run intake workflows.
+        value: Complete requests and faster starts.
+        dependencies: LIMS or QMS access; intake rules.
+      solution_narration: For intake, ECI checks every request for completeness and routes it to the right team.
+    - id: methods
+      title: Standards, methods and technical knowledge
+      source: Approved procedures, standards, calibration records and previous reports must be accessible in the correct version.
+      keywords: [standard, method, procedure, calibration, previous report, version, technical]
+      explanation: Analysts must use the correct version of each method and know the calibration status of equipment. Finding them across systems takes time.
+      why: Methods, standards and calibration records are kept separately.
+      root_causes: [Several method versions in circulation, Calibration records separate from methods, Previous reports hard to search]
+      operational_impact: Delays and risk of using outdated methods.
+      business_impact: Accreditation risk and rework.
+      example: An analyst checks two folders to confirm the current method version.
+      roles: [Analysts, Quality managers, Technical reviewers]
+      services: [enterprise, eci]
+      solution_areas: []
+      eci: [Version-controlled methods and calibration records, Method-lookup assistants]
+      phases: [1, 2, 3]
+      narration: Second, standards, methods and technical knowledge. Procedures, standards, calibration records and previous reports must be used in the correct version every time.
+      solution:
+        offer: Enterprise Transformation with ECI.
+        how: ECI organises approved methods, standards, calibration records, templates and historical reports with version control, and assistants support method lookup.
+        implementation: Connect approved LIMS, QMS and document sources with version control and audit history.
+        value: The right method version, every time.
+        dependencies: Document control and calibration records.
+      solution_narration: For methods, ECI makes the current approved version and its calibration status easy to find.
+    - id: review
+      title: Report review and certificate issuance
+      source: Findings, evidence, reviewer comments, approvals and final certificates need traceability.
+      keywords: [report, review, certificate, findings, evidence, approval, sign-off, turnaround]
+      explanation: Reports pass through technical review and authorised sign-off before certificates are issued. Without traceable flows, reports wait in queues.
+      why: Review comments and approvals travel by email.
+      root_causes: [Review queues not visible, Comments in documents, Sign-off status unclear]
+      operational_impact: Long report turnaround.
+      business_impact: Customer dissatisfaction and accreditation exposure.
+      example: A report waits days for a reviewer who did not know it was assigned.
+      roles: [Technical reviewers, Authorised signatories, Customer service]
+      services: [enterprise, eci]
+      solution_areas: []
+      eci: [Reviewer workflows, Report queue tracking]
+      phases: [4, 5, 6]
+      narration: And third, report review and certification. Findings, evidence, reviewer comments and approvals need traceability, or reports wait in queues.
+      solution:
+        offer: Enterprise Transformation with ECI.
+        how: ECI gathers evidence and coordinates reviewer workflows, tracks report queues and turnaround, and never certifies results autonomously.
+        implementation: Map review and sign-off roles, then run review workflows and a turnaround view.
+        value: Faster, traceable reporting.
+        dependencies: Defined sign-off authority.
+      solution_narration: For reports, ECI coordinates review and authorised sign-off, and never certifies results on its own.
+  phases:
+    0: {example: "Map request-to-report with technical roles, method owners, required evidence and sign-off responsibilities.", narration: "Phase Zero, Goals and Immersion. NEBULA maps request-to-report with your team: technical roles, method owners, required evidence, accreditation controls and sign-off responsibilities."}
+    1: {example: "Connect approved LIMS, QMS and document sources with role-based access and version control.", narration: "Phase One, Foundation. Approved LIMS, QMS and document sources are connected with role-based access, version control and audit history."}
+    2: {example: "Organise approved methods, standards, calibration records, templates and historical reports.", narration: "Phase Two, Knowledge. Approved methods, standards, equipment calibration records, templates and historical reports become organised, version-controlled knowledge."}
+    3: {example: "An analyst asks which method version applies to a request and sees the calibration status of the equipment.", narration: "Phase Three, Assistants. Intake, method-lookup and report-preparation assistants are grounded in approved technical sources."}
+    4: {example: "An agent checks a test request, routes the sample and coordinates the reviewer workflow.", narration: "Phase Four, Agents. Governed workflows check request completeness, route samples and tasks, gather evidence and coordinate reviewers, and they never certify results autonomously."}
+    5: {example: "Sample status, report queues and reviewer actions appear in one view.", narration: "Phase Five, Operations. Sample status, inspection schedules, report queues, reviewer actions and turnaround times are tracked in one view."}
+    6: {example: "Model lab capacity and turnaround from historical sample data.", narration: "Phase Six, Simulation. Using historical sample and process data, the lab can model capacity, workload or turnaround scenarios."}
+  practical_example:
+    title: A test request, from intake to sign-off
+    pain_point: intake
+    current: [Customer emails a request, Staff check details by hand, Method version is looked up, Review is chased by email]
+    service: Enterprise Transformation with ECI
+    contributions: {0: Map request-to-report, 1: Connect LIMS and documents, 2: Organise methods and calibration records, 3: Retrieve the approved method, 4: Check the request and route review, 5: Track the report to sign-off}
+    improved: [Customer submits a test request, ECI checks required fields and documents, The request is routed to the correct team, The approved method is retrieved, The report is tracked through technical review and authorised sign-off]
+    integrations: [LIMS or QMS, Document repository]
+    approvals: [Authorised signatory signs off results]
+    value: Complete intake and traceable, faster reporting.
+    narration: >-
+      Here is how it comes together. A customer submits a test request. ECI checks the required fields and documents,
+      routes the request to the correct team, retrieves the approved method and tracks the report through technical
+      review and authorised sign-off. This is an illustrative example.
+  subsectors:
+    tic:
+      name: Testing, Inspection & Certification (TIC)
+      world: machining
+      profile: Analytical, testing and inspection laboratories serving industry and agriculture customers.
+      workflows: [Intake, Testing, Review, Reporting, Certification]
+      examples: {intake: "Sample requests arrive by email with details missing.", review: "Report sign-off status is tracked in a spreadsheet."}
+  discovery_question: Which of these is closest to your lab's work?
+
+- id: interior-design
+  name: Interior Design & Fit-out
+  group: proposed
+  site_domain: other
+  world: construction
+  footage_prefer: [atrium, design_hand, meeting_room, lounge_office, scaffold_team, hotel_lobby]
+  references: [sidbi]
+  coverage: Interior design studios and fit-out firms.
+  problem: >-
+    Design projects combine client requirements, drawings, revisions, materials, vendor quotations, site coordination
+    and handover records. Information can become inconsistent as the project moves from concept to execution.
+  industry:
+    what: Interior design and fit-out firms take a client brief through concepts, drawings and material choices to procurement, site work and handover.
+    operations: [Brief and design, Revisions and approvals, Procurement, Site execution, Handover]
+    workflows:
+      - {name: Brief, detail: Requirements and measurements}
+      - {name: Design, detail: Drawings, mood boards and materials}
+      - {name: Approval, detail: Client decisions and revisions}
+      - {name: Procurement and site, detail: Quotations, deliveries and contractors}
+      - {name: Handover, detail: As-built drawings and warranties}
+    requirements: [One reliable project context, Clear client approvals, Visible procurement and site actions, Complete handover]
+    narration: Interior design and fit-out firms take a client's brief through concepts, drawings and material choices to procurement, site work and handover, with many decisions along the way.
+  pain_points:
+    - id: design
+      title: Brief, design and revision control
+      source: Client requirements, measurements, drawings, mood boards, material choices and approvals need one reliable project context.
+      keywords: [brief, drawing, revision, mood board, material, approval, client decision, design]
+      explanation: Requirements, drawings, mood boards and material choices change through many reviews. Without one reliable context, teams work from outdated decisions.
+      why: Decisions are recorded in meetings, messages and different files.
+      root_causes: [Revisions shared by message, Client decisions not recorded centrally, Several versions of drawings]
+      operational_impact: Rework and confusion about the latest design.
+      business_impact: Overruns and client frustration.
+      example: The site team uses a material that the client changed in the last review.
+      roles: [Designers, Project leads, Clients]
+      services: [enterprise, eci]
+      solution_areas: []
+      eci: [Project workspaces with revision context, Client decision summaries]
+      phases: [0, 1, 2, 3]
+      narration: First, brief, design and revision control. Requirements, drawings, mood boards and material choices change through many reviews, and teams can end up working from outdated decisions.
+      solution:
+        offer: Enterprise Transformation with ECI.
+        how: ECI keeps approved briefs, design revisions, specifications and material selections in one project context, and assistants summarise client decisions.
+        implementation: Create project workspaces with controlled access, connect drawing and communication sources, then deploy project assistants.
+        value: Everyone works from the latest approved design.
+        dependencies: Project document sources and client approval records.
+      solution_narration: For design control, ECI keeps one approved project context and summarises every client decision.
+    - id: procurement
+      title: Procurement and site execution
+      source: Material availability, quotations, delivery dates, contractor work and site dependencies require follow-up.
+      keywords: [material, quotation, delivery, contractor, site, vendor, procurement, follow-up]
+      explanation: Materials, quotations, deliveries and contractor work must line up on site. Follow-up depends on individuals.
+      why: Vendors and contractors are coordinated by phone and message.
+      root_causes: [Quotations compared manually, Delivery dates not tracked, Contractor dependencies unclear]
+      operational_impact: Site delays and idle crews.
+      business_impact: Schedule slippage and cost overruns.
+      example: Installation waits because a material delivery date was never confirmed.
+      roles: [Procurement, Site supervisors, Vendors]
+      services: [enterprise, eci]
+      solution_areas: []
+      eci: [Quotation follow-ups, Delivery reminders, Site action lists]
+      phases: [4, 5]
+      narration: Second, procurement and site execution. Materials, quotations, deliveries and contractor work must line up on site, and follow-up depends on individuals.
+      solution:
+        offer: Enterprise Transformation with ECI.
+        how: ECI coordinates revision logs, client approvals, quotation follow-ups, delivery reminders and site action lists.
+        implementation: Connect vendor and project records, then run follow-up and action tracking.
+        value: Fewer site delays.
+        dependencies: Vendor and project data.
+      solution_narration: For procurement and site work, ECI follows up quotations and deliveries and keeps the site action list current.
+    - id: handover
+      title: Handover and warranty information
+      source: As-built drawings, warranties, maintenance instructions and approvals must be collected before closure.
+      keywords: [handover, as-built, warranty, maintenance instruction, closure, approval]
+      explanation: Before closure, as-built drawings, warranties and maintenance instructions must be collected. Doing this at the end is slow.
+      why: Documents come from many vendors over the project.
+      root_causes: [Warranties held by vendors, As-built drawings not updated, Checklists by hand]
+      operational_impact: Delayed project closure.
+      business_impact: Client dissatisfaction and delayed final payments.
+      example: Final payment is delayed while warranty documents are collected.
+      roles: [Project leads, Vendors, Clients]
+      services: [enterprise, eci]
+      solution_areas: []
+      eci: [Handover completeness tracking]
+      phases: [5, 6]
+      narration: And third, handover and warranty information. As-built drawings, warranties and maintenance instructions must be collected before closure.
+      solution:
+        offer: Enterprise Transformation with ECI.
+        how: ECI tracks milestones, open design decisions, procurement dependencies and handover completeness.
+        implementation: Define the handover pack and track it from the start of the project.
+        value: Faster, complete project closure.
+        dependencies: Defined handover requirements.
+      solution_narration: For handover, ECI tracks every as-built drawing and warranty from the start of the project.
+  phases:
+    0: {example: "Map brief-to-handover with client, designer, procurement and site roles and approval points.", narration: "Phase Zero, Goals and Immersion. NEBULA maps brief-to-handover with your team: client, designer, procurement and site roles, approval points and where project information lives."}
+    1: {example: "Create project workspaces with controlled access to drawings, communications, quotations and vendor information.", narration: "Phase One, Foundation. Project workspaces are created with controlled access to drawings, communications, quotations and vendor information."}
+    2: {example: "Organise approved briefs, design revisions, specifications, material selections and site records.", narration: "Phase Two, Knowledge. Approved briefs, design revisions, specifications, material selections, site records and handover documents become organised knowledge."}
+    3: {example: "A designer asks what changed after the latest client review.", narration: "Phase Three, Assistants. Project assistants provide design context, material and specification lookup and summaries of client decisions."}
+    4: {example: "An agent updates the revision log, requests client approval and sends delivery reminders.", narration: "Phase Four, Agents. Governed workflows coordinate revision logs, client approvals, quotation follow-ups, delivery reminders and site action lists."}
+    5: {example: "Milestones, open decisions, procurement dependencies and handover completeness appear in one view.", narration: "Phase Five, Operations. Milestones, open design decisions, procurement dependencies, contractor actions and handover completeness are tracked in one view."}
+    6: {example: "Model schedule or material scenarios where project data supports it.", narration: "Phase Six, Simulation. Where project data and planning assumptions support it, the studio can model schedule, material or resource scenarios."}
+  practical_example:
+    title: What changed after the client review?
+    pain_point: design
+    current: [Designer reads meeting notes and messages, Drawing revision is unclear, Pending decisions are not listed, Procurement and site are told separately]
+    service: Enterprise Transformation with ECI
+    contributions: {0: Map the review and approval points, 1: Set project workspaces, 2: Organise notes and revisions, 3: Summarise the changes, 4: Create follow-up tasks, 5: Track open decisions}
+    improved: [Designer asks what changed after the latest review, ECI summarises approved meeting notes, The current drawing revision is linked, Pending decisions are listed, Follow-up tasks are created for procurement and site teams]
+    integrations: [Drawing repository, Project and communication tools]
+    approvals: [Client and project lead approve decisions]
+    value: One clear record of decisions and faster coordination.
+    narration: >-
+      Here is how it comes together. A designer asks what changed after the latest client review. ECI summarises approved
+      meeting notes, links the current drawing revision, lists decisions still pending and creates follow-up tasks for
+      procurement and site teams. This is an illustrative example.
+  subsectors:
+    interior:
+      name: Interior Design & Fit-out
+      world: construction
+      profile: Interior design studios and fit-out contractors delivering residential and commercial spaces.
+      workflows: [Brief, Design, Approval, Procurement and site, Handover]
+      examples: {design: "Client changes from reviews are recorded in different chats.", procurement: "Material deliveries are confirmed by phone."}
+  discovery_question: Which of these is closest to your projects?
+
+- id: automotive-aftermarket
+  name: Automotive Aftermarket & Car-care Products
+  group: proposed
+  site_domain: other
+  world: retail
+  footage_prefer: [warehouse_aisle, meeting_table, strategy_talk, boutique, keyboard_hands]
+  references: [sidbi]
+  coverage: Car-care and automotive aftermarket products.
+  problem: >-
+    Product businesses need consistent answers about product use, compatibility, stock, dealer support, complaints and
+    customer feedback. Knowledge gaps can create repeated support enquiries and inconsistent product guidance.
+  industry:
+    what: Aftermarket and car-care product brands sell through dealers and online, supporting customers with product guidance, orders, returns and complaints.
+    operations: [Product information, Dealer and order support, Complaints and returns, Feedback and insight]
+    workflows:
+      - {name: Product guidance, detail: Usage, compatibility and safety}
+      - {name: Orders, detail: Dealers and customers}
+      - {name: Support, detail: Complaints, returns and replacements}
+      - {name: Feedback, detail: Reviews and dealer input}
+    requirements: [Accurate, approved product claims, Tracked support cases, Consolidated feedback]
+    narration: Aftermarket and car-care product brands sell through dealers and online, and support customers with product guidance, orders, returns and complaints.
+  pain_points:
+    - id: product
+      title: Product usage and compatibility knowledge
+      source: Instructions, specifications, compatibility, safety information and FAQs need to be accurate and consistent.
+      keywords: [product, usage, instruction, compatibility, safety, faq, specification]
+      explanation: Customers and dealers ask how to use products and whether they are compatible. Inconsistent answers cause misuse and repeat enquiries.
+      why: Product information is spread across sheets, labels and staff knowledge.
+      root_causes: [Several versions of instructions, Compatibility details not centralised, Approved claims unclear]
+      operational_impact: Repeated support enquiries.
+      business_impact: Returns and brand risk.
+      example: A dealer gives a customer outdated usage instructions.
+      roles: [Customer support, Dealers, Product team]
+      services: [enterprise, eci]
+      solution_areas: []
+      eci: [Approved product knowledge, Product and dealer-support assistants]
+      phases: [0, 1, 2, 3]
+      narration: First, product usage and compatibility knowledge. Instructions, specifications, safety information and FAQs need to be accurate and consistent everywhere.
+      solution:
+        offer: Enterprise Transformation with ECI.
+        how: ECI organises product sheets, usage instructions, safety guidance, FAQs and compatibility details, and assistants answer from approved documentation.
+        implementation: Agree approved claims and sources, connect product and support systems, then deploy assistants.
+        value: Consistent guidance and fewer repeat enquiries.
+        dependencies: Approved product documentation.
+      solution_narration: For product knowledge, ECI answers customers and dealers from approved instructions only.
+    - id: support
+      title: Dealer and customer support coordination
+      source: Order questions, complaints, returns, replacement requests and distributor follow-ups require case tracking.
+      keywords: [dealer, complaint, return, replacement, order, distributor, case]
+      explanation: Complaints, returns and dealer questions need tracking from first contact to resolution. Without cases, issues get lost.
+      why: Support requests arrive through many channels.
+      root_causes: [No case record, Dealer follow-ups by phone, Replacement approvals informal]
+      operational_impact: Slow resolution and repeated contact.
+      business_impact: Dealer and customer dissatisfaction.
+      example: A replacement request is promised twice and fulfilled late.
+      roles: [Support, Dealer managers, Logistics]
+      services: [enterprise, eci]
+      solution_areas: []
+      eci: [Complaint intake, Order-context lookup, Replacement requests with approval]
+      phases: [4, 5]
+      narration: Second, dealer and customer support. Order questions, complaints, returns and replacements need case tracking from first contact to resolution.
+      solution:
+        offer: Enterprise Transformation with ECI.
+        how: ECI coordinates complaint intake, order-context lookup, replacement requests, dealer follow-ups and escalation with human approval.
+        implementation: Connect order and CRM sources, define case types and approvals, then run support workflows.
+        value: Faster, tracked resolution.
+        dependencies: Order and CRM access.
+      solution_narration: For support, ECI opens a case for every complaint and tracks it, with approval for replacements.
+    - id: feedback
+      title: Feedback and product or channel insight
+      source: Reviews, complaints, returns and dealer feedback may be spread across channels and difficult to consolidate.
+      keywords: [review, feedback, insight, trend, channel, return, dealer feedback]
+      explanation: Reviews, complaints and dealer feedback hold insight about products and channels, but they are spread across sources.
+      why: Feedback is collected in different places.
+      root_causes: [Reviews on several platforms, Complaints not categorised, Dealer feedback informal]
+      operational_impact: Recurring issues go unnoticed.
+      business_impact: Missed product improvements.
+      example: A recurring packaging complaint is noticed only months later.
+      roles: [Product team, Leadership, Marketing]
+      services: [enterprise, eci]
+      solution_areas: []
+      eci: [Recurring-issue monitoring, Trend analysis where history exists]
+      phases: [5, 6]
+      narration: And third, feedback and insight. Reviews, complaints, returns and dealer feedback are spread across channels and hard to consolidate.
+      solution:
+        offer: Enterprise Transformation with ECI.
+        how: ECI monitors enquiry categories, case ageing and recurring product issues, and analyses trends where enough structured history exists.
+        implementation: Connect feedback sources and categorise cases, then build the insight view.
+        value: Earlier detection of recurring issues.
+        dependencies: Structured feedback history.
+      solution_narration: For feedback, ECI brings complaints and reviews together so recurring issues are seen early.
+  phases:
+    0: {example: "Map product enquiry-to-resolution with product families, approved claims, support boundaries and dealer channels.", narration: "Phase Zero, Goals and Immersion. NEBULA maps product enquiry-to-resolution with your team: product families, approved claims, support boundaries, dealer channels and escalation owners."}
+    1: {example: "Connect approved product, order, CRM and support sources with access controls.", narration: "Phase One, Foundation. Approved product, order, CRM and support sources are connected with access controls and data governance."}
+    2: {example: "Organise product sheets, usage instructions, safety guidance, FAQs and compatibility details.", narration: "Phase Two, Knowledge. Product sheets, usage instructions, safety guidance, FAQs, compatibility details and support policies become organised knowledge."}
+    3: {example: "A customer asks how to use a product and receives the approved instructions.", narration: "Phase Three, Assistants. Product and dealer-support assistants answer from approved documentation."}
+    4: {example: "An agent records a complaint, looks up the order and requests a replacement for approval.", narration: "Phase Four, Agents. Governed workflows coordinate complaint intake, order lookup, replacement requests, dealer follow-ups and escalation, with human approval."}
+    5: {example: "Enquiry categories, case ageing and recurring issues appear in one view.", narration: "Phase Five, Operations. Enquiry categories, case ageing, complaint resolution, dealer actions and recurring product issues are tracked in one view."}
+    6: {example: "Analyse feedback trends where enough structured history exists.", narration: "Phase Six, Simulation. Where enough structured history exists, the business can analyse feedback trends or model channel and service scenarios."}
+  practical_example:
+    title: How do I use this product?
+    pain_point: product
+    current: [Customer calls or messages, Staff search product sheets, Defects are noted informally, No case is tracked]
+    service: Enterprise Transformation with ECI
+    contributions: {0: Map the enquiry and support boundaries, 1: Connect product and support sources, 2: Organise approved instructions, 3: Answer from approved instructions, 4: Create a case for a defect, 5: Track the case}
+    improved: [Customer asks how to use a product, ECI responds from the approved instructions, The permitted support path is clarified, A case is created if a defect is reported]
+    integrations: [Product documentation, Order and support systems]
+    approvals: [Support lead approves replacements]
+    value: Consistent guidance and tracked support.
+    narration: >-
+      Here is how it comes together. A customer asks how to use a product. ECI responds from the approved instructions,
+      clarifies the permitted support path and creates a case if the customer reports a defect or issue. This is an
+      illustrative example.
+  subsectors:
+    automotive:
+      name: Automotive Aftermarket & Car-care Products
+      world: retail
+      profile: Car-care and aftermarket product brands selling through dealers and online channels.
+      workflows: [Product guidance, Orders, Support, Feedback]
+      examples: {product: "Usage instructions differ between the label, the website and dealers.", support: "Complaints from dealers are handled by phone without a case record."}
+  discovery_question: Which of these is closest to your business?

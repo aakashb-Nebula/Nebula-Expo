@@ -118,12 +118,15 @@ def test_company_profile_retrieval():
 # -------------------------------------------------------------
 def test_missing_company_data_handling():
     """Verify unverified or incomplete companies record UNKNOWN and populate missing_information."""
-    # Create profile for an unverified company (e.g. Kanini or synthetic unverified)
-    unverified_res = company_understanding_agent.resolve_identity(company_name="Kanini")
-    if unverified_res.resolved:
-        profile = company_understanding_agent.build_company_profile(unverified_res.company_id)
-        assert len(profile.missing_information) > 0
-        assert "unverified_visitor_company" in profile.data_quality_flags
+    # Use a company the database currently stores as unverified. (Kanini was used here before, but the
+    # enrichment pipeline verified its official website kanini.com, so it is no longer unverified.)
+    from app.database.supabase import supabase_manager
+    rows = (supabase_manager.get_client().table("companies").select("id")
+            .eq("verification_status", "unverified").limit(1).execute().data)
+    assert rows, "expected at least one unverified company in the database"
+    profile = company_understanding_agent.build_company_profile(rows[0]["id"])
+    assert len(profile.missing_information) > 0
+    assert "unverified_visitor_company" in profile.data_quality_flags
 
 
 # -------------------------------------------------------------

@@ -19,6 +19,7 @@ from app.schemas.visitor import (
 )
 from app.services.nebula_knowledge_service import nebula_knowledge_service
 from app.services.storyline_generator import company_storyline_generator
+from app.services.company_directory import display_name_for
 from app.services.film_timeline_service import film_timeline_service
 
 logger = get_logger("services.presentation_generator")
@@ -37,6 +38,7 @@ class CustomerPresentationGenerator:
         comp = analysis_result.company or {}
         comp_id = comp.get("company_id") or comp.get("id") or "unknown"
         comp_name = comp.get("name") or comp.get("display_name") or "Target Enterprise"
+        comp_name = display_name_for(comp.get("company_id") or comp.get("id"), comp_name)
         legal_name = comp.get("legal_name")
         website = comp.get("website")
         selected_domain = selected_domain_override or (
@@ -433,7 +435,7 @@ class CustomerPresentationGenerator:
             "aligned_phases": [ap.model_dump() for ap in storyline.aligned_phases],
             "total_staged_phases": len(roadmap_phases),
             "central_challenge_anchored": storyline.central_challenge.title,
-            "entry_diagnostic": "Phase 0 (Goals & Immersion) ensures zero capital risk before deployment.",
+            "entry_diagnostic": "Phase 0 (Goals & Immersion) establishes goals and an ROI baseline before capital is committed.",
         }
         sec9 = PresentationSection(
             section_id="SEC-09-ROADMAP",
@@ -505,8 +507,9 @@ class CustomerPresentationGenerator:
         )
 
         try:
-            timeline_res = film_timeline_service.generate_film_timeline(pres)
+            timeline_res = film_timeline_service.generate_film_timeline(pres, synthesize_audio=False)
             pres.film_timeline = timeline_res
+            film_timeline_service.start_background_synthesis(pres)
         except Exception as err:
             logger.warning("Could not pre-synthesize film timeline: %s", err)
 

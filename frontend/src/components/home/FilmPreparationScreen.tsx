@@ -1,0 +1,161 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import { ArrowRight } from 'lucide-react';
+import { visitorApi } from '../../services/api';
+import { voiceService } from '../../services/voiceService';
+import { CustomerPresentationContent } from '../../types/visitor';
+import { OrionOrb } from '../eci/OrionOrb';
+import { NebulaMascot } from '../../mascot/NebulaMascot';
+import { CineStage, KineticTitle, Kicker, Lockup } from '../cinema-ui/CineKit';
+import { assistantBus } from '../../assistant/assistantBus';
+import { globalAudioManager } from '../../services/globalAudioManager';
+import { warmFilmImages } from '../film/cinema/brand';
+
+interface FilmPreparationScreenProps {
+  sessionId: string;
+  companyName: string;
+  /** Called once with the generated presentation, or null if it did not arrive in time. */
+  onReady: (content: CustomerPresentationContent | null) => void;
+  maxWaitMs?: number;
+}
+
+/**
+ * Bridges company confirmation and the company film. Polls the existing presentation status
+ * endpoint (the same one the domain-film screen used) instead of making visitors watch domain videos.
+ */
+export const FilmPreparationScreen: React.FC<FilmPreparationScreenProps> = ({ sessionId, companyName, onReady, maxWaitMs = 10000 }) => {
+  const [progress, setProgress] = useState(4);
+  const [message, setMessage] = useState('Reading public information about your organisation');
+  const done = useRef(false);
+
+  useEffect(() => {
+    voiceService.speak(`Preparing a film for ${companyName}.`);
+    const started = Date.now();
+    let timer: number | undefined;
+
+    const finish = (content: CustomerPresentationContent | null) => {
+      if (done.current) return;
+      done.current = true;
+      onReady(content);
+    };
+
+    const poll = async () => {
+      if (done.current) return;
+      try {
+        const st = await visitorApi.getPresentationStatus(sessionId);
+        if (typeof st.progress_percentage === 'number') setProgress(Math.max(4, st.progress_percentage));
+        // The backend status response carries a human-readable message (not in the TS type).
+        const msg = (st as unknown as { message?: string }).message;
+        if (msg) setMessage(msg);
+        assistantBus.emit({ type: 'film-prep', progress: st.progress_percentage ?? 0, message: msg, ready: !!st.is_ready });
+        if (st.is_ready || st.status === 'READY' || st.status === 'PARTIAL') {
+          try {
+            const content = await visitorApi.getPresentationContent(sessionId);
+            // Give the first scenes' narration a moment to finish (it is recorded in scene order in the background);
+            // the film itself never starts a scene's narration before it exists.
+            const t1 = Date.now();
+            setMessage('Recording the narration for your film');
+            setProgress((pct) => Math.max(pct, 92));
+            while (Date.now() - t1 < 12000 && !done.current) {
+              try {
+                const tl = await visitorApi.getFilmTimeline(sessionId);
+                const sc = tl.scenes || [];
+                // the reusable template is already narrated: fetch the first scenes' recordings and the logo now,
+                // so the film starts speaking the moment it opens
+                warmFilmImages((tl as unknown as { plan?: { company?: { logo_url?: string } } }).plan?.company?.logo_url);
+                sc.slice(0, 3).forEach((x) => x?.audio_url && void globalAudioManager.prepareNarration(x.audio_url).catch(() => undefined));
+                if (sc.length && sc[0]?.audio_url && (sc.length < 2 || sc[1]?.audio_url)) {
+                  await Promise.race([
+                    globalAudioManager.prepareNarration(sc[0].audio_url!).catch(() => undefined),
+                    new Promise((r) => window.setTimeout(r, 1500)),
+                  ]);
+                  break;
+                }
+              } catch {
+                break;
+              }
+              await new Promise((r) => window.setTimeout(r, 300));
+            }
+            if (done.current) return;
+            setProgress(100);
+            finish(content);
+            return;
+          } catch (e) {
+            console.warn('Presentation content not readable yet, retrying:', e); // falls through to the next poll
+          }
+        }
+        if (st.status === 'FAILED') {
+          console.warn('Presentation preparation failed on backend, proceeding with fallback');
+          finish(null);
+          return;
+        }
+      } catch {
+        /* status not available yet */
+      }
+      if (Date.now() - started > maxWaitMs) {
+        try {
+          finish(await visitorApi.getPresentationContent(sessionId));
+          return;
+        } catch {
+          // not generated yet: keep waiting (a film without this company's content must not be shown)
+          if (Date.now() - started > 90000) {
+            finish(null);
+            return;
+          }
+          setMessage('Still preparing your film');
+        }
+      }
+      timer = window.setTimeout(poll, 300);
+    };
+    timer = window.setTimeout(poll, 0); // a reusable template is ready at once: ask straight away
+    return () => {
+      if (timer) window.clearTimeout(timer);
+      voiceService.stop();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId]);
+
+  const handleManualSkip = async () => {
+    if (done.current) return;
+    try {
+      const content = await visitorApi.getPresentationContent(sessionId);
+      if (done.current) return;
+      done.current = true;
+      onReady(content);
+    } catch {
+      setMessage('Almost there: your film is still being prepared');
+    }
+  };
+
+  return (
+    <CineStage className="min-h-[calc(100vh-65px)] text-white flex items-center justify-center px-6" glow="rgba(51,90,100,0.30)" at="50% 45%">
+      <Lockup labels={['ECI', companyName]} className="absolute top-4 left-4 sm:left-10 z-20" />
+      <div className="relative flex flex-col items-center text-center max-w-3xl py-10">
+        <div className="relative flex items-end justify-center">
+          <div className="absolute -left-20 bottom-10 opacity-80 hidden sm:block">
+            <OrionOrb state="thinking" size={130} />
+          </div>
+          <NebulaMascot state={progress >= 100 ? 'success' : 'working'} size={250} />
+        </div>
+        <Kicker className="mt-6" color="#bdd1cf">
+          ECI is preparing your film
+        </Kicker>
+        <KineticTitle className="mt-3 text-3xl sm:text-5xl" parts={[{ text: 'A film for' }, { text: `${companyName}.`, accent: true }]} />
+        <p className="mt-4 text-base sm:text-lg text-[#c9c1be] min-h-[1.75rem]" data-testid="prep-message">
+          {message}
+        </p>
+        <div className="mt-8 w-full max-w-md h-1 rounded-full bg-white/10 overflow-hidden">
+          <motion.div className="h-full bg-gradient-to-r from-[#335a64] via-[#592d58] to-[#c7a699]" animate={{ width: `${progress}%` }} transition={{ duration: 0.8 }} />
+        </div>
+        <p className="mt-6 text-sm text-[#9ca4a6]">Built only from public information. Anything inferred or illustrative is labelled as such.</p>
+        <button
+          onClick={handleManualSkip}
+          className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs text-nebula-warmgrey hover:text-white transition-colors cursor-pointer"
+        >
+          <span>Start Film Now</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    </CineStage>
+  );
+};

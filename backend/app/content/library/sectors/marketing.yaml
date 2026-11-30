@@ -1,0 +1,167 @@
+# Source: [ECI] page 12. Sector-level content only. The NEBULA site lists no solution areas for this sector.
+id: marketing
+name: Marketing Communications and Digital Media Agencies
+group: existing
+site_domain: marketing
+world: agency
+references: [sidbi]
+coverage: Advertising and digital marketing; creative and design studios; film and video production; events and related media.
+problem: >-
+  Client knowledge, brand guidelines, campaign assets, creative briefs, approvals, production tasks and performance data
+  are spread across people and tools. This creates repeated briefing, revision, approval and reporting work, and makes
+  it harder to maintain consistent client context.
+
+industry:
+  what: >-
+    Agencies, studios and production houses plan and produce campaigns, content, design, video and events for clients.
+    Their work runs on briefs, brand rules, creative rounds, approvals and reporting.
+  operations: [Client onboarding and briefs, Strategy and planning, Creative production, Approvals, Reporting]
+  workflows:
+    - {name: Brief, detail: Objectives, audience and brand rules}
+    - {name: Planning, detail: Channels, budget and timelines}
+    - {name: Production, detail: Content, design, video and events}
+    - {name: Approvals, detail: Revisions, feedback and sign-off}
+    - {name: Reporting, detail: Performance and account updates}
+  requirements: [Correct client context every time, Clear approval trail, On-time deliverables, Consistent reporting]
+  narration: >-
+    Agencies, studios and production houses plan and produce campaigns, content, design, video and events for clients.
+    The work runs on briefs, brand rules, creative rounds, approvals and reporting, across many tools and people.
+
+pain_points:
+  - id: client
+    title: Client and brand knowledge fragmentation
+    source: Brand guidelines, audience profiles, campaign history, proposals, tone-of-voice rules and client decisions may be difficult to retrieve reliably.
+    keywords: [brand, guideline, client, audience, tone, campaign history, proposal, decision, context]
+    explanation: >-
+      Each client has brand books, tone rules, past campaigns and decisions. When these sit in different folders and
+      inboxes, teams re-brief, repeat questions and occasionally go off-brand.
+    why: Client material is stored per project or per person rather than per client.
+    root_causes: [Brand guidelines in several versions, Client decisions recorded only in meeting notes, Campaign history scattered]
+    operational_impact: Repeated briefing and extra revision rounds.
+    business_impact: Lower margins on retainers and client frustration.
+    example: A designer uses last year's colour palette because the updated brand guide was shared only with the account manager.
+    roles: [Account managers, Strategists, Designers, Content teams]
+    services: [enterprise, eci]
+    solution_areas: []
+    eci: [Client-specific knowledge with access boundaries, Assistants that work from approved brand material]
+    phases: [0, 1, 2, 3]
+    narration: >-
+      First, client and brand knowledge is fragmented. Guidelines, audience profiles, campaign history and client
+      decisions are hard to retrieve reliably, so teams re-brief and revise more than they should.
+    solution:
+      offer: Enterprise Transformation with ECI.
+      how: Brand books, campaign history, briefs, approved assets and meeting notes become client-specific knowledge, and assistants work from the correct client context.
+      implementation: Set client-level access boundaries, connect project and file sources, then introduce account, creative and production assistants.
+      value: Fewer re-briefs and fewer off-brand revisions.
+      dependencies: Client-level permissions and approved asset libraries.
+    solution_narration: >-
+      For client knowledge, ECI keeps each client's brand rules, history and decisions in one protected place for the
+      whole team.
+  - id: production
+    title: Creative production and approval coordination
+    source: Briefs, content drafts, design and video tasks, revisions, stakeholder feedback and sign-offs can move through multiple hand-offs.
+    keywords: [brief, draft, design, video, revision, feedback, approval, sign-off, task, deadline]
+    explanation: >-
+      A single deliverable may pass through briefs, drafts, design or video tasks and several rounds of feedback.
+      Hand-offs and approvals slip when they are tracked in chats.
+    why: Feedback and approvals come from several stakeholders through different channels.
+    root_causes: [Feedback scattered across email and chat, Revision versions unclear, Approvals not recorded]
+    operational_impact: Missed deadlines and confusion about the approved version.
+    business_impact: Overruns and strained client relationships.
+    example: Two versions of a video are sent to a client because the approved cut was unclear.
+    roles: [Producers, Designers, Editors, Account managers]
+    services: [enterprise, eci]
+    solution_areas: []
+    eci: [Brief-to-task conversion, Revision tracking, Approval collection]
+    phases: [3, 4, 5]
+    narration: >-
+      Second, creative production and approvals. Briefs, drafts, revisions and sign-offs pass through many hand-offs,
+      and the approved version can become unclear.
+    solution:
+      offer: Enterprise Transformation with ECI.
+      how: ECI turns briefs into tasks, prepares drafts or status updates, tracks revisions and collects approvals.
+      implementation: Map the creative process and approvers, connect project tools, then run task, revision and approval workflows.
+      value: Clear approved versions and fewer missed deadlines.
+      dependencies: Project tool access and named client approvers.
+    solution_narration: >-
+      For production, ECI turns briefs into tasks, tracks every revision and collects approvals in one place.
+  - id: reporting
+    title: Campaign reporting and account visibility
+    source: Performance data, deliverable status, meeting actions, deadlines and client updates may be manually consolidated across channels.
+    keywords: [report, reporting, performance, analytics, status, meeting, action, deadline, client update, account]
+    explanation: >-
+      Clients expect regular reports and updates. Consolidating performance data, deliverable status and meeting
+      actions by hand takes time from creative work.
+    why: Data comes from several platforms and tools.
+    root_causes: [Manual report assembly, Meeting actions not tracked, Status spread across tools]
+    operational_impact: Late reports and forgotten actions.
+    business_impact: Account risk and lost billable time.
+    example: An account manager spends a day each month assembling client reports.
+    roles: [Account managers, Analysts, Leadership]
+    services: [enterprise, eci]
+    solution_areas: []
+    eci: [Status updates and report drafts from connected data, Meeting action tracking, Scenario comparison where data allows]
+    phases: [5, 6]
+    narration: >-
+      And third, campaign reporting and account visibility. Performance data, deliverable status and meeting actions
+      are consolidated by hand across channels.
+    solution:
+      offer: Enterprise Transformation with ECI.
+      how: ECI prepares status updates and report drafts from connected data, tracks meeting actions and, where data allows, compares campaign scenarios as planning support.
+      implementation: Connect analytics and project sources, agree report definitions, then automate drafts for review.
+      value: Faster reporting and no forgotten client actions.
+      dependencies: Analytics access and agreed reporting definitions.
+    solution_narration: >-
+      For reporting, ECI drafts updates from connected data and tracks every client action for review.
+
+phases:
+  0: {example: "Map client onboarding to campaign delivery with account roles, creative process, approval owners and reporting outcomes.", narration: "Phase Zero, Goals and Immersion. NEBULA maps client onboarding to campaign delivery with your team: account roles, the creative process, approval owners, channels, client data boundaries and the reporting outcomes that matter."}
+  1: {example: "Connect approved project, file, communication and analytics sources with client-level access boundaries.", narration: "Phase One, Foundation. Approved project, file, communication and analytics sources are connected, with client-level access boundaries and governance for assets."}
+  2: {example: "Organise brand books, campaign history, briefs, approved assets and meeting notes into client-specific knowledge.", narration: "Phase Two, Knowledge. Brand books, campaign history, briefs, approved assets, proposals and meeting notes become client-specific knowledge, so every answer starts from the right client context."}
+  3: {example: "A designer asks for the client's current colour rules and receives the approved brand guide section.", narration: "Phase Three, Assistants. Account, strategy, creative and production assistants work from the correct client context and approved brand material."}
+  4: {example: "An agent converts a brief into tasks, prepares a status update and collects approvals on drafts.", narration: "Phase Four, Agents. Governed workflows convert briefs into tasks, prepare draft content or status updates, track revisions, collect approvals and follow up on deliverables."}
+  5: {example: "Campaign work queues, deadlines, approvals and account actions appear in one view.", narration: "Phase Five, Operations. Campaign work queues, deadlines, approvals, production dependencies and account actions appear in one view, with a reporting rhythm everyone can see."}
+  6: {example: "Compare budget or channel-mix scenarios using connected performance data, as planning support.", narration: "Phase Six, Simulation. Using connected performance data, the agency can compare budget, channel-mix or audience scenarios. The results support planning; they are not promises of campaign results."}
+
+practical_example:
+  title: A client project, briefed and moving
+  pain_point: production
+  current: [Account manager searches for the brand guide, Brief is retyped into a task list, Drafts and feedback move through chat, Status is assembled for the client by hand]
+  service: Enterprise Transformation with ECI
+  contributions:
+    0: Map onboarding to delivery and approval owners
+    1: Set client-level access
+    2: Organise brand guides and meeting actions
+    3: Summarise the brief from approved material
+    4: Create tasks and route drafts for approval
+    5: Prepare the campaign status update
+  improved: [Account manager opens the client project, ECI retrieves the approved brand guide and recent meeting actions, The brief is summarised and a task list created, Creative drafts are routed for approval, A campaign status update is prepared]
+  integrations: [Project and file tools, Analytics]
+  approvals: [Client and account lead approve drafts]
+  value: Less re-briefing, clear approvals and faster client updates.
+  narration: >-
+    Here is how it comes together. An account manager opens a client project. ECI retrieves the approved brand guide and
+    recent meeting actions, summarises the brief, creates a structured task list, routes creative drafts for approval and
+    prepares a campaign status update. This is an illustrative example.
+
+subsectors:
+  advertising:
+    name: Advertising & digital marketing
+    world: agency
+    profile: Advertising, digital marketing, printing and event agencies running campaigns and activations for clients.
+    workflows: [Brief, Campaign planning, Content and media, Approvals, Reporting]
+    examples: {reporting: "Monthly client reports are assembled from several platforms by hand.", client: "Brand rules are shared as attachments that go out of date."}
+  creative_studios:
+    name: Creative & design studios
+    world: agency
+    profile: Design and creative studios producing identities, content and visual assets through briefs and revision rounds.
+    workflows: [Brief, Concepts, Revisions, Approval, Delivery]
+    examples: {production: "Feedback on concepts arrives from several stakeholders in different channels.", client: "Past design decisions are hard to find for a returning client."}
+  film_video:
+    name: Film & video production
+    world: agency
+    profile: Film and video production houses moving from script and shoot to edit, review and delivery.
+    workflows: [Brief and script, Pre-production, Shoot, Edit and review, Delivery]
+    examples: {production: "Review notes on cuts are scattered and the approved version is unclear."}
+
+discovery_question: Which of these matches what slows your client work down?

@@ -240,9 +240,10 @@ async def test_step9_all_seven_industrial_archetypes_coverage():
         # 4. Must mandate human-in-the-loop governance
         assert "human" in storyline.eci_role.human_in_the_loop_governance.lower() or "supervisor" in storyline.eci_role.human_in_the_loop_governance.lower()
 
-        # 5. Must guarantee 100% IP code transfer
+        # 5. Must state IP / code ownership transfer (no unsourced percentage figure)
         deliv = storyline.proposed_solution.get("delivery_model", "")
-        assert "100%" in deliv
+        assert "intellectual property" in deliv.lower() or "code ownership" in deliv.lower()
+        assert "%" not in deliv
 
 
 def test_step9_tts_endpoint_availability_and_fallback():

@@ -18,9 +18,16 @@ class Settings(BaseSettings):
     LOG_LEVEL: str = Field(default="INFO", description="Logging level")
     APP_HOST: str = Field(default="0.0.0.0", description="FastAPI host")
     APP_PORT: int = Field(default=8000, description="FastAPI port")
+    # Browser origins allowed to call the API directly. The kiosk itself goes through the Vite proxy (same origin), so
+    # only local development and preview addresses are listed; add others comma-separated in .env when needed.
+    CORS_ORIGINS: str = Field(
+        default="http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173",
+        description="Comma-separated origins allowed by CORS",
+    )
 
     # Google Gemini API
     GEMINI_API_KEY: Optional[str] = Field(default=None, description="Google Gemini API key")
+    DEEPGRAM_API_KEY: Optional[str] = Field(default=None, description="Deepgram API key (online voice, Nova-3 streaming; optional)")
     GEMINI_MODEL: str = Field(default="gemini-2.5-flash", description="Default Gemini model")
 
     # Supabase Credentials

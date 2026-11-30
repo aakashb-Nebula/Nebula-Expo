@@ -12,7 +12,44 @@ export type JourneyStep =
   | 'ENGAGEMENT'
   | 'QA'
   | 'LEAD_CAPTURE'
-  | 'THANK_YOU';
+  | 'THANK_YOU'
+  // Exhibition home experiences (WELCOME renders the home page)
+  | 'ABOUT_NEBULA'
+  | 'DISCOVER_ECI'
+  | 'EXPLORE_INDUSTRIES'
+  | 'INDUSTRY_FILM'
+  // Between company confirmation and the company film
+  | 'FILM_PREP'
+  // Master template: sector choice when the company's sector is unknown, and scenes 8-11 after the film
+  | 'SECTOR_SELECT'
+  | 'DISCOVERY'
+  // Master template: the feedback form, opened as its own screen after scene 7
+  | 'FEEDBACK';
+
+/** A sector of the NEBULA content library (GET /visitor/sectors). */
+export interface SectorChoice {
+  id: string;
+  name: string;
+  group: 'existing' | 'proposed' | string;
+  coverage: string;
+  subsectors: { key: string; name: string }[];
+}
+
+/** POST /visitor/presentation/prepare */
+export interface MasterPrepareResult {
+  ready: boolean;
+  needs_sector: boolean;
+  case?: 'A' | 'B' | 'C';
+  sector_id?: string;
+  sector_name?: string;
+  subsector?: string | null;
+  classification_status?: string;
+  classification?: { sector_label?: string; subsector_label?: string; status?: string; identity_check?: string } | null;
+  company?: string;
+  sectors?: SectorChoice[];
+  message?: string;
+  build_ms?: number;
+}
 
 export interface CompanySearchItem {
   id: string;
@@ -179,7 +216,28 @@ export interface ECIStoryline {
   generated_at: string;
 }
 
+/** Result of the shared company-resolution rule (backend company_directory). */
+export interface CompanyResolution {
+  status: 'exact' | 'alias' | 'unique' | 'ambiguous' | 'none';
+  company: CompanySearchItem | null;
+  candidates: CompanySearchItem[];
+  query: string;
+}
+
+/** A caption phrase with the time it is spoken (seconds into the scene's narration), from the voice model itself. */
+export interface CaptionPhrase {
+  text: string;
+  start: number;
+  end: number;
+  sentence: number;
+  /** word times are reliable enough to highlight; otherwise the phrase is shown whole */
+  exact: boolean;
+  words: { t: string; s: number; e: number }[];
+}
+
 export interface FilmTimelineScene {
+  caption?: string; // narration as read on screen
+  phrases?: CaptionPhrase[];
   scene_id: string;
   narration_id: string;
   scene_number: number;
@@ -194,6 +252,7 @@ export interface FilmTimelineScene {
   duration: number;
   validation_status: string;
   cue_intent: string;
+  kind?: string; // director scene kind (canvas film)
 }
 
 export interface FilmTimeline {
@@ -205,6 +264,7 @@ export interface FilmTimeline {
   scenes: FilmTimelineScene[];
   validation_report: string;
   all_validated: boolean;
+  plan?: any; // Presentation Director plan (see components/film/cinema/types.ts)
 }
 
 export interface CustomerPresentationContent {

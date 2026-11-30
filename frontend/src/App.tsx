@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Header } from './components/Header';
-import { WelcomeScreen } from './components/screens/WelcomeScreen';
 import { CameraRecognitionScreen } from './components/screens/CameraRecognitionScreen';
 import { CompanySearchScreen } from './components/screens/CompanySearchScreen';
 import { CompanyConfirmationScreen } from './components/screens/CompanyConfirmationScreen';
@@ -12,16 +11,29 @@ import { IntelligentEngagementScreen } from './components/screens/IntelligentEng
 import { InteractiveQAScreen } from './components/screens/InteractiveQAScreen';
 import { LeadCaptureScreen } from './components/screens/LeadCaptureScreen';
 import { VoiceIdentificationModal } from './components/screens/VoiceIdentificationModal';
+import { HomeScreen } from './components/home/HomeScreen';
+import { AboutNebulaScreen } from './components/home/AboutNebulaScreen';
+import { DiscoverEciScreen } from './components/home/DiscoverEciScreen';
+import { FilmPreparationScreen } from './components/home/FilmPreparationScreen';
+import { assistantBus } from './assistant/assistantBus';
+import { SlabWipe } from './components/cinema-ui/CineKit';
 
 import { visitorApi } from './services/api';
 import { voiceService } from './services/voiceService';
 import { globalAudioManager } from './services/globalAudioManager';
-import { JourneyStep, CustomerPresentationContent } from './types/visitor';
+import { JourneyStep, CustomerPresentationContent, SectorChoice, MasterPrepareResult } from './types/visitor';
+import { SectorSelectionScreen } from './components/screens/SectorSelectionScreen';
+import { FeedbackScreen } from './components/screens/FeedbackScreen';
+import { DiscoveryJourneyScreen } from './components/screens/DiscoveryJourneyScreen';
+import type { FilmPlan } from './components/film/cinema/types';
 import { buildIntelligentEngagement } from './utils/intelligentEngagement';
 
 export const App: React.FC = () => {
+  // The exhibition opens on the NEBULA homepage; identification starts from its own actions.
   const [currentStep, setCurrentStep] = useState<JourneyStep>('WELCOME');
   const [sessionId, setSessionId] = useState<string>('');
+  // a company that is not listed: the name typed before choosing a sector (confirmed on the sector screen)
+  const [suggestedName, setSuggestedName] = useState<string>('');
   const [identifiedCompany, setIdentifiedCompany] = useState<any | null>(null);
   const [selectedDomain, setSelectedDomain] = useState<{ id: string; name: string }>({
     id: 'manufacturing',
@@ -32,11 +44,46 @@ export const App: React.FC = () => {
   );
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const t = window.setTimeout(() => setNotice(null), 7000);
+    return () => window.clearTimeout(t);
+  }, [notice]);
   const [isVoiceModalOpen, setIsVoiceModalOpen] = useState<boolean>(false);
+  // Explore Industries (home) uses its own domain choice, separate from the company journey.
+  const [industryDomain, setIndustryDomain] = useState<{ id: string; name: string }>({
+    id: 'manufacturing',
+    name: 'Manufacturing, Engineering & EPC',
+  });
+
+  // Whether the visitor has confirmed their organisation (enables company Q&A through Neb)
+  const [companyConfirmed, setCompanyConfirmed] = useState<boolean>(false);
 
   // Initialize session on mount
   useEffect(() => {
     initSession();
+  }, []);
+
+  // Kiosk: keep the screen on (between visitors and during the film, whose canvas and audio do not hold the display
+  // awake the way a playing video does). Re-requested whenever the page becomes visible again; ignored where the
+  // browser does not offer it.
+  useEffect(() => {
+    const nav = navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } };
+    if (!nav.wakeLock) return;
+    let lock: { release: () => Promise<void> } | null = null;
+    let gone = false;
+    const take = () => {
+      if (document.visibilityState !== 'visible' || gone) return;
+      nav.wakeLock!.request('screen').then((l) => { if (gone) l.release().catch(() => {}); else lock = l; }).catch(() => {});
+    };
+    take();
+    document.addEventListener('visibilitychange', take);
+    return () => {
+      gone = true;
+      document.removeEventListener('visibilitychange', take);
+      lock?.release().catch(() => {});
+    };
   }, []);
 
   useEffect(() => {
@@ -45,8 +92,11 @@ export const App: React.FC = () => {
     }
   }, [sessionId]);
 
-  // Authoritative global audio synchronization on every screen & company navigation
-  useEffect(() => {
+  // Authoritative global audio synchronization on every screen & company navigation.
+  // Layout effect: it must cancel the previous screen's audio BEFORE the new screen's own mount effect
+  // starts its narration (child effects run before parent effects, so a plain useEffect here cancelled
+  // every screen's opening narration).
+  useLayoutEffect(() => {
     globalAudioManager.handleNavigation(currentStep, identifiedCompany?.id);
   }, [currentStep, identifiedCompany?.id]);
 
@@ -64,6 +114,7 @@ export const App: React.FC = () => {
     voiceService.stop();
     setCurrentStep('WELCOME');
     setIdentifiedCompany(null);
+    setCompanyConfirmed(false);
     setPresentationContent(null);
     await initSession();
   };
@@ -73,58 +124,18 @@ export const App: React.FC = () => {
     setIsMuted(muted);
   };
 
-  // Centralized Film Launcher
-  const launchFilmForCompany = async (companyId: string, companyDisplayName: string, domainHint?: string) => {
-    setIsLoading(true);
-    try {
-      // 1. Confirm company
-      await visitorApi.confirmCompany(sessionId, companyId, companyDisplayName);
-
-      // 2. Select appropriate domain
-      let domainId = domainHint || 'manufacturing';
-      let domainName = 'Manufacturing, Engineering & EPC';
-      const lower = (companyDisplayName + ' ' + companyId).toLowerCase();
-      if (lower.includes('kaar') || lower.includes('software') || lower.includes('cloud') || lower.includes('sap')) {
-        domainId = 'it-saas';
-        domainName = 'Enterprise Software, IT & Cloud';
-      } else if (lower.includes('apex') || lower.includes('coco') || lower.includes('agri')) {
-        domainId = 'agriculture';
-        domainName = 'Agro & Food Processing';
-      } else if (lower.includes('thriveni') || lower.includes('mining')) {
-        domainId = 'manufacturing';
-        domainName = 'Mining & Heavy Infrastructure';
-      } else if (lower.includes('cri') || lower.includes('pump') || lower.includes('fluid')) {
-        domainId = 'manufacturing';
-        domainName = 'Fluid Systems & Hydrodynamics';
-      } else if (lower.includes('lg') || lower.includes('electronics')) {
-        domainId = 'manufacturing';
-        domainName = 'Consumer Electronics & Hardware';
-      }
-      setSelectedDomain({ id: domainId, name: domainName });
-      await visitorApi.selectDomain(sessionId, domainId);
-
-      // 3. Retrieve presentation & storyline
-      const content = await visitorApi.getPresentationContent(sessionId);
-      setPresentationContent(content);
-      setCurrentStep('PRESENTATION');
-    } catch (err) {
-      console.warn('Direct film launch error:', err);
-      setCurrentStep('PRESENTATION');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   // 1. Quick select from welcome screen -> Navigate to Confirmation
   const handleQuickSelect = async (companyName: string) => {
     setIsLoading(true);
     try {
-      const results = await visitorApi.searchCompanies(companyName, 1);
-      const comp = results[0] || {
-        id: `demo-${Date.now()}`,
-        display_name: companyName,
-        verification_status: 'verified',
-      };
+      const res = await visitorApi.resolveCompany(companyName, 'search');
+      if (!res.company) {
+        // several companies (or none) fit this name: the visitor chooses in search
+        setCurrentStep('COMPANY_SEARCH');
+        return;
+      }
+      const comp = res.company;
+      setCompanyConfirmed(false);
       setIdentifiedCompany(comp);
       setCurrentStep('COMPANY_CONFIRM');
     } catch (err) {
@@ -141,56 +152,150 @@ export const App: React.FC = () => {
       display_name: comp.name,
       verification_status: comp.id.startsWith('unverified') ? 'unverified' : 'verified',
     };
+    setCompanyConfirmed(false);
     setIdentifiedCompany(compObj);
+    assistantBus.emit({
+      type: 'company-selected',
+      name: comp.name,
+      source: isVoiceModalOpen ? 'voice' : currentStep === 'CAMERA_SCAN' ? 'camera' : currentStep === 'COMPANY_SEARCH' ? 'search' : 'Neb',
+    });
     setCurrentStep('COMPANY_CONFIRM');
   };
 
   // 3. Confirm company -> Initiate background intelligence and navigate to Company Intro (Step 2)
+  const confirmingRef = useRef(false);
   const handleConfirmCompany = async () => {
-    if (!identifiedCompany) return;
+    if (!identifiedCompany || confirmingRef.current) return; // countdown, button and voice can arrive together
+    confirmingRef.current = true;
     setIsLoading(true);
+    let activeSessionId = sessionId;
+    if (!activeSessionId) {
+      try {
+        const sess = await visitorApi.startSession();
+        activeSessionId = sess.session_id;
+        setSessionId(activeSessionId);
+      } catch {
+        activeSessionId = `local-${Date.now()}`;
+        setSessionId(activeSessionId);
+      }
+    }
     try {
-      await visitorApi.confirmCompany(sessionId, identifiedCompany.id, identifiedCompany.display_name);
+      try {
+        await visitorApi.confirmCompany(activeSessionId, identifiedCompany.id, identifiedCompany.display_name);
+      } catch (err: any) {
+        // the backend was restarted since this page opened its session (sessions live in its memory): open a new one
+        // and confirm again, instead of sending every visitor back to search until the page is reloaded
+        if (err?.response?.status !== 404) throw err;
+        activeSessionId = (await visitorApi.startSession()).session_id;
+        setSessionId(activeSessionId);
+        await visitorApi.confirmCompany(activeSessionId, identifiedCompany.id, identifiedCompany.display_name);
+      }
+      setCompanyConfirmed(true);
+      setPresentationContent(null);
+
+      // Master template: the presentation is built at once from the company's classification and the sector
+      // library. When the sector is not known, the visitor chooses it first.
+      try {
+        const prep = await visitorApi.prepareMaster(activeSessionId);
+        if (prep.needs_sector) {
+          setSectorPrompt({ sectors: prep.sectors || [], reason: sectorReason(prep) });
+          setCurrentStep('SECTOR_SELECT');
+        } else {
+          setSelectedDomain({ id: prep.sector_id || 'other', name: prep.sector_name || '' });
+          setCurrentStep('FILM_PREP');
+        }
+        return;
+      } catch (err) {
+        console.warn('Master presentation unavailable, using the generated presentation:', err);
+      }
 
       // Select default domain mapping
       let domainId = 'manufacturing';
       let domainName = 'Manufacturing, Engineering & EPC';
-      const lower = (identifiedCompany.display_name + ' ' + identifiedCompany.id).toLowerCase();
-      if (lower.includes('kaar') || lower.includes('software') || lower.includes('cloud') || lower.includes('sap')) {
+      const lower = identifiedCompany.display_name.toLowerCase();
+      if (/\b(kaar|kaartech|software|cloud|sap)\b/.test(lower)) {
         domainId = 'it-saas';
         domainName = 'Financial Services, FinTech & IT';
-      } else if (lower.includes('apex') || lower.includes('coco') || lower.includes('agri')) {
+      } else if (/\b(coco|coconuts?|agri\w*)\b/.test(lower)) {
         domainId = 'agri';
         domainName = 'Agriculture and Agri-tech';
-      } else if (lower.includes('health') || lower.includes('hospital') || lower.includes('med')) {
+      } else if (/\b(health\w*|hospitals?|medical|medicals|medtech)\b/.test(lower)) {
         domainId = 'healthcare';
         domainName = 'Healthcare & Medtech';
-      } else if (lower.includes('school') || lower.includes('college') || lower.includes('edu')) {
+      } else if (/\b(schools?|colleges?|education\w*|university|institute)\b/.test(lower)) {
         domainId = 'education';
         domainName = 'Education and Research Institutions';
       }
       setSelectedDomain({ id: domainId, name: domainName });
+      setPresentationContent(null);
 
-      // Trigger domain selection in background so presentation synthesizes while user explores
-      visitorApi.selectDomain(sessionId, domainId).then(async () => {
-        try {
-          const content = await visitorApi.getPresentationContent(sessionId);
-          setPresentationContent(content);
-        } catch (e) {
-          console.warn('Background presentation retrieval:', e);
-        }
-      }).catch(err => {
-        console.warn('Background select domain error:', err);
-      });
-
-      // Proceed immediately to Step 2: Company Introduction
-      setCurrentStep('COMPANY_INTRO');
+      // Start presentation + film generation (returns immediately; generation runs in background),
+      // then go straight to the company film via the preparation stage. The ten domain videos
+      // are no longer part of this journey; they live under Explore Industries on the home page.
+      try {
+        await visitorApi.selectDomain(activeSessionId, domainId);
+        setCurrentStep('FILM_PREP');
+      } catch (err) {
+        console.warn('Select domain error, the film cannot be prepared:', err);
+        setNotice(`We could not prepare the film for ${identifiedCompany.display_name}. Please try again.`);
+        setCurrentStep('COMPANY_SEARCH');
+      }
     } catch (err) {
-      console.error('Failed to confirm company:', err);
-      setCurrentStep('COMPANY_INTRO');
+      // never open a film that does not belong to the confirmed company
+      console.warn('Could not confirm company:', err);
+      setNotice(`We could not confirm ${identifiedCompany.display_name}. Please choose your company again.`);
+      setCurrentStep('COMPANY_SEARCH');
     } finally {
+      confirmingRef.current = false;
       setIsLoading(false);
     }
+  };
+
+  // 3b. Sector chosen by the visitor (company not found, not classified, or identity to confirm)
+  const [sectorPrompt, setSectorPrompt] = useState<{ sectors: SectorChoice[]; reason: string } | null>(null);
+  const sectorReason = (prep: MasterPrepareResult) => {
+    const c = prep.classification;
+    if (c?.identity_check) return `${c.identity_check} Meanwhile, choose your sector and we will show what is common to it.`;
+    if (c && c.status === 'UNKNOWN') return `We have not yet classified ${prep.company}. Choose your sector and we will show the presentation prepared for it.`;
+    if (prep.company) return `We do not have verified information about ${prep.company} yet. Choose your sector and we will show the presentation prepared for it.`;
+    return 'Choose your sector and we will show the presentation prepared for it. Nothing in it is a claim about your organisation.';
+  };
+  const choosingRef = useRef(false);
+  const handleSectorChosen = async (sectorId: string, subsector?: string, companyName?: string) => {
+    if (choosingRef.current) return;
+    choosingRef.current = true;
+    setIsLoading(true);
+    try {
+      let sid = sessionId;
+      if (!sid || sid.startsWith('local-')) {
+        sid = (await visitorApi.startSession()).session_id;
+        setSessionId(sid);
+      }
+      const prep = await visitorApi.prepareMaster(sid, sectorId, subsector, companyName);
+      setSelectedDomain({ id: prep.sector_id || sectorId, name: prep.sector_name || '' });
+      setPresentationContent(null);
+      setCurrentStep('FILM_PREP');
+    } catch (err) {
+      console.warn('Sector presentation could not be prepared:', err);
+      setNotice('We could not prepare that presentation. Please try again.');
+    } finally {
+      choosingRef.current = false;
+      setIsLoading(false);
+    }
+  };
+  /** the visitor starts from a sector, without naming a company */
+  const handleStartFromSector = async (typedName?: string) => {
+    setSuggestedName(typedName || '');
+    setIdentifiedCompany(null);
+    setCompanyConfirmed(false);
+    setSectorPrompt(null);
+    try {
+      const sess = await visitorApi.startSession();
+      setSessionId(sess.session_id);
+    } catch {
+      /* the choice screen still loads its sectors */
+    }
+    setCurrentStep('SECTOR_SELECT');
   };
 
   // 4. Register new unverified enterprise -> Navigate to Confirmation
@@ -244,20 +349,76 @@ export const App: React.FC = () => {
     setIsLoading(true);
     try {
       if (!presentationContent) {
-        const content = await visitorApi.getPresentationContent(sessionId);
+        const timeoutPromise = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error('Presentation preparation timeout')), 4000)
+        );
+        const content = (await Promise.race([
+          visitorApi.getPresentationContent(sessionId),
+          timeoutPromise,
+        ])) as CustomerPresentationContent;
         setPresentationContent(content);
       }
       setCurrentStep('PRESENTATION');
     } catch (err) {
-      console.warn('Presentation fetch fallback:', err);
+      console.warn('Presentation fetch fallback or readying on-demand:', err);
       setCurrentStep('PRESENTATION');
     } finally {
       setIsLoading(false);
     }
   };
 
+  // the master-template plan of this session's film (scenes 8-11 come from its follow-up content)
+  const masterPlan = ((presentationContent?.film_timeline as { plan?: FilmPlan } | undefined)?.plan?.template === 'master'
+    ? (presentationContent!.film_timeline as { plan: FilmPlan }).plan
+    : null);
+
+  // ---- Neb (assistant) bridge: the assistant reaches the app only through these real handlers ----
+  const live = useRef({ currentStep, sessionId, identifiedCompany, selectedDomain, companyConfirmed, handleConfirmCompany, handleCompanySelected });
+  live.current = { currentStep, sessionId, identifiedCompany, selectedDomain, companyConfirmed, handleConfirmCompany, handleCompanySelected };
+  useEffect(() => {
+    assistantBus.setBridge({
+      getContext: () => {
+        const l = live.current;
+        return {
+          step: l.currentStep,
+          sessionId: l.sessionId,
+          company: l.identifiedCompany
+            ? { id: l.identifiedCompany.id, name: l.identifiedCompany.display_name, verified: l.identifiedCompany.verification_status !== 'unverified' }
+            : null,
+          domainId: l.selectedDomain.id,
+          confirmed: l.companyConfirmed,
+        };
+      },
+      go: (step) => setCurrentStep(step),
+      openVoice: () => setIsVoiceModalOpen(true),
+      selectCompany: (c) => void live.current.handleCompanySelected(c),
+      confirmCompany: () => live.current.handleConfirmCompany(),
+      openIndustry: (id, name) => {
+        setIndustryDomain({ id, name });
+        setCurrentStep('INDUSTRY_FILM');
+      },
+    });
+    return () => assistantBus.setBridge(null);
+  }, []);
+  useEffect(() => assistantBus.emit({ type: 'screen', step: currentStep }), [currentStep]);
+
+  // Section transitions (reference-film language): brand slabs along the company journey, an iris elsewhere
+  const [wipe, setWipe] = useState<{ key: number; variant: 'slab' | 'iris' } | null>(null);
+  const firstStep = useRef(true);
+  useEffect(() => {
+    if (firstStep.current) {
+      firstStep.current = false;
+      return;
+    }
+    const journey: JourneyStep[] = ['COMPANY_CONFIRM', 'FILM_PREP', 'PRESENTATION', 'ENGAGEMENT'];
+    setWipe({ key: Date.now(), variant: journey.includes(currentStep) ? 'slab' : 'iris' });
+    const t = window.setTimeout(() => setWipe(null), 1000);
+    return () => window.clearTimeout(t);
+  }, [currentStep]);
+  useEffect(() => assistantBus.emit({ type: 'voice-modal', open: isVoiceModalOpen }), [isVoiceModalOpen]);
+
   return (
-    <div className="min-h-screen bg-nebula-surface-950 text-slate-100 flex flex-col justify-between selection:bg-nebula-teal selection:text-white">
+    <div className="min-h-screen bg-nebula-surface-950 text-nebula-warmgrey flex flex-col justify-between selection:bg-nebula-teal selection:text-white">
       {/* Persistent Brand Header */}
       <Header
         currentStep={currentStep}
@@ -279,11 +440,70 @@ export const App: React.FC = () => {
       {/* Main Visitor Screen Router */}
       <main className="flex-1 w-full">
         {currentStep === 'WELCOME' && (
-          <WelcomeScreen
+          <HomeScreen
+            onAboutNebula={() => setCurrentStep('ABOUT_NEBULA')}
+            onDiscoverEci={() => setCurrentStep('DISCOVER_ECI')}
+            onExploreIndustries={() => setCurrentStep('EXPLORE_INDUSTRIES')}
             onStartCamera={() => setCurrentStep('CAMERA_SCAN')}
             onStartSearch={() => setCurrentStep('COMPANY_SEARCH')}
             onStartVoice={() => setIsVoiceModalOpen(true)}
             onQuickSelect={handleQuickSelect}
+          />
+        )}
+
+        {currentStep === 'ABOUT_NEBULA' && (
+          <AboutNebulaScreen
+            onHome={() => setCurrentStep('WELCOME')}
+            onDiscoverEci={() => setCurrentStep('DISCOVER_ECI')}
+            onExploreOrganisation={() => setCurrentStep('CAMERA_SCAN')}
+          />
+        )}
+
+        {currentStep === 'DISCOVER_ECI' && (
+          <DiscoverEciScreen
+            onHome={() => setCurrentStep('WELCOME')}
+            onExploreOrganisation={() => setCurrentStep('CAMERA_SCAN')}
+          />
+        )}
+
+        {currentStep === 'EXPLORE_INDUSTRIES' && (
+          <DomainSelectionScreen
+            standalone
+            companyName="Nebula KnowLab"
+            initialDomainId={industryDomain.id}
+            onWatchDomainVideo={(domainId, domainName) => {
+              setIndustryDomain({ id: domainId, name: domainName });
+              setCurrentStep('INDUSTRY_FILM');
+            }}
+            onProceedToFilm={() => setCurrentStep('WELCOME')}
+          />
+        )}
+
+        {currentStep === 'INDUSTRY_FILM' && (
+          <DomainFilmScreen
+            standalone
+            sessionId={sessionId}
+            domainId={industryDomain.id}
+            domainName={industryDomain.name}
+            companyName="Nebula KnowLab"
+            onBackToDomains={() => setCurrentStep('EXPLORE_INDUSTRIES')}
+            onProceedToPresentation={() => setCurrentStep('WELCOME')}
+          />
+        )}
+
+        {currentStep === 'FILM_PREP' && (
+          <FilmPreparationScreen
+            sessionId={sessionId}
+            companyName={identifiedCompany?.display_name || 'your organisation'}
+            onReady={(content) => {
+              if (!content) {
+                setNotice(`The film for ${identifiedCompany?.display_name || 'your organisation'} could not be prepared. Please try again.`);
+                setCurrentStep('COMPANY_CONFIRM');
+                return;
+              }
+              setPresentationContent(content);
+              setCurrentStep('PRESENTATION');
+            }}
           />
         )}
 
@@ -292,6 +512,11 @@ export const App: React.FC = () => {
             onCompanySelected={handleCompanySelected}
             onBackToSearch={() => setCurrentStep('COMPANY_SEARCH')}
             onRegisterNew={() => setCurrentStep('COMPANY_SEARCH')}
+            onOpenHub={() => setCurrentStep('WELCOME')}
+            onAboutNebula={() => setCurrentStep('ABOUT_NEBULA')}
+            onDiscoverEci={() => setCurrentStep('DISCOVER_ECI')}
+            onExploreIndustries={() => setCurrentStep('EXPLORE_INDUSTRIES')}
+            onStartVoice={() => setIsVoiceModalOpen(true)}
           />
         )}
 
@@ -301,6 +526,7 @@ export const App: React.FC = () => {
             onSwitchToCamera={() => setCurrentStep('CAMERA_SCAN')}
             onRegisterNew={handleRegisterNewCompany}
             isRegistering={isLoading}
+            onChooseSector={handleStartFromSector}
           />
         )}
 
@@ -308,7 +534,10 @@ export const App: React.FC = () => {
           <CompanyConfirmationScreen
             company={identifiedCompany}
             onConfirm={handleConfirmCompany}
-            onBack={() => setCurrentStep('COMPANY_SEARCH')}
+            onBack={() => {
+              setIdentifiedCompany(null);
+              setCurrentStep('COMPANY_SEARCH');
+            }}
             isLoading={isLoading}
           />
         )}
@@ -330,6 +559,7 @@ export const App: React.FC = () => {
         {currentStep === 'DOMAIN_SELECT' && (
           <DomainSelectionScreen
             companyName={identifiedCompany?.display_name || 'Your Enterprise'}
+            initialDomainId={selectedDomain.id}
             onWatchDomainVideo={(domainId, domainName) => {
               setSelectedDomain({ id: domainId, name: domainName });
               setCurrentStep('DOMAIN_FILM');
@@ -352,6 +582,7 @@ export const App: React.FC = () => {
 
         {currentStep === 'PRESENTATION' && (
           <CinematicFilmScreen
+            key={sessionId}
             presentation={
               presentationContent || {
                 session_id: sessionId,
@@ -363,15 +594,51 @@ export const App: React.FC = () => {
                 sections: [],
               }
             }
-            onProceedToEngagement={() => setCurrentStep('ENGAGEMENT')}
+            onProceedToEngagement={() => setCurrentStep(masterPlan ? 'FEEDBACK' : 'ENGAGEMENT')}
             onProceedToQA={() => setCurrentStep('QA')}
+            onFilmComplete={() => setCurrentStep((s) => (s === 'PRESENTATION' ? (masterPlan ? 'FEEDBACK' : 'ENGAGEMENT') : s))}
             isMuted={isMuted}
             onToggleMute={handleToggleMute}
           />
         )}
 
+        {currentStep === 'SECTOR_SELECT' && (
+          <SectorSelectionScreen
+            companyName={identifiedCompany?.display_name}
+            suggestedName={suggestedName}
+            reason={sectorPrompt?.reason}
+            sectors={sectorPrompt?.sectors}
+            onChoose={handleSectorChosen}
+            onBack={() => setCurrentStep(identifiedCompany ? 'COMPANY_CONFIRM' : 'COMPANY_SEARCH')}
+          />
+        )}
+
+        {currentStep === 'FEEDBACK' && (
+          <FeedbackScreen
+            sessionId={sessionId}
+            companyName={masterPlan?.company.name || identifiedCompany?.display_name || 'your organisation'}
+            onFollowUp={() => setCurrentStep('LEAD_CAPTURE')}
+            onReturnHome={handleRestartSession}
+            onReplayFilm={() => setCurrentStep('PRESENTATION')}
+          />
+        )}
+
+        {currentStep === 'DISCOVERY' && masterPlan?.followup && (
+          <DiscoveryJourneyScreen
+            sessionId={sessionId}
+            companyName={masterPlan.company.name}
+            followup={masterPlan.followup}
+            onAskQuestion={() => setCurrentStep('QA')}
+            onRequestFollowUp={() => setCurrentStep('LEAD_CAPTURE')}
+            onReturnHome={handleRestartSession}
+            onReplayFilm={() => setCurrentStep('PRESENTATION')}
+          />
+        )}
+
         {currentStep === 'ENGAGEMENT' && (
           <IntelligentEngagementScreen
+            sessionId={sessionId}
+            onReturnHome={handleRestartSession}
             engagementData={buildIntelligentEngagement(
               presentationContent || {
                 session_id: sessionId,
@@ -415,12 +682,12 @@ export const App: React.FC = () => {
       </main>
 
       {/* Subtle Footer */}
-      <footer className="w-full py-2.5 px-4 text-center border-t border-nebula-sage/10 text-[11px] text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <footer className="w-full py-2.5 px-4 text-center border-t border-nebula-sage/10 text-[11px] text-nebula-slate flex flex-col sm:flex-row items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-emerald-400" />
+          <span className="w-2 h-2 rounded-full bg-nebula-sage" />
           <span>Nebula KnowLab · Expo Intelligence Platform</span>
         </div>
-        <div className="flex items-center gap-4 text-slate-400">
+        <div className="flex items-center gap-4 text-nebula-coolgrey">
           <span>Session: {sessionId ? sessionId.substring(0, 8) + '...' : 'Connecting'}</span>
           <span>10 Domains · 9 Services · 23 Courses</span>
         </div>
@@ -431,21 +698,35 @@ export const App: React.FC = () => {
         isOpen={isVoiceModalOpen}
         onClose={() => setIsVoiceModalOpen(false)}
         onCompanyIdentified={handleCompanySelected}
+        onContinueAsNew={(name) => {
+          setIsVoiceModalOpen(false);
+          handleStartFromSector(name);
+        }}
         onSwitchToSearch={() => {
           setIsVoiceModalOpen(false);
           setCurrentStep('COMPANY_SEARCH');
         }}
       />
 
+      {notice && (
+        <div role="status" className="fixed top-20 left-1/2 -translate-x-1/2 z-[60] max-w-[92vw] rounded-2xl border border-nebula-blush/30 bg-nebula-surface-900 px-5 py-3 text-sm text-nebula-warmgrey shadow-2xl">
+          {notice}
+        </div>
+      )}
+
+      {wipe && <SlabWipe key={wipe.key} variant={wipe.variant} />}
+
+
+
       {/* Cinematic Loading Overlay */}
       {isLoading && (
-        <div className="fixed inset-0 z-50 bg-[#05080c]/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
+        <div className="fixed inset-0 z-50 bg-[#0e0b0d]/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
           <div className="w-16 h-16 rounded-full border-4 border-nebula-teal/20 border-t-nebula-teal animate-spin mb-4" />
           <h3 className="text-xl font-bold tracking-wide text-white">
-            Accessing {identifiedCompany?.display_name || 'Enterprise'} Operational Intelligence
+            {identifiedCompany?.display_name || 'Your organisation'}
           </h3>
-          <p className="text-xs text-nebula-teal-light font-mono mt-2 tracking-widest uppercase">
-            Engineering Cinematic Transformation Experience...
+          <p className="text-xs text-nebula-sage font-mono mt-2 tracking-widest uppercase">
+            One moment
           </p>
         </div>
       )}

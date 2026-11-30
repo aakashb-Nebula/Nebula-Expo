@@ -1,0 +1,2631 @@
+[
+ {
+  "id": "cnc_turning",
+  "kind": "video",
+  "title": "File:CNC lathe.webm",
+  "worlds": [
+   "machining",
+   "fluid",
+   "foundry",
+   "electrical"
+  ],
+  "use": "process",
+  "tags": [
+   "cnc",
+   "precision",
+   "machining",
+   "automotive",
+   "component"
+  ],
+  "start": 0.4,
+  "dur": 8.4,
+  "speed": 0.9,
+  "sat": 0.7
+ },
+ {
+  "id": "drilling_steel",
+  "kind": "video",
+  "title": "File:Drilling a gear wheel on a turning machine.WebM",
+  "worlds": [
+   "machining",
+   "fluid",
+   "foundry"
+  ],
+  "use": "detail",
+  "tags": [
+   "machining",
+   "drilling",
+   "gear"
+  ],
+  "start": 29,
+  "dur": 8,
+  "exposure": 0.8,
+  "sat": 0.75
+ },
+ {
+  "id": "assembly_line",
+  "kind": "video",
+  "title": "File:Assembly line.webm",
+  "worlds": [
+   "machining",
+   "foundry"
+  ],
+  "use": "establish",
+  "tags": [
+   "assembly",
+   "automotive",
+   "vehicle",
+   "tractor"
+  ],
+  "start": 0,
+  "dur": 6.6,
+  "only": true
+ },
+ {
+  "id": "machine_operator",
+  "kind": "photo",
+  "title": "File:Worker operates machine in factory.jpg",
+  "worlds": [
+   "machining",
+   "fluid",
+   "electrical"
+  ],
+  "use": "people",
+  "tags": [
+   "machining",
+   "factory",
+   "operator"
+  ],
+  "move": "track_r",
+  "focus": [
+   0.75,
+   0.6
+  ]
+ },
+ {
+  "id": "profile_machining",
+  "kind": "photo",
+  "title": "File:Worker operates a machine to shape materials in a factory.jpg",
+  "worlds": [
+   "machining",
+   "construction"
+  ],
+  "use": "detail",
+  "tags": [
+   "aluminium",
+   "profile",
+   "upvc",
+   "window",
+   "precision"
+  ],
+  "move": "push",
+  "focus": [
+   0.6,
+   0.7
+  ]
+ },
+ {
+  "id": "shopfloor_focus",
+  "kind": "photo",
+  "title": "File:Worker operating a machine in a workshop.jpg",
+  "worlds": [
+   "machining",
+   "fluid",
+   "foundry"
+  ],
+  "use": "process",
+  "tags": [
+   "factory",
+   "machine"
+  ],
+  "move": "track_l",
+  "focus": [
+   0.85,
+   0.3
+  ],
+  "aperture": 0.6
+ },
+ {
+  "id": "production_frame",
+  "kind": "photo",
+  "title": "File:Worker operates a machine in a production area.jpg",
+  "worlds": [
+   "machining",
+   "electrical"
+  ],
+  "use": "process",
+  "tags": [
+   "frame",
+   "assembly"
+  ],
+  "move": "track_r",
+  "focus": [
+   0.6,
+   0.6
+  ]
+ },
+ {
+  "id": "hybrid_laser",
+  "kind": "photo",
+  "title": "File:Hybrid Manufacturing at MDF (53474579969).jpg",
+  "worlds": [
+   "machining"
+  ],
+  "use": "detail",
+  "tags": [
+   "additive",
+   "laser",
+   "3d",
+   "automation"
+  ],
+  "move": "push",
+  "sat": 0.2,
+  "aperture": 0.5,
+  "only": true
+ },
+ {
+  "id": "robot_gripper",
+  "kind": "photo",
+  "title": "File:NIST Dexterous Manipulation Testbed (9502902636).jpg",
+  "worlds": [
+   "machining",
+   "electrical"
+  ],
+  "use": "detail",
+  "tags": [
+   "robot",
+   "robotic",
+   "automation"
+  ],
+  "move": "arc",
+  "sat": 0.75,
+  "cy": 0.45
+ },
+ {
+  "id": "machine_hall",
+  "kind": "photo",
+  "title": "File:Mechanical engineering workshop at Arusha Technical College, Tanzania.jpg",
+  "worlds": [
+   "machining"
+  ],
+  "use": "establish",
+  "tags": [
+   "lathe",
+   "workshop",
+   "machine"
+  ],
+  "move": "push",
+  "aperture": 0.35,
+  "cy": 0.5
+ },
+ {
+  "id": "steel_tapping",
+  "kind": "video",
+  "title": "File:Vicart - Aciérie.webm",
+  "worlds": [
+   "foundry"
+  ],
+  "use": "establish",
+  "tags": [
+   "foundry",
+   "casting",
+   "molten",
+   "steel"
+  ],
+  "start": 20,
+  "dur": 4.2,
+  "speed": 0.55,
+  "sat": 0.8
+ },
+ {
+  "id": "melt_glow",
+  "kind": "video",
+  "title": "File:Vicart - Aciérie.webm",
+  "worlds": [
+   "foundry"
+  ],
+  "use": "detail",
+  "tags": [
+   "foundry",
+   "molten",
+   "furnace"
+  ],
+  "start": 27.4,
+  "dur": 4.4,
+  "speed": 0.6,
+  "sat": 0.8
+ },
+ {
+  "id": "melt_crane",
+  "kind": "video",
+  "title": "File:Vicart - Aciérie.webm",
+  "worlds": [
+   "foundry"
+  ],
+  "use": "process",
+  "tags": [
+   "ladle",
+   "furnace",
+   "molten"
+  ],
+  "start": 12.6,
+  "dur": 4.0,
+  "speed": 0.55,
+  "sat": 0.8
+ },
+ {
+  "id": "arc_weld",
+  "kind": "video",
+  "title": "File:Gof a Gweithiwr Metrel Ray Burrell Metal Fabricator and Blacksmith.webm",
+  "worlds": [
+   "foundry",
+   "machining",
+   "construction"
+  ],
+  "use": "detail",
+  "tags": [
+   "welding",
+   "fabrication",
+   "pressure",
+   "vessel",
+   "metal",
+   "steel"
+  ],
+  "start": 9.2,
+  "dur": 4.4,
+  "speed": 0.8,
+  "sat": 0.7,
+  "only": true
+ },
+ {
+  "id": "steelworks_ladle",
+  "kind": "photo",
+  "title": "File:Busy day at the steelworks (Unsplash).jpg",
+  "worlds": [
+   "foundry"
+  ],
+  "use": "establish",
+  "tags": [
+   "steel",
+   "foundry",
+   "ladle"
+  ],
+  "move": "push",
+  "aperture": 0.3,
+  "sat": 0.85
+ },
+ {
+  "id": "slab_caster",
+  "kind": "photo",
+  "title": "File:Производство слябов на МНЛЗ-1.jpg",
+  "worlds": [
+   "foundry"
+  ],
+  "use": "process",
+  "tags": [
+   "steel",
+   "casting",
+   "rolling"
+  ],
+  "move": "track_r",
+  "aperture": 0.4
+ },
+ {
+  "id": "workshop_welder",
+  "kind": "photo",
+  "title": "File:Welder in a workshop (Unsplash).jpg",
+  "worlds": [
+   "foundry",
+   "machining",
+   "construction"
+  ],
+  "use": "people",
+  "tags": [
+   "welding",
+   "fabrication",
+   "metal",
+   "steel"
+  ],
+  "move": "push",
+  "focus": [
+   0.5,
+   0.6
+  ],
+  "only": true
+ },
+ {
+  "id": "heavy_industry",
+  "kind": "photo",
+  "title": "File:Heavy industry (Unsplash).jpg",
+  "worlds": [
+   "foundry",
+   "fluid"
+  ],
+  "use": "establish",
+  "tags": [
+   "heavy",
+   "industry",
+   "plant"
+  ],
+  "move": "track_l",
+  "aperture": 0.4
+ },
+ {
+  "id": "wire_coils",
+  "kind": "photo",
+  "title": "File:CSIRO ScienceImage 937 Coiled magnesium sheets and magnesium ingots.jpg",
+  "worlds": [
+   "foundry",
+   "electrical"
+  ],
+  "use": "detail",
+  "tags": [
+   "wire",
+   "coil",
+   "metal"
+  ],
+  "move": "arc",
+  "sat": 0.55
+ },
+ {
+  "id": "pipe_gallery",
+  "kind": "video",
+  "title": "File:Rioolwaterzuivering Dokhaven.webm",
+  "worlds": [
+   "fluid"
+  ],
+  "use": "process",
+  "tags": [
+   "pump",
+   "pipe",
+   "water",
+   "treatment",
+   "valve"
+  ],
+  "start": 85.9,
+  "dur": 4.4,
+  "speed": 0.62
+ },
+ {
+  "id": "pipe_bends",
+  "kind": "video",
+  "title": "File:Rioolwaterzuivering Dokhaven.webm",
+  "worlds": [
+   "fluid"
+  ],
+  "use": "detail",
+  "tags": [
+   "pump",
+   "pipe",
+   "valve",
+   "industrial"
+  ],
+  "start": 84.05,
+  "dur": 3.6,
+  "speed": 0.48
+ },
+ {
+  "id": "green_field",
+  "kind": "video",
+  "title": "File:Lakshmi Pumphouse of KLIP video by MEIL.webm",
+  "worlds": [
+   "fluid",
+   "agri"
+  ],
+  "use": "hero",
+  "tags": [
+   "agricultural",
+   "irrigation",
+   "paddy",
+   "field",
+   "solar"
+  ],
+  "start": 33.4,
+  "dur": 5.2,
+  "speed": 0.7,
+  "exposure": 0.9
+ },
+ {
+  "id": "weir_flow",
+  "kind": "video",
+  "title": "File:Merikoski Dam Oulu 20201031.webm",
+  "worlds": [
+   "fluid"
+  ],
+  "use": "establish",
+  "tags": [
+   "water",
+   "flow",
+   "dam"
+  ],
+  "start": 2,
+  "dur": 8,
+  "exposure": 0.9
+ },
+ {
+  "id": "turbine_runner",
+  "kind": "photo",
+  "title": "File:Weserkraftwerk Turbine 5.JPG",
+  "worlds": [
+   "fluid",
+   "machining"
+  ],
+  "use": "detail",
+  "tags": [
+   "turbine",
+   "impeller",
+   "pump",
+   "submersible"
+  ],
+  "move": "arc",
+  "aperture": 0.4,
+  "sat": 0.75
+ },
+ {
+  "id": "water_plant",
+  "kind": "photo",
+  "title": "File:Fort Irwin water treatment plant reaches construction milestone 150920-A-AB280-012.jpg",
+  "worlds": [
+   "fluid"
+  ],
+  "use": "process",
+  "tags": [
+   "water",
+   "treatment",
+   "ro",
+   "purification"
+  ],
+  "move": "track_r",
+  "aperture": 0.4
+ },
+ {
+  "id": "field_sprinkler",
+  "kind": "photo",
+  "title": "File:NRCS-EQIP Water Wise Irrigation at Schirmer Farms (20200728-NRCS-LSC-0151).jpg",
+  "worlds": [
+   "fluid",
+   "agri"
+  ],
+  "use": "detail",
+  "tags": [
+   "irrigation",
+   "agricultural",
+   "sprinkler",
+   "farm",
+   "lawn"
+  ],
+  "move": "push",
+  "focus": [
+   0.8,
+   0.7
+  ],
+  "only": true
+ },
+ {
+  "id": "drip_filters",
+  "kind": "photo",
+  "title": "File:Irrigation and Water (20150415-NRCS-LSC-0434).jpg",
+  "worlds": [
+   "fluid",
+   "agri"
+  ],
+  "use": "process",
+  "tags": [
+   "irrigation",
+   "drip",
+   "filter",
+   "agricultural",
+   "farm"
+  ],
+  "move": "track_l",
+  "aperture": 0.4,
+  "only": true
+ },
+ {
+  "id": "row_sprinkler",
+  "kind": "photo",
+  "title": "File:Agricultural Sprinklers.jpg",
+  "worlds": [
+   "fluid",
+   "agri"
+  ],
+  "use": "detail",
+  "tags": [
+   "irrigation",
+   "agricultural",
+   "farm"
+  ],
+  "move": "push",
+  "focus": [
+   0.7,
+   0.6
+  ],
+  "only": true
+ },
+ {
+  "id": "generator_hall",
+  "kind": "photo",
+  "title": "File:Coo-Trois-Ponts, Turbine hall 02.jpg",
+  "worlds": [
+   "fluid",
+   "electrical"
+  ],
+  "use": "establish",
+  "tags": [
+   "turbine",
+   "power",
+   "hall",
+   "pump",
+   "motor"
+  ],
+  "move": "crane",
+  "aperture": 0.3
+ },
+ {
+  "id": "weaving_line",
+  "kind": "photo",
+  "title": "File:CSIRO ScienceImage 2988 Weaving Machinery.jpg",
+  "worlds": [
+   "textile"
+  ],
+  "use": "process",
+  "tags": [
+   "weaving",
+   "loom",
+   "fabric"
+  ],
+  "move": "track_r",
+  "aperture": 0.4
+ },
+ {
+  "id": "warp_threads",
+  "kind": "photo",
+  "title": "File:CSIRO ScienceImage 2989 A Weaving Machine.jpg",
+  "worlds": [
+   "textile"
+  ],
+  "use": "detail",
+  "tags": [
+   "weaving",
+   "warp",
+   "yarn"
+  ],
+  "move": "track_l",
+  "aperture": 0.3
+ },
+ {
+  "id": "carding",
+  "kind": "photo",
+  "title": "File:CSIRO ScienceImage 3002 A Wool Carding Machine.jpg",
+  "worlds": [
+   "textile"
+  ],
+  "use": "process",
+  "tags": [
+   "spinning",
+   "carding",
+   "cotton",
+   "wool"
+  ],
+  "move": "push",
+  "aperture": 0.4
+ },
+ {
+  "id": "thread_cops",
+  "kind": "photo",
+  "title": "File:Pile of thread (Unsplash).jpg",
+  "worlds": [
+   "textile"
+  ],
+  "use": "detail",
+  "tags": [
+   "yarn",
+   "thread",
+   "spinning"
+  ],
+  "move": "arc",
+  "focus": [
+   0.7,
+   0.5
+  ]
+ },
+ {
+  "id": "spools_wall",
+  "kind": "photo",
+  "title": "File:White Cotton Threads Spools (Unsplash).jpg",
+  "worlds": [
+   "textile"
+  ],
+  "use": "establish",
+  "tags": [
+   "yarn",
+   "spools",
+   "thread"
+  ],
+  "move": "track_r",
+  "focus": [
+   0.3,
+   0.3
+  ]
+ },
+ {
+  "id": "loom_hands",
+  "kind": "photo",
+  "title": "File:Factory Worker Making Clothes (Unsplash).jpg",
+  "worlds": [
+   "textile"
+  ],
+  "use": "people",
+  "tags": [
+   "weaving",
+   "handloom",
+   "saree"
+  ],
+  "move": "push",
+  "focus": [
+   0.6,
+   0.7
+  ],
+  "only": true
+ },
+ {
+  "id": "garment_floor",
+  "kind": "photo",
+  "title": "File:Garment trainees (5765881236).jpg",
+  "worlds": [
+   "textile"
+  ],
+  "use": "establish",
+  "tags": [
+   "garment",
+   "sewing",
+   "apparel",
+   "hosiery"
+  ],
+  "move": "crane",
+  "aperture": 0.3,
+  "exposure": 1.25
+ },
+ {
+  "id": "needle",
+  "kind": "photo",
+  "title": "File:Sewing machine (Unsplash).jpg",
+  "worlds": [
+   "textile"
+  ],
+  "use": "detail",
+  "tags": [
+   "sewing",
+   "garment",
+   "stitch"
+  ],
+  "move": "push",
+  "exposure": 1.25,
+  "aperture": 0.6
+ },
+ {
+  "id": "silk_loom",
+  "kind": "photo",
+  "title": "File:Complicated hand-loom for silk weaving, Kanchipuram, Tamil Nadu.jpg",
+  "worlds": [
+   "textile"
+  ],
+  "use": "process",
+  "tags": [
+   "silk",
+   "saree",
+   "handloom"
+  ],
+  "move": "track_l",
+  "aperture": 0.5,
+  "only": true
+ },
+ {
+  "id": "pcb_macro",
+  "kind": "photo",
+  "title": "File:Fritz!Box SL 2012-10-28-0854.jpg",
+  "worlds": [
+   "electrical"
+  ],
+  "use": "detail",
+  "tags": [
+   "electronics",
+   "pcb",
+   "circuit"
+  ],
+  "move": "track_r",
+  "focus": [
+   0.5,
+   0.8
+  ],
+  "sat": 0.6
+ },
+ {
+  "id": "analog_board",
+  "kind": "photo",
+  "title": "File:Revox B215 - IO board - as-is - head amp section.jpg",
+  "worlds": [
+   "electrical"
+  ],
+  "use": "detail",
+  "tags": [
+   "electronics",
+   "board",
+   "component"
+  ],
+  "move": "track_l",
+  "aperture": 0.4
+ },
+ {
+  "id": "substation",
+  "kind": "photo",
+  "title": "File:Switchyard of electric substation 750kV.png",
+  "worlds": [
+   "electrical"
+  ],
+  "use": "establish",
+  "tags": [
+   "substation",
+   "power",
+   "electrical",
+   "transformer",
+   "switch"
+  ],
+  "move": "track_l",
+  "aperture": 0.3,
+  "only": true
+ },
+ {
+  "id": "transformer_yard",
+  "kind": "photo",
+  "title": "File:Distribution substation switchgear.jpg",
+  "worlds": [
+   "electrical"
+  ],
+  "use": "process",
+  "tags": [
+   "transformer",
+   "switchgear",
+   "electrical"
+  ],
+  "move": "crane",
+  "aperture": 0.3,
+  "only": true
+ },
+ {
+  "id": "lines_sunset",
+  "kind": "photo",
+  "title": "File:Transmission Lines at Sunset.jpg",
+  "worlds": [
+   "electrical"
+  ],
+  "use": "hero",
+  "tags": [
+   "power",
+   "transmission",
+   "energy",
+   "electrical",
+   "transformer"
+  ],
+  "move": "push",
+  "aperture": 0.2,
+  "only": true
+ },
+ {
+  "id": "cable_drum",
+  "kind": "photo",
+  "title": "File:Cable Drum (259330823).jpeg",
+  "worlds": [
+   "electrical"
+  ],
+  "use": "process",
+  "tags": [
+   "cable",
+   "wire",
+   "electrical"
+  ],
+  "move": "arc",
+  "aperture": 0.4,
+  "only": true
+ },
+ {
+  "id": "switchgear",
+  "kind": "photo",
+  "title": "File:Makah National Fish Hatchery (5837249863).jpg",
+  "worlds": [
+   "electrical",
+   "fluid"
+  ],
+  "use": "data",
+  "tags": [
+   "switchgear",
+   "panel",
+   "control"
+  ],
+  "move": "track_r",
+  "aperture": 0.5
+ },
+ {
+  "id": "care_corridor",
+  "kind": "photo",
+  "title": "File:Corridor on the second level - NÄL hospital 1.jpg",
+  "worlds": [
+   "healthcare"
+  ],
+  "use": "establish",
+  "tags": [
+   "hospital",
+   "corridor"
+  ],
+  "move": "push",
+  "aperture": 0.5,
+  "sat": 0.7
+ },
+ {
+  "id": "operating_room",
+  "kind": "photo",
+  "title": "File:Operating-room 1.jpg",
+  "worlds": [
+   "healthcare"
+  ],
+  "use": "process",
+  "tags": [
+   "hospital",
+   "operating",
+   "surgery",
+   "theatre"
+  ],
+  "move": "track_r",
+  "aperture": 0.4,
+  "sat": 0.7
+ },
+ {
+  "id": "imaging_suite",
+  "kind": "photo",
+  "title": "File:Hospital operating or image examination room LCCN2011635602.tif",
+  "worlds": [
+   "healthcare"
+  ],
+  "use": "data",
+  "tags": [
+   "imaging",
+   "hospital",
+   "diagnostic"
+  ],
+  "move": "arc",
+  "aperture": 0.4,
+  "sat": 0.7
+ },
+ {
+  "id": "surgical_team",
+  "kind": "photo",
+  "title": "File:Facial Plastic Surgeon in Operating Room.jpg",
+  "worlds": [
+   "healthcare"
+  ],
+  "use": "people",
+  "tags": [
+   "surgery",
+   "surgeon",
+   "hospital"
+  ],
+  "move": "push",
+  "sat": 0.45,
+  "focus": [
+   0.6,
+   0.6
+  ]
+ },
+ {
+  "id": "lab_microscope",
+  "kind": "photo",
+  "title": "File:Close-up of a lab technitian adjusting a microscope glass slide.jpg",
+  "worlds": [
+   "healthcare"
+  ],
+  "use": "detail",
+  "tags": [
+   "laboratory",
+   "diagnostic",
+   "pharma"
+  ],
+  "move": "push",
+  "focus": [
+   0.6,
+   0.7
+  ],
+  "sat": 0.75
+ },
+ {
+  "id": "lab_samples",
+  "kind": "photo",
+  "title": "File:Doctor looking in the microscope.jpg",
+  "worlds": [
+   "healthcare"
+  ],
+  "use": "process",
+  "tags": [
+   "laboratory",
+   "diagnostic",
+   "pharma"
+  ],
+  "move": "track_l",
+  "focus": [
+   0.8,
+   0.5
+  ],
+  "sat": 0.75
+ },
+ {
+  "id": "bandage_care",
+  "kind": "photo",
+  "title": "File:Nurse puts bandage on childs arm in a hospital setting.jpg",
+  "worlds": [
+   "healthcare"
+  ],
+  "use": "people",
+  "tags": [
+   "nurse",
+   "patient",
+   "care",
+   "clinic"
+  ],
+  "move": "track_r",
+  "focus": [
+   0.7,
+   0.6
+  ],
+  "sat": 0.75
+ },
+ {
+  "id": "treatment_room",
+  "kind": "photo",
+  "title": "File:Device and chair set up in a medical room for treatment during the day.jpg",
+  "worlds": [
+   "healthcare"
+  ],
+  "use": "process",
+  "tags": [
+   "clinic",
+   "therapy",
+   "wellness",
+   "treatment"
+  ],
+  "move": "arc",
+  "sat": 0.7,
+  "fit": 1.45,
+  "cx": 0.46,
+  "cy": 0.3
+ },
+ {
+  "id": "hospital_aerial",
+  "kind": "photo",
+  "title": "File:New 72 Bed Ward and New Multistory North Car Park.jpg",
+  "worlds": [
+   "healthcare"
+  ],
+  "use": "hero",
+  "tags": [
+   "hospital",
+   "campus"
+  ],
+  "move": "crane",
+  "aperture": 0.15
+ },
+ {
+  "id": "server_aisle",
+  "kind": "photo",
+  "title": "File:Datacenter Server Racks (22370909788).jpg",
+  "worlds": [
+   "software",
+   "electrical"
+  ],
+  "use": "establish",
+  "tags": [
+   "server",
+   "data",
+   "cloud"
+  ],
+  "move": "push",
+  "aperture": 0.4,
+  "sat": 0.6
+ },
+ {
+  "id": "code_monitor",
+  "kind": "photo",
+  "title": "File:Code on computer monitor (Unsplash).jpg",
+  "worlds": [
+   "software"
+  ],
+  "use": "detail",
+  "tags": [
+   "code",
+   "software"
+  ],
+  "move": "track_r",
+  "focus": [
+   0.8,
+   0.5
+  ]
+ },
+ {
+  "id": "code_lines",
+  "kind": "photo",
+  "title": "File:Colorful lines of code (Unsplash).jpg",
+  "worlds": [
+   "software"
+  ],
+  "use": "detail",
+  "tags": [
+   "code",
+   "development"
+  ],
+  "move": "track_l",
+  "focus": [
+   0.6,
+   0.6
+  ]
+ },
+ {
+  "id": "two_screens",
+  "kind": "photo",
+  "title": "File:Designer's two-screen setup (Unsplash).jpg",
+  "worlds": [
+   "software",
+   "agency"
+  ],
+  "use": "establish",
+  "tags": [
+   "design",
+   "studio",
+   "office",
+   "development"
+  ],
+  "move": "push",
+  "aperture": 0.5,
+  "exposure": 1.15
+ },
+ {
+  "id": "laptop_coding",
+  "kind": "photo",
+  "title": "File:Laptop coding programs (Unsplash).jpg",
+  "worlds": [
+   "software"
+  ],
+  "use": "people",
+  "tags": [
+   "developer",
+   "software",
+   "coding"
+  ],
+  "move": "push",
+  "focus": [
+   0.4,
+   0.6
+  ]
+ },
+ {
+  "id": "keyboard_hands",
+  "kind": "photo",
+  "title": "File:Typing on a mac (Unsplash).jpg",
+  "worlds": [
+   "software",
+   "agency",
+   "enterprise"
+  ],
+  "use": "people",
+  "tags": [
+   "work",
+   "office"
+  ],
+  "move": "track_l",
+  "focus": [
+   0.7,
+   0.6
+  ]
+ },
+ {
+  "id": "hardware_rack",
+  "kind": "photo",
+  "title": "File:Beautiful technology (Unsplash).jpg",
+  "worlds": [
+   "software",
+   "electrical"
+  ],
+  "use": "detail",
+  "tags": [
+   "infrastructure",
+   "hardware",
+   "data"
+  ],
+  "move": "track_r",
+  "aperture": 0.4
+ },
+ {
+  "id": "port_approach",
+  "kind": "video",
+  "title": "File:20201119-TFAA-LSC-0044-CLIPX2 5.webm",
+  "worlds": [
+   "logistics"
+  ],
+  "use": "establish",
+  "tags": [
+   "port",
+   "shipping",
+   "cargo"
+  ],
+  "start": 32,
+  "dur": 8.5
+ },
+ {
+  "id": "container_yard",
+  "kind": "photo",
+  "title": "File:Shipping containers in a port (Unsplash).jpg",
+  "worlds": [
+   "logistics"
+  ],
+  "use": "process",
+  "tags": [
+   "container",
+   "freight",
+   "cargo"
+  ],
+  "move": "track_l",
+  "aperture": 0.3
+ },
+ {
+  "id": "terminal_above",
+  "kind": "photo",
+  "title": "File:Container terminal from above (Unsplash).jpg",
+  "worlds": [
+   "logistics"
+  ],
+  "use": "establish",
+  "tags": [
+   "container",
+   "terminal",
+   "freight"
+  ],
+  "move": "crane",
+  "aperture": 0.15,
+  "sat": 0.65
+ },
+ {
+  "id": "warehouse_racks",
+  "kind": "photo",
+  "title": "File:20170922-OSEC-LSC-0197 (36625258914).jpg",
+  "worlds": [
+   "logistics",
+   "retail"
+  ],
+  "use": "process",
+  "tags": [
+   "warehouse",
+   "storage",
+   "distribution"
+  ],
+  "move": "crane",
+  "aperture": 0.4
+ },
+ {
+  "id": "warehouse_aisle",
+  "kind": "photo",
+  "title": "File:20170922-OSEC-LSC-0277 (37334490871).jpg",
+  "worlds": [
+   "logistics",
+   "retail"
+  ],
+  "use": "data",
+  "tags": [
+   "warehouse",
+   "inventory"
+  ],
+  "move": "track_r",
+  "aperture": 0.4
+ },
+ {
+  "id": "forklift",
+  "kind": "photo",
+  "title": "File:FEMA - 37931 - Meals Ready to Eat being moved by fork lift in a Texas warehouse.jpg",
+  "worlds": [
+   "logistics"
+  ],
+  "use": "process",
+  "tags": [
+   "warehouse",
+   "loading",
+   "forklift",
+   "dispatch"
+  ],
+  "move": "track_l",
+  "aperture": 0.5,
+  "sat": 0.7
+ },
+ {
+  "id": "freight_train",
+  "kind": "photo",
+  "title": "File:Freight Train in Hershey, Nebraska.JPG",
+  "worlds": [
+   "logistics"
+  ],
+  "use": "hero",
+  "tags": [
+   "rail",
+   "freight"
+  ],
+  "move": "track_r",
+  "aperture": 0.3
+ },
+ {
+  "id": "airport_hall",
+  "kind": "photo",
+  "title": "File:Suvarnabhumi Airport Terminal C interior (I).jpg",
+  "worlds": [
+   "logistics",
+   "hospitality"
+  ],
+  "use": "establish",
+  "tags": [
+   "travel",
+   "airport",
+   "tour",
+   "passenger"
+  ],
+  "move": "push",
+  "aperture": 0.4,
+  "sat": 0.7,
+  "only": true
+ },
+ {
+  "id": "airport_walk",
+  "kind": "photo",
+  "title": "File:Suvarnabhumi Airport Terminal E interior (II).jpg",
+  "worlds": [
+   "logistics",
+   "hospitality"
+  ],
+  "use": "hero",
+  "tags": [
+   "travel",
+   "airport",
+   "tour",
+   "passenger"
+  ],
+  "move": "track_l",
+  "aperture": 0.4,
+  "sat": 0.7,
+  "only": true
+ },
+ {
+  "id": "coach",
+  "kind": "photo",
+  "title": "File:Setra S416GT-HD bus from Slovakia.JPG",
+  "worlds": [
+   "logistics"
+  ],
+  "use": "detail",
+  "tags": [
+   "travel",
+   "coach",
+   "bus",
+   "tour",
+   "passenger"
+  ],
+  "move": "arc",
+  "aperture": 0.5,
+  "sat": 0.65,
+  "only": true
+ },
+ {
+  "id": "ore_yard",
+  "kind": "photo",
+  "title": "File:Washing Iron Ore in Orissa India.jpg",
+  "worlds": [
+   "logistics"
+  ],
+  "use": "establish",
+  "tags": [
+   "mining",
+   "ore",
+   "mine"
+  ],
+  "move": "track_l",
+  "aperture": 0.3,
+  "only": true
+ },
+ {
+  "id": "quarry_plant",
+  "kind": "photo",
+  "title": "File:Portugal - Algarve - quarry machinery (25817738465).jpg",
+  "worlds": [
+   "logistics",
+   "construction"
+  ],
+  "use": "process",
+  "tags": [
+   "mining",
+   "quarry",
+   "crusher"
+  ],
+  "move": "crane",
+  "aperture": 0.3,
+  "sat": 0.65,
+  "only": true
+ },
+ {
+  "id": "tipper",
+  "kind": "photo",
+  "title": "File:Dump truck in St. Louis, Missouri.JPEG",
+  "worlds": [
+   "logistics",
+   "construction"
+  ],
+  "use": "detail",
+  "tags": [
+   "mining",
+   "tipper",
+   "haul",
+   "earthmoving"
+  ],
+  "move": "track_r",
+  "aperture": 0.4,
+  "sat": 0.7,
+  "only": true
+ },
+ {
+  "id": "cotton_harvest",
+  "kind": "video",
+  "title": "File:Harvest (20200822-NRCS-LSC-1142).webm",
+  "worlds": [
+   "agri",
+   "textile"
+  ],
+  "use": "establish",
+  "tags": [
+   "harvest",
+   "cotton",
+   "farm"
+  ],
+  "start": 3.5,
+  "dur": 8.5,
+  "only": true
+ },
+ {
+  "id": "grain_harvest",
+  "kind": "video",
+  "title": "File:Harvest (20180715-FPAC-KLS-00005).webm",
+  "worlds": [
+   "agri"
+  ],
+  "use": "process",
+  "tags": [
+   "harvest",
+   "grain",
+   "farm"
+  ],
+  "start": 6,
+  "dur": 8.5
+ },
+ {
+  "id": "crop_sorting",
+  "kind": "video",
+  "title": "File:Harvest (20181008-FPAC-KLS-0004).webm",
+  "worlds": [
+   "agri"
+  ],
+  "use": "process",
+  "tags": [
+   "vegetable",
+   "sorting",
+   "potato",
+   "agro"
+  ],
+  "start": 0.5,
+  "dur": 7,
+  "only": true
+ },
+ {
+  "id": "field_dawn",
+  "kind": "video",
+  "title": "File:Harvest (20200823-NRCS-LSC-1123).webm",
+  "worlds": [
+   "agri"
+  ],
+  "use": "hero",
+  "tags": [
+   "cotton",
+   "field",
+   "farm"
+  ],
+  "start": 8,
+  "dur": 8.5,
+  "only": true
+ },
+ {
+  "id": "coconut_farm",
+  "kind": "photo",
+  "title": "File:Coconut farm.jpg",
+  "worlds": [
+   "agri"
+  ],
+  "use": "establish",
+  "tags": [
+   "coconut",
+   "plantation",
+   "palm"
+  ],
+  "move": "track_r",
+  "aperture": 0.3,
+  "only": true
+ },
+ {
+  "id": "coconut_husking",
+  "kind": "photo",
+  "title": "File:Harvesting Coconuts (Unsplash).jpg",
+  "worlds": [
+   "agri"
+  ],
+  "use": "people",
+  "tags": [
+   "coconut",
+   "harvest"
+  ],
+  "move": "push",
+  "focus": [
+   0.6,
+   0.7
+  ],
+  "only": true
+ },
+ {
+  "id": "coconut_open",
+  "kind": "photo",
+  "title": "File:Coconut-60397 - Hans Braxmeier.jpg",
+  "worlds": [
+   "agri"
+  ],
+  "use": "detail",
+  "tags": [
+   "coconut",
+   "food"
+  ],
+  "move": "arc",
+  "focus": [
+   0.7,
+   0.6
+  ],
+  "only": true
+ },
+ {
+  "id": "palm_light",
+  "kind": "photo",
+  "title": "File:Coconut palm. (Unsplash).jpg",
+  "worlds": [
+   "agri"
+  ],
+  "use": "detail",
+  "tags": [
+   "coconut",
+   "palm"
+  ],
+  "move": "track_l",
+  "aperture": 0.5
+ },
+ {
+  "id": "paddy",
+  "kind": "photo",
+  "title": "File:Paddy Fields Thanjavur.jpg",
+  "worlds": [
+   "agri"
+  ],
+  "use": "people",
+  "tags": [
+   "paddy",
+   "rice",
+   "field"
+  ],
+  "move": "track_l",
+  "aperture": 0.3
+ },
+ {
+  "id": "nilgiri_tea",
+  "kind": "photo",
+  "title": "File:Nilgiris-Tea-Plantations-Tamil-Nadu-India.jpg",
+  "worlds": [
+   "agri"
+  ],
+  "use": "hero",
+  "tags": [
+   "tea",
+   "plantation",
+   "nilgiri"
+  ],
+  "move": "crane",
+  "aperture": 0.3,
+  "only": true
+ },
+ {
+  "id": "tea_picker",
+  "kind": "photo",
+  "title": "File:Gusarura Icyayi.jpg",
+  "worlds": [
+   "agri"
+  ],
+  "use": "people",
+  "tags": [
+   "tea",
+   "plantation"
+  ],
+  "move": "push",
+  "aperture": 0.4,
+  "only": true
+ },
+ {
+  "id": "spice_sacks",
+  "kind": "photo",
+  "title": "File:Indian spices for sale at the Anjuna flea-market, Anjuna Beach, Goa.jpg",
+  "worlds": [
+   "agri",
+   "retail"
+  ],
+  "use": "detail",
+  "tags": [
+   "spice",
+   "masala"
+  ],
+  "move": "track_r",
+  "focus": [
+   0.7,
+   0.4
+  ],
+  "only": true
+ },
+ {
+  "id": "site_above",
+  "kind": "photo",
+  "title": "File:View Above Construction Site (Unsplash).jpg",
+  "worlds": [
+   "construction"
+  ],
+  "use": "establish",
+  "tags": [
+   "construction",
+   "site"
+  ],
+  "move": "crane",
+  "aperture": 0.2,
+  "sat": 0.7
+ },
+ {
+  "id": "rebar_hands",
+  "kind": "photo",
+  "title": "File:A worker ties together reinforcing bar, or rebar, to strengthen concrete floors for a facility that will house 372 students as part of the Herat University Women's Dormitory Project in Herat province 140311-A-DT641-242.jpg",
+  "worlds": [
+   "construction"
+  ],
+  "use": "detail",
+  "tags": [
+   "construction",
+   "rebar",
+   "concrete"
+  ],
+  "move": "push",
+  "focus": [
+   0.7,
+   0.6
+  ]
+ },
+ {
+  "id": "scaffold_team",
+  "kind": "photo",
+  "title": "File:Scaffolding and John Swinney at the Royal Edinburgh Hospital (23786549485).jpg",
+  "worlds": [
+   "construction"
+  ],
+  "use": "people",
+  "tags": [
+   "construction",
+   "engineer",
+   "site"
+  ],
+  "move": "track_r",
+  "focus": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "id": "tower_build",
+  "kind": "photo",
+  "title": "File:Skyscraper Construction in Frankfurt, Germany.jpg",
+  "worlds": [
+   "construction"
+  ],
+  "use": "process",
+  "tags": [
+   "construction",
+   "building",
+   "high-rise"
+  ],
+  "move": "crane",
+  "aperture": 0.2
+ },
+ {
+  "id": "crane_dusk",
+  "kind": "photo",
+  "title": "File:No Comments - panoramio.jpg",
+  "worlds": [
+   "construction"
+  ],
+  "use": "hero",
+  "tags": [
+   "construction",
+   "crane"
+  ],
+  "move": "track_l",
+  "aperture": 0.2
+ },
+ {
+  "id": "survey_frame",
+  "kind": "photo",
+  "title": "File:Surveying a multistorey building under construction.jpg",
+  "worlds": [
+   "construction"
+  ],
+  "use": "process",
+  "tags": [
+   "construction",
+   "structure",
+   "survey"
+  ],
+  "move": "push",
+  "aperture": 0.3
+ },
+ {
+  "id": "dam_site",
+  "kind": "photo",
+  "title": "File:Construction site on a dam (Unsplash).jpg",
+  "worlds": [
+   "construction",
+   "fluid"
+  ],
+  "use": "establish",
+  "tags": [
+   "infrastructure",
+   "dam",
+   "epc"
+  ],
+  "move": "track_r",
+  "aperture": 0.2,
+  "only": true
+ },
+ {
+  "id": "atrium",
+  "kind": "photo",
+  "title": "File:Hyatt Regency Embarcadero Atrium, San Francisco, US.jpg",
+  "worlds": [
+   "construction",
+   "hospitality"
+  ],
+  "use": "detail",
+  "tags": [
+   "architecture",
+   "interior",
+   "building"
+  ],
+  "move": "push",
+  "aperture": 0.4
+ },
+ {
+  "id": "boutique",
+  "kind": "photo",
+  "title": "File:Store Organization (Unsplash).jpg",
+  "worlds": [
+   "retail"
+  ],
+  "use": "establish",
+  "tags": [
+   "store",
+   "fashion",
+   "clothing",
+   "boutique",
+   "garment",
+   "apparel",
+   "retail"
+  ],
+  "move": "push",
+  "aperture": 0.4,
+  "only": true
+ },
+ {
+  "id": "garment_rail",
+  "kind": "photo",
+  "title": "File:Women's clothes store (Unsplash).jpg",
+  "worlds": [
+   "retail",
+   "textile"
+  ],
+  "use": "detail",
+  "tags": [
+   "clothing",
+   "garment",
+   "fashion",
+   "retail",
+   "store",
+   "workwear",
+   "apparel"
+  ],
+  "move": "track_r",
+  "focus": [
+   0.6,
+   0.5
+  ],
+  "only": true
+ },
+ {
+  "id": "jewel_window",
+  "kind": "photo",
+  "title": "File:Jewelry ring necklaces.jpg",
+  "worlds": [
+   "retail"
+  ],
+  "use": "establish",
+  "tags": [
+   "jewellery",
+   "jewelry",
+   "necklace",
+   "diamond"
+  ],
+  "move": "arc",
+  "focus": [
+   0.5,
+   0.6
+  ],
+  "only": true
+ },
+ {
+  "id": "jewel_bench",
+  "kind": "photo",
+  "title": "File:Jeff White Custom Jewelry (Unsplash).jpg",
+  "worlds": [
+   "retail"
+  ],
+  "use": "process",
+  "tags": [
+   "jewellery",
+   "workshop",
+   "bench"
+  ],
+  "move": "track_l",
+  "aperture": 0.5,
+  "only": true
+ },
+ {
+  "id": "ring_macro",
+  "kind": "photo",
+  "title": "File:Gold ring with different gemstones set in a rainbow and topped with diamonds 1.jpg",
+  "worlds": [
+   "retail"
+  ],
+  "use": "detail",
+  "tags": [
+   "jewellery",
+   "ring",
+   "gold",
+   "diamond"
+  ],
+  "move": "push",
+  "focus": [
+   0.7,
+   0.6
+  ],
+  "exposure": 0.75,
+  "only": true
+ },
+ {
+  "id": "market_night",
+  "kind": "photo",
+  "title": "File:Night shopping (Unsplash).jpg",
+  "worlds": [
+   "retail"
+  ],
+  "use": "hero",
+  "tags": [
+   "store",
+   "market",
+   "shopping"
+  ],
+  "move": "push",
+  "aperture": 0.5
+ },
+ {
+  "id": "fitting",
+  "kind": "photo",
+  "title": "File:Man examines clothing in a boutique while shopping for fashionable attire in a trendy store setting.jpg",
+  "worlds": [
+   "retail"
+  ],
+  "use": "people",
+  "tags": [
+   "store",
+   "clothing",
+   "customer",
+   "retail",
+   "fashion"
+  ],
+  "move": "track_r",
+  "focus": [
+   0.6,
+   0.6
+  ],
+  "only": true
+ },
+ {
+  "id": "kitchen_pass",
+  "kind": "photo",
+  "title": "File:Chefs at Work (Unsplash).jpg",
+  "worlds": [
+   "hospitality"
+  ],
+  "use": "process",
+  "tags": [
+   "restaurant",
+   "kitchen",
+   "catering",
+   "chef",
+   "food",
+   "cafe",
+   "bakery",
+   "hotel"
+  ],
+  "move": "track_r",
+  "aperture": 0.5,
+  "only": true
+ },
+ {
+  "id": "plating",
+  "kind": "photo",
+  "title": "File:Gourmet Chef (Unsplash).jpg",
+  "worlds": [
+   "hospitality"
+  ],
+  "use": "detail",
+  "tags": [
+   "restaurant",
+   "chef",
+   "food",
+   "hotel"
+  ],
+  "move": "push",
+  "focus": [
+   0.7,
+   0.6
+  ],
+  "only": true
+ },
+ {
+  "id": "restaurant_dusk",
+  "kind": "photo",
+  "title": "File:Restaurant at dusk (Unsplash).jpg",
+  "worlds": [
+   "hospitality"
+  ],
+  "use": "establish",
+  "tags": [
+   "restaurant",
+   "dining",
+   "food",
+   "cafe",
+   "bakery",
+   "hotel"
+  ],
+  "move": "push",
+  "aperture": 0.4,
+  "only": true
+ },
+ {
+  "id": "hotel_lobby",
+  "kind": "photo",
+  "title": "File:Lobby of the Roosevelt Hotel, New Orleans 2022.jpg",
+  "worlds": [
+   "hospitality"
+  ],
+  "use": "establish",
+  "tags": [
+   "hotel",
+   "lobby"
+  ],
+  "move": "push",
+  "aperture": 0.4,
+  "only": true
+ },
+ {
+  "id": "hotel_room",
+  "kind": "photo",
+  "title": "File:Bed in hotel room 2.jpg",
+  "worlds": [
+   "hospitality"
+  ],
+  "use": "process",
+  "tags": [
+   "hotel",
+   "room",
+   "resort"
+  ],
+  "move": "arc",
+  "aperture": 0.4,
+  "only": true
+ },
+ {
+  "id": "barista",
+  "kind": "photo",
+  "title": "File:Barista prepares espresso at coffee shop.jpg",
+  "worlds": [
+   "hospitality",
+   "retail"
+  ],
+  "use": "people",
+  "tags": [
+   "cafe",
+   "coffee",
+   "bakery"
+  ],
+  "move": "push",
+  "focus": [
+   0.6,
+   0.7
+  ],
+  "only": true
+ },
+ {
+  "id": "pool_night",
+  "kind": "photo",
+  "title": "File:The Peninsula Bangkok Pool.jpg",
+  "worlds": [
+   "hospitality"
+  ],
+  "use": "hero",
+  "tags": [
+   "resort",
+   "hotel",
+   "pool"
+  ],
+  "move": "track_l",
+  "aperture": 0.3,
+  "only": true
+ },
+ {
+  "id": "lecture_hall",
+  "kind": "photo",
+  "title": "File:Ohio University Lecture Hall.jpg",
+  "worlds": [
+   "education"
+  ],
+  "use": "establish",
+  "tags": [
+   "college",
+   "lecture"
+  ],
+  "move": "push",
+  "aperture": 0.4,
+  "sat": 0.7
+ },
+ {
+  "id": "library_hall",
+  "kind": "photo",
+  "title": "File:Suzzallo Reading Room University of Washington restoration Seattle Washington 2026.jpg",
+  "worlds": [
+   "education"
+  ],
+  "use": "hero",
+  "tags": [
+   "library",
+   "college"
+  ],
+  "move": "push",
+  "aperture": 0.3,
+  "fit": 1.35,
+  "cy": 0.66
+ },
+ {
+  "id": "library_shelf",
+  "kind": "photo",
+  "title": "File:Library collection (Unsplash).jpg",
+  "worlds": [
+   "education",
+   "agency",
+   "enterprise"
+  ],
+  "use": "detail",
+  "tags": [
+   "library",
+   "books",
+   "knowledge"
+  ],
+  "move": "track_r",
+  "focus": [
+   0.7,
+   0.3
+  ]
+ },
+ {
+  "id": "students_table",
+  "kind": "photo",
+  "title": "File:Students learning together (Unsplash).jpg",
+  "worlds": [
+   "education"
+  ],
+  "use": "people",
+  "tags": [
+   "students",
+   "learning"
+  ],
+  "move": "crane",
+  "aperture": 0.4
+ },
+ {
+  "id": "computer_lab",
+  "kind": "photo",
+  "title": "File:Blitzkreig Reloaded.JPG",
+  "worlds": [
+   "education"
+  ],
+  "use": "process",
+  "tags": [
+   "students",
+   "computer",
+   "lab",
+   "training"
+  ],
+  "move": "track_l",
+  "aperture": 0.4,
+  "only": true
+ },
+ {
+  "id": "students_laptops",
+  "kind": "photo",
+  "title": "File:10 Students Collaborating On Laptop Hands On.jpg",
+  "worlds": [
+   "education"
+  ],
+  "use": "people",
+  "tags": [
+   "students",
+   "college",
+   "laptop"
+  ],
+  "move": "track_r",
+  "aperture": 0.4,
+  "only": true
+ },
+ {
+  "id": "classroom",
+  "kind": "photo",
+  "title": "File:Pexels-pixabay-256395.jpg",
+  "worlds": [
+   "education"
+  ],
+  "use": "detail",
+  "tags": [
+   "school",
+   "classroom"
+  ],
+  "move": "push",
+  "aperture": 0.5
+ },
+ {
+  "id": "meeting_table",
+  "kind": "photo",
+  "title": "File:Two people meeting with iphone and ipad (Unsplash).jpg",
+  "worlds": [
+   "agency",
+   "enterprise",
+   "software"
+  ],
+  "use": "people",
+  "tags": [
+   "client",
+   "meeting",
+   "consulting"
+  ],
+  "move": "push",
+  "focus": [
+   0.6,
+   0.6
+  ]
+ },
+ {
+  "id": "design_hand",
+  "kind": "photo",
+  "title": "File:Design work (Unsplash).jpg",
+  "worlds": [
+   "agency"
+  ],
+  "use": "detail",
+  "tags": [
+   "design",
+   "creative",
+   "branding"
+  ],
+  "move": "track_r",
+  "focus": [
+   0.6,
+   0.6
+  ]
+ },
+ {
+  "id": "strategy_talk",
+  "kind": "photo",
+  "title": "File:Discussing business strategy (Unsplash).jpg",
+  "worlds": [
+   "agency",
+   "enterprise",
+   "software"
+  ],
+  "use": "process",
+  "tags": [
+   "consulting",
+   "strategy",
+   "client"
+  ],
+  "move": "track_l",
+  "focus": [
+   0.6,
+   0.5
+  ]
+ },
+ {
+  "id": "note_taking",
+  "kind": "photo",
+  "title": "File:Business professional engages in note-taking during a meeting at a modern office desk.jpg",
+  "worlds": [
+   "agency",
+   "enterprise",
+   "software"
+  ],
+  "use": "people",
+  "tags": [
+   "business",
+   "work"
+  ],
+  "move": "push",
+  "focus": [
+   0.7,
+   0.6
+  ]
+ },
+ {
+  "id": "lounge_office",
+  "kind": "photo",
+  "title": "File:Casual Meeting Room (Unsplash).jpg",
+  "worlds": [
+   "agency",
+   "enterprise"
+  ],
+  "use": "establish",
+  "tags": [
+   "office",
+   "agency"
+  ],
+  "move": "track_r",
+  "aperture": 0.4
+ },
+ {
+  "id": "meeting_room",
+  "kind": "photo",
+  "title": "File:Large meeting room (Unsplash).jpg",
+  "worlds": [
+   "agency",
+   "enterprise",
+   "education"
+  ],
+  "use": "establish",
+  "tags": [
+   "meeting",
+   "office"
+  ],
+  "move": "push",
+  "aperture": 0.4,
+  "exposure": 0.85
+ },
+ {
+  "id": "city_above",
+  "kind": "photo",
+  "title": "File:Skyscrapers and traffic in city (Unsplash).jpg",
+  "worlds": [
+   "enterprise",
+   "agency"
+  ],
+  "use": "establish",
+  "tags": [
+   "city",
+   "business"
+  ],
+  "move": "crane",
+  "aperture": 0.15,
+  "sat": 0.7
+ },
+ {
+  "id": "city_night",
+  "kind": "photo",
+  "title": "File:Skyscraper Metropolis (Unsplash).jpg",
+  "worlds": [
+   "enterprise",
+   "software"
+  ],
+  "use": "hero",
+  "tags": [
+   "city",
+   "network"
+  ],
+  "move": "push",
+  "aperture": 0.15
+ },
+ {
+  "id": "tower_facade",
+  "kind": "photo",
+  "title": "File:Gray skyscraper facade (Unsplash).jpg",
+  "worlds": [
+   "enterprise",
+   "construction"
+  ],
+  "use": "detail",
+  "tags": [
+   "office",
+   "tower"
+  ],
+  "move": "crane",
+  "aperture": 0.2
+ },
+ {
+  "id": "conference",
+  "kind": "photo",
+  "title": "File:Canaan Valley National Wildlife Refuge Conference table in conference room installed (49560706078).jpg",
+  "worlds": [
+   "enterprise"
+  ],
+  "use": "process",
+  "tags": [
+   "meeting",
+   "board"
+  ],
+  "move": "arc",
+  "aperture": 0.4
+ },
+ {
+  "id": "control_desk",
+  "kind": "photo",
+  "title": "File:Engine Control Room Harmony of the Seas 2026.jpg",
+  "worlds": [
+   "enterprise",
+   "logistics",
+   "software"
+  ],
+  "use": "data",
+  "tags": [
+   "control",
+   "operations",
+   "erp",
+   "sap",
+   "support"
+  ],
+  "move": "track_r",
+  "aperture": 0.3
+ },
+ {
+  "title": "File:Mechanical engineering workshop at Arusha Technical College, Tanzania.jpg",
+  "move": "push",
+  "cy": 0.5,
+  "id": "twin_machining",
+  "kind": "twin",
+  "worlds": [
+   "machining"
+  ],
+  "use": "twin",
+  "tags": [
+   "lathe",
+   "workshop",
+   "machine"
+  ],
+  "dur": 9,
+  "crf": 25,
+  "amount": 1.15
+ },
+ {
+  "title": "File:Heavy industry (Unsplash).jpg",
+  "move": "track_l",
+  "id": "twin_foundry",
+  "kind": "twin",
+  "worlds": [
+   "foundry"
+  ],
+  "use": "twin",
+  "tags": [
+   "heavy",
+   "industry",
+   "plant"
+  ],
+  "dur": 9,
+  "crf": 25,
+  "amount": 1.15
+ },
+ {
+  "title": "File:Fort Irwin water treatment plant reaches construction milestone 150920-A-AB280-012.jpg",
+  "move": "track_r",
+  "id": "twin_fluid",
+  "kind": "twin",
+  "worlds": [
+   "fluid"
+  ],
+  "use": "twin",
+  "tags": [
+   "water",
+   "treatment",
+   "ro",
+   "purification"
+  ],
+  "dur": 9,
+  "crf": 25,
+  "amount": 1.15
+ },
+ {
+  "title": "File:Garment trainees (5765881236).jpg",
+  "move": "crane",
+  "id": "twin_textile",
+  "kind": "twin",
+  "worlds": [
+   "textile"
+  ],
+  "use": "twin",
+  "tags": [
+   "garment",
+   "sewing",
+   "apparel",
+   "hosiery"
+  ],
+  "dur": 9,
+  "crf": 25,
+  "amount": 1.15
+ },
+ {
+  "title": "File:Distribution substation switchgear.jpg",
+  "move": "crane",
+  "id": "twin_electrical",
+  "kind": "twin",
+  "worlds": [
+   "electrical"
+  ],
+  "use": "twin",
+  "tags": [
+   "transformer",
+   "switchgear",
+   "electrical"
+  ],
+  "dur": 9,
+  "crf": 25,
+  "amount": 1.15
+ },
+ {
+  "title": "File:Operating-room 1.jpg",
+  "move": "track_r",
+  "id": "twin_healthcare",
+  "kind": "twin",
+  "worlds": [
+   "healthcare"
+  ],
+  "use": "twin",
+  "tags": [
+   "hospital",
+   "operating",
+   "surgery",
+   "theatre"
+  ],
+  "dur": 9,
+  "crf": 25,
+  "amount": 1.15
+ },
+ {
+  "title": "File:Datacenter Server Racks (22370909788).jpg",
+  "move": "push",
+  "id": "twin_software",
+  "kind": "twin",
+  "worlds": [
+   "software"
+  ],
+  "use": "twin",
+  "tags": [
+   "server",
+   "data",
+   "cloud"
+  ],
+  "dur": 9,
+  "crf": 25,
+  "amount": 1.15
+ },
+ {
+  "title": "File:20170922-OSEC-LSC-0197 (36625258914).jpg",
+  "move": "crane",
+  "id": "twin_logistics",
+  "kind": "twin",
+  "worlds": [
+   "logistics"
+  ],
+  "use": "twin",
+  "tags": [
+   "warehouse",
+   "storage",
+   "distribution"
+  ],
+  "dur": 9,
+  "crf": 25,
+  "amount": 1.15
+ },
+ {
+  "title": "File:Suvarnabhumi Airport Terminal C interior (I).jpg",
+  "move": "push",
+  "id": "twin_travel",
+  "kind": "twin",
+  "worlds": [
+   "logistics"
+  ],
+  "use": "twin",
+  "tags": [
+   "travel",
+   "airport",
+   "tour",
+   "passenger"
+  ],
+  "dur": 9,
+  "crf": 25,
+  "amount": 1.15,
+  "only": true
+ },
+ {
+  "title": "File:Coconut farm.jpg",
+  "move": "track_r",
+  "id": "twin_agri",
+  "kind": "twin",
+  "worlds": [
+   "agri"
+  ],
+  "use": "twin",
+  "tags": [
+   "coconut",
+   "plantation",
+   "palm"
+  ],
+  "dur": 9,
+  "crf": 25,
+  "amount": 1.15
+ },
+ {
+  "title": "File:Skyscraper Construction in Frankfurt, Germany.jpg",
+  "move": "crane",
+  "id": "twin_construction",
+  "kind": "twin",
+  "worlds": [
+   "construction"
+  ],
+  "use": "twin",
+  "tags": [
+   "construction",
+   "building",
+   "high-rise"
+  ],
+  "dur": 9,
+  "crf": 25,
+  "amount": 1.15
+ },
+ {
+  "title": "File:Store Organization (Unsplash).jpg",
+  "move": "push",
+  "id": "twin_retail",
+  "kind": "twin",
+  "worlds": [
+   "retail"
+  ],
+  "use": "twin",
+  "tags": [
+   "store",
+   "fashion",
+   "clothing",
+   "boutique"
+  ],
+  "dur": 9,
+  "crf": 25,
+  "amount": 1.15
+ },
+ {
+  "title": "File:Restaurant at dusk (Unsplash).jpg",
+  "move": "push",
+  "id": "twin_hospitality",
+  "kind": "twin",
+  "worlds": [
+   "hospitality"
+  ],
+  "use": "twin",
+  "tags": [
+   "restaurant",
+   "dining"
+  ],
+  "dur": 9,
+  "crf": 25,
+  "amount": 1.15
+ },
+ {
+  "title": "File:Suzzallo Reading Room University of Washington restoration Seattle Washington 2026.jpg",
+  "move": "push",
+  "fit": 1.35,
+  "cy": 0.66,
+  "id": "twin_education",
+  "kind": "twin",
+  "worlds": [
+   "education"
+  ],
+  "use": "twin",
+  "tags": [
+   "library",
+   "college"
+  ],
+  "dur": 9,
+  "crf": 25,
+  "amount": 1.15
+ },
+ {
+  "title": "File:Casual Meeting Room (Unsplash).jpg",
+  "move": "track_r",
+  "id": "twin_agency",
+  "kind": "twin",
+  "worlds": [
+   "agency"
+  ],
+  "use": "twin",
+  "tags": [
+   "office",
+   "agency"
+  ],
+  "dur": 9,
+  "crf": 25,
+  "amount": 1.15
+ },
+ {
+  "title": "File:Canaan Valley National Wildlife Refuge Conference table in conference room installed (49560706078).jpg",
+  "move": "arc",
+  "id": "twin_enterprise",
+  "kind": "twin",
+  "worlds": [
+   "enterprise"
+  ],
+  "use": "twin",
+  "tags": [
+   "meeting",
+   "board"
+  ],
+  "dur": 9,
+  "crf": 25,
+  "amount": 1.15
+ },
+ {
+  "id": "twin_mining",
+  "kind": "twin",
+  "title": "File:Portugal - Algarve - quarry machinery (25817738465).jpg",
+  "worlds": [
+   "logistics",
+   "construction"
+  ],
+  "use": "twin",
+  "tags": [
+   "mining",
+   "mine",
+   "quarry",
+   "ore",
+   "crusher",
+   "earthmoving"
+  ],
+  "only": true,
+  "move": "crane",
+  "dur": 9,
+  "crf": 28,
+  "amount": 1.15
+ }
+]

@@ -1,0 +1,150 @@
+# Shared content for every presentation. Sources:
+#   [ECI]  NEBULA_ECI_Final_Corrected_All_Sector_Mappings.pdf (26 Nov 2026), pages 1, 2, 23, 24
+#   [SITE] backend/storage/source_documents/nebula.html (official NEBULA site export)
+# Phase titles and roles are copied from [ECI] page 2 and must not be changed per company.
+
+positioning: >-
+  NEBULA ECI is an organisation-internal intelligence workbench and governed execution layer. It brings company
+  knowledge, engine-backed chat and voice, reusable skills, connected tools, assistants, approval-gated agents and
+  workflows, project and operations coordination, meeting and live-copilot support and administrative guardrails into
+  one contextual work environment.
+positioning_narration: >-
+  This is where ECI comes in: Nebula KnowLab's organisation-internal intelligence workbench. It brings your knowledge,
+  assistants, approved workflows and operations into one governed place, and it connects to your existing systems
+  rather than replacing them.
+does_not_imply: >-
+  ECI does not automatically replace ERP, CRM, MES, QMS, LIMS, booking, fleet, finance or clinical systems. It
+  connects to approved sources and orchestrates work around them. Real-time data, autonomous execution, predictive
+  analytics and digital-twin simulation require the relevant integrations, data quality, models, controls and
+  approvals.
+core_principle: >-
+  Phase 0 to Phase 6 are not independent product modules or separate solutions. They are the connected NEBULA ECI
+  transformation pipeline: a business problem is diagnosed first, then carried through the relevant stages as one
+  continuous journey.
+
+phases:
+  - n: 0
+    short: Goals & Immersion
+    title: Goals & Immersion
+    role: >-
+      Understand the company, business model, users, current workflow, pain point, systems, constraints and measurable
+      outcome. Define what success means before designing the solution.
+    eci: ECI's workspace holds the goals, the role-by-role task map and the agreed success measures that every later phase builds on.
+    output: A clear understanding of the business problem, requirements and desired transformation.
+  - n: 1
+    short: Foundation
+    title: Foundation
+    role: >-
+      Establish the trusted organisational foundation: identity, access, governance, integrations, data boundaries,
+      policies and operational readiness.
+    eci: ECI's identity, role and context permissions, connectors, audit logging and administrative guardrails are configured for the organisation.
+    output: A governed organisational foundation.
+  - n: 2
+    short: Knowledge
+    title: Knowledge
+    role: >-
+      Connect and organise company knowledge, documents, records, systems and context, so ECI can retrieve the right
+      information with appropriate permissions and traceability.
+    eci: Approved documents and connected records become permission-aware, source-cited knowledge inside ECI.
+    output: Accessible, contextual and governed organisational knowledge.
+  - n: 3
+    short: Assistants
+    title: Assistants
+    role: >-
+      Enable contextual, role-based assistants that help employees understand information, make sense of work and
+      prepare the next action using the organisation's context.
+    eci: ECI's engine-backed chat and voice, reusable skills and role-based assistants answer from the organisation's own sources.
+    output: Context-aware assistance across organisational functions.
+  - n: 4
+    short: Agents
+    title: Agents
+    role: >-
+      Move from assistance to governed execution: agents perform bounded multi-step tasks through approved tools,
+      validation, permission checks and human approvals where required.
+    eci: ECI's approval-gated agents and workflows use connected tools within permission checks and stop for human approval.
+    output: Governed task and workflow execution.
+  - n: 5
+    short: Operations
+    title: Operations
+    role: >-
+      Coordinate the work across teams: queues, ownership, hand-offs, deadlines, exceptions, monitoring, auditability
+      and operational visibility.
+    eci: ECI's project and operations coordination shows owners, queues, deadlines, exceptions and the audit trail in one view.
+    output: Coordinated and observable organisational workflows.
+  - n: 6
+    short: Simulation
+    title: Simulation
+    role: >-
+      Use accumulated context and operational data to explore what-if scenarios, process changes, capacity or
+      future-state possibilities. This is a later-stage extension where suitable data and models exist.
+    eci: Where suitable data and validated models exist, ECI brings the accumulated context into what-if exploration; people make the decisions.
+    output: Better-informed planning and exploration of possible improvements.
+
+# Approved NEBULA services, quoted from the official site [SITE]. Nothing else may be offered.
+services:
+  phase_zero:
+    name: Phase Zero, the immersion
+    offer: An eight-hour immersion that trains your people and maps where AI saves time.
+    detail: Business outcomes first, technology second. Everyone gets hands-on AI literacy while tasks, frequency and time are mapped by role to find where AI fits and what it is worth.
+  enterprise:
+    name: Enterprise Transformation
+    offer: Seven phases, 0 to 6. Starts with a measured ROI baseline; ends in agentic operations and a digital twin.
+    detail: Each phase pays for the next, and people stay in charge of every critical decision.
+  build:
+    name: "Build: two ways, your choice"
+    offer: On our base platform if you need one, or we train your team to build it themselves. Either way, we help.
+    detail: "NEBULA's delivery runs in four steps: discover together, lay the foundation, build, and own it and grow it."
+  upskill:
+    name: Upskill
+    offer: Micro-learning in five domains, role-specific and multi-language, with capability proved by shipped work.
+    detail: "Learn, apply, transform: micro-lessons, hands-on challenges and an end-to-end capstone."
+  eci:
+    name: ECI, the Enterprise Chat Interface
+    offer: Nebula KnowLab's organisation-internal intelligence workbench and governed execution layer.
+    detail: Knowledge, assistants, approval-gated agents and operations coordination in one governed work environment.
+
+delivery_steps:
+  - Discover, together
+  - Lay the foundation
+  - "Build: two ways, your choice"
+  - Own it, grow it
+
+evidence:
+  VERIFIED: Supported by reliable company information.
+  TENTATIVE: Provisional classification requiring confirmation.
+  SECTOR_LEVEL: Common industry challenge, not a confirmed problem of this company.
+  ILLUSTRATIVE: Example of a possible implementation.
+  UNKNOWN: Information is unavailable.
+
+# External references listed in [ECI] page 24. Sector files point to these by key.
+references:
+  sidbi: {title: "SIDBI, Understanding Indian MSME Sector: Progress and Challenges", year: 2025, kind: Report, note: Indian MSMEs report constraints in finance, technology adoption, competition, compliance, market access, infrastructure, supply chain and skilled labour.}
+  cii_quality: {title: "Confederation of Indian Industry, Raising the Standard: Quality Transformation of Indian Manufacturing", year: 2025, kind: Study, note: Highlights quality transformation and SME barriers including implementation cost, limited technology access, skilled labour shortages and testing infrastructure.}
+  dsci: {title: "Data Security Council of India, Cybersecurity in the Age of AI: Building a Synchronous BFSI Enterprise", year: 2026, kind: Report, note: Highlights cyber risk, third-party dependency, AI governance and operational resilience in Indian BFSI.}
+  lek: {title: "L.E.K. Consulting, APAC Hospital Priorities Survey", year: 2025, kind: Survey, note: Identifies infrastructure, budget, evidence of value, workforce concerns and privacy as barriers to digital-health adoption.}
+  cii_retail: {title: "CII and Cushman & Wakefield, One Market, Many Touchpoints: The Rise of India's Omnichannel Retail", year: 2025, kind: Report, note: Identifies inventory visibility, systems integration, channel coordination, staff and process alignment and customer trust as omnichannel challenges.}
+  oecd: {title: "OECD, Agricultural Policy Monitoring and Evaluation: India", year: 2026, kind: Report, note: Identifies fragmented supply chains, technology access, post-harvest infrastructure and market coordination as persistent issues.}
+  leads: {title: "DPIIT, Logistics Ease Across Different States (LEADS)", year: 2025, kind: Report, note: Highlights multimodal connectivity, cold-chain, visibility and logistics coordination issues.}
+
+reference_note: >-
+  These reports support sector-level hypotheses; they do not prove that any visiting company has the listed problem.
+  No customer case studies are shown.
+
+cross_sector:
+  - pattern: Information is scattered; employees cannot find the right answer
+    response: Unify approved knowledge from documents and connected systems; provide permission-aware, source-grounded retrieval and role-based assistants.
+  - pattern: Repeated coordination consumes skilled staff time
+    response: Turn recurring requests into governed workflows with intake, context gathering, validation, task creation, approvals, reminders and escalation.
+  - pattern: Work gets stuck between teams
+    response: Create operational visibility for owners, queues, deadlines, dependencies, exceptions and hand-offs.
+  - pattern: Decisions lack a joined-up operational picture
+    response: Combine authorised data and context into summaries, management views and decision support; use simulations only when reliable data and models support them.
+  - pattern: Actions need control, traceability and accountability
+    response: Apply identity, role and context permissions, guardrails, approval gates, audit history and administrative oversight to ECI actions.
+
+closing_line: >-
+  NEBULA ECI does not add another disconnected chatbot. It creates a contextual intelligence and execution layer
+  around your organisation: understanding your process, connecting your knowledge, assisting your people,
+  coordinating approved work and helping you see what could improve next.
+
+discovery_question: Which of these challenges is most relevant to your organisation?

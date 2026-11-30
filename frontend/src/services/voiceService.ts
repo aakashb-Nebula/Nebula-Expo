@@ -91,8 +91,10 @@ class NarrationController {
 
   public setSessionId(sessionId: string | null): void {
     if (this.currentSessionId !== sessionId) {
+      // Recording the session id never cuts audio: the session arrives a moment after load (twice under
+      // React StrictMode) and stopping here silenced the welcome narration. A new visitor's restart already
+      // stops audio explicitly (App.handleRestartSession), and screen changes cancel via handleNavigation.
       this.currentSessionId = sessionId;
-      this.stop();
       console.log(`[NarrationController] Session changed -> ${sessionId}`);
     }
   }

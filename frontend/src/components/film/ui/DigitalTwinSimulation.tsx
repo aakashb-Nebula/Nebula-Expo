@@ -22,7 +22,7 @@ export const DigitalTwinSimulation: React.FC<DigitalTwinSimulationProps> = ({
               PHYSICS-GROUNDED DIGITAL TWIN · {companyName.toUpperCase()}
             </span>
           </div>
-          <div className="flex items-center gap-3 text-slate-400 text-[10px]">
+          <div className="flex items-center gap-3 text-nebula-coolgrey text-[10px]">
             <span>10,000 MONTE CARLO RUNS</span>
             <span className="text-emerald-400">PHYSICAL RISK: 0.00%</span>
           </div>
@@ -109,7 +109,7 @@ export const DigitalTwinSimulation: React.FC<DigitalTwinSimulationProps> = ({
               <Cpu className="w-3 h-3 text-cyan-400" />
               <span>SIMULATION ENGINE: FEA-CFD ACTIVE</span>
             </div>
-            <div className="text-slate-400">Convergence Rate: 99.98%</div>
+            <div className="text-nebula-coolgrey">Convergence Rate: 99.98%</div>
             <div className="text-emerald-400">Zero Physical Machine Wear</div>
           </div>
         </div>
@@ -119,7 +119,7 @@ export const DigitalTwinSimulation: React.FC<DigitalTwinSimulationProps> = ({
       <div className="w-full lg:w-80 bg-[#060a0f] border border-slate-800/80 rounded-xl p-3.5 flex flex-col justify-between shrink-0 space-y-3">
         <div className="space-y-3">
           <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-            <span className="text-xs font-mono font-bold tracking-wider text-slate-300 uppercase">
+            <span className="text-xs font-mono font-bold tracking-wider text-nebula-warmgrey uppercase">
               Scenario Modeling
             </span>
             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-950 border border-cyan-800 text-cyan-300">
@@ -129,11 +129,11 @@ export const DigitalTwinSimulation: React.FC<DigitalTwinSimulationProps> = ({
 
           {/* Scenario A: Baseline */}
           <div className="p-3 rounded-lg bg-[#0e0c0c] border border-slate-800 space-y-1 opacity-70">
-            <div className="flex items-center justify-between text-xs text-slate-400">
+            <div className="flex items-center justify-between text-xs text-nebula-coolgrey">
               <span className="font-semibold">Scenario A: Empirical Trial</span>
               <span className="text-[10px] font-mono">Baseline</span>
             </div>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[11px] text-nebula-coolgrey">
               Manual parameter adjustments on live production line.
             </p>
             <div className="text-[10px] font-mono text-rose-400">
@@ -152,7 +152,7 @@ export const DigitalTwinSimulation: React.FC<DigitalTwinSimulationProps> = ({
                 RECOMMENDED
               </span>
             </div>
-            <p className="text-[11px] text-slate-200 leading-snug">
+            <p className="text-[11px] text-nebula-warmgrey leading-snug">
               Preheat dwell + 14% inductive ramp simulated across 10,000 thermal cycles prior to line deployment.
             </p>
             <div className="space-y-1 pt-1 border-t border-cyan-900/40 text-[10px] font-mono">
@@ -164,7 +164,7 @@ export const DigitalTwinSimulation: React.FC<DigitalTwinSimulationProps> = ({
                 <span>Throughput Delta:</span>
                 <span className="font-bold">+14.2%</span>
               </div>
-              <div className="flex justify-between text-slate-400">
+              <div className="flex justify-between text-nebula-coolgrey">
                 <span>Physical Scrap Cost:</span>
                 <span className="font-bold text-emerald-400">INR 0.00 (Zero)</span>
               </div>
@@ -178,7 +178,7 @@ export const DigitalTwinSimulation: React.FC<DigitalTwinSimulationProps> = ({
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
             <span>SAFE DEPLOYMENT CONFIRMED</span>
           </div>
-          <p className="text-[10px] text-slate-400">
+          <p className="text-[10px] text-nebula-coolgrey">
             Parameters vetted virtually before touching physical foundry controls.
           </p>
         </div>

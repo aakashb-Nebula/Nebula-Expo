@@ -5,7 +5,7 @@ narrative inspired by industrial ECI reference experiences.
 
 Ensures:
 1. The single central challenge identified by intelligence anchors the entire storyline.
-2. ECI (Enterprise Contextual Intelligence) is introduced as the purposeful intelligence layer.
+2. ECI (Enterprise Chat Interface) is introduced as the purposeful intelligence layer.
 3. Scenarios are genuinely company-specific and connected to verified operational assets.
 4. Narrative progresses logically through 8 chronological beats.
 5. Generates concrete cinematic scene cues (camera movements, animation events, HUD interactions, data flows).
@@ -133,6 +133,16 @@ class CompanyStorylineGenerator:
         scenario = self._generate_company_specific_scenario(
             comp_name, central_challenge, company_context, eci_role
         )
+        # Ground the spoken outcome in the company's own researched primary opportunity when available.
+        from app.services.enriched_intelligence import get_enrichment as _get_enr
+        _enr = _get_enr(comp_id)
+        if _enr:
+            _opps = sorted((_enr.get("opportunities") or {}).get("opportunities") or [], key=lambda o: o.get("priority_rank", 99))
+            _primary = next((o for o in _opps if o.get("evidence_classification") in ("CONFIRMED", "INFERRED", "ILLUSTRATIVE")), None)
+            if _primary and _primary.get("presentation_framing"):
+                _label = "Illustrative example: " if _primary["evidence_classification"] == "ILLUSTRATIVE" else ""
+                scenario.resolution_metric = (f"{_label}{_primary['presentation_framing']} "
+                                              f"Impact would be measured against a baseline set in Phase 0.")
 
         # -----------------------------------------------------------------
         # 5. Build 8 Coherent Narrative Beats & Cinematic Cues
@@ -160,6 +170,18 @@ class CompanyStorylineGenerator:
             is_illustrative=is_illustrative,
         )
 
+        # Persisted ECI mapping (same Phase 0-6 framework, company-specific examples) overrides templated context.
+        from app.services.enriched_intelligence import eci_phase_context, get_enrichment
+        enrichment = get_enrichment(comp_id)
+        if enrichment:
+            ctx = eci_phase_context(enrichment)
+            for ph in aligned_phases:
+                c = ctx.get(ph.phase_number)
+                if c:
+                    examples = "; ".join(c["examples"][:3])
+                    prefix = "For example, " if c["classification"] == "ILLUSTRATIVE" else ""
+                    ph.company_specific_context = f"For {comp_name}: {c['focus']} {prefix}{examples}".strip()
+
         # -----------------------------------------------------------------
         # 6. Synthesize Transformation Outcome & Future-State Reveal
         # -----------------------------------------------------------------
@@ -170,7 +192,7 @@ class CompanyStorylineGenerator:
                 "before_eci_without_ai": central_challenge.without_ai_baseline,
                 "after_eci_with_ai": central_challenge.with_ai_potential,
             },
-            "code_ownership": f"100% intellectual property, model weights, and pipeline code transferred to {comp_name}",
+            "code_ownership": f"Intellectual property, model weights, and pipeline code transferred to {comp_name}",
             "workforce_enablement": "Frontline and engineering teams enabled via the 23-course Upskill catalogue",
         }
 
@@ -190,7 +212,7 @@ class CompanyStorylineGenerator:
             {
                 "interaction_name": "Telemetry & Stream Ingestion",
                 "description": f"Ingesting real-time signals from {', '.join(eci_role.contextual_data_sources[:2]) or 'operational assets'}",
-                "latency_target": "< 25ms",
+                "latency_target": "Defined during Phase 1 (Foundation)",
             },
             {
                 "interaction_name": "Agentic Anomaly Detection & Reasoning",
@@ -241,7 +263,7 @@ class CompanyStorylineGenerator:
             return "Global Fluid Management, Hydraulic R&D Testing & Multi-Plant Assembly"
         elif "kaar" in name_lower or any(k in ops_lower for k in ["sap", "cloud", "software", "ktern", "digital"]):
             return "Enterprise Cloud Infrastructure, SAP S/4HANA Migration & Systems Engineering"
-        elif "apex" in name_lower or any(k in ops_lower for k in ["coconut", "agri", "pyrolysis", "charcoal", "oil"]):
+        elif any(k in ops_lower for k in ["coconut", "agri", "pyrolysis", "charcoal", "oil"]):
             return "Agro-Industrial Food Processing, Virgin Oil Extraction & Thermal Biomass Pyrolysis"
         elif "lg" in name_lower or any(k in ops_lower for k in ["electronics", "display", "appliance"]):
             return "Smart Consumer Electronics, Automated Optical Assembly & Robotic Production"
@@ -375,7 +397,7 @@ class CompanyStorylineGenerator:
         ]
 
         eci_role = ECIRole(
-            name="Nebula ECI (Enterprise Contextual Intelligence) Layer",
+            name="Nebula ECI (Enterprise Chat Interface) Layer",
             layer_type="Continuous Real-Time Operational Context & Decision Intelligence",
             core_focus=f"Eliminating latency and operational friction in {challenge.operational_domain.lower()}",
             contextual_data_sources=data_sources,
@@ -394,7 +416,7 @@ class CompanyStorylineGenerator:
                 "integration_fabric": "Secure REST & Webhook connectors to ERP/SCADA/MES",
                 "governance_console": "Unified Supervisor Operations Cockpit with one-click approval",
             },
-            "delivery_model": "Staged 4-step deployment transferring 100% intellectual property and code ownership to the enterprise.",
+            "delivery_model": "Staged 4-step deployment transferring intellectual property and code ownership to the enterprise.",
         }
 
         return eci_role, proposed_solution
@@ -414,7 +436,7 @@ class CompanyStorylineGenerator:
         domain_lower = challenge.operational_domain.lower()
 
         # Priority 1: Agro-Processing & Biomass Pyrolysis (Apex Coco style)
-        if "apex" in name_lower or any(k in domain_lower for k in ["coconut", "agri", "pyrolysis", "agro"]):
+        if any(k in domain_lower for k in ["coconut", "agri", "pyrolysis", "agro"]):
             return CompanySpecificScenario(
                 scenario_id="SCEN-005",
                 title="Multi-Angle Raw Coconut Intake Sorting and Closed-Loop Pyrolysis Kiln Optimization",
@@ -422,8 +444,8 @@ class CompanyStorylineGenerator:
                 focal_objects=["Intake Sorting Conveyor", "Multi-Spectral Vision Camera Hood", "Thermal Pyrolysis Retort", "Energy Management Dashboard"],
                 trigger_event="High variance in coconut husk moisture and shell cracking threatening extraction batch purity and kiln charcoal yield",
                 without_ai_flow="Manual visual inspection on sorting tables misses micro-cracks; operators manually adjust kiln dampers using guesswork on clipboards.",
-                eci_interaction_flow="ECI multi-spectral cameras sort and grade 120 coconuts/minute on the conveyor; simultaneously, kiln thermal telemetry dynamically modulates air dampers to maintain optimal carbonization temperature.",
-                resolution_metric="Virgin coconut oil grade purity secured; 22% increase in activated charcoal byproduct yield.",
+                eci_interaction_flow="ECI multi-spectral cameras grade incoming coconuts on the conveyor; simultaneously, kiln thermal telemetry helps operators adjust air dampers toward the target carbonization temperature.",
+                resolution_metric="Illustrative outcome: more consistent oil grade purity and better visibility of charcoal byproduct yield, measured against a baseline set in Phase 0.",
             )
 
         # Priority 2: Heavy Machinery Telemetry & Scheduled Rebuild (Thriveni style)
@@ -434,9 +456,9 @@ class CompanyStorylineGenerator:
                 context_setting=f"Open-cast mining bench and Jamshedpur Heavy Machinery Rebuild Centre",
                 focal_objects=["500-Tonne Hydraulic Shovel Excavator", "Ruggedized Pit Telemetry Gateway", "Vibration & Thermography Sensor Mesh", "Fleet Maintenance Dispatch HUD"],
                 trigger_event="Sustained thermal spike and pressure harmonic deviation detected on main boom hydraulic cylinder seal during heavy overburden excavation",
-                without_ai_flow="Machine operates until catastrophic hydraulic seal blowout occurs in active pit; shovel breakdown halts 6 haul trucks for 36 hours while waiting for field mechanics.",
-                eci_interaction_flow="ECI telemetry agent correlates oil viscosity, pressure harmonics, and ambient pit dust, predicting seal fatigue within 40 operating hours; automatically reserves rebuild bay at Jamshedpur and schedules planned maintenance during scheduled rail rake window.",
-                resolution_metric="Predictive maintenance window executed seamlessly; zero unscheduled pit downtime.",
+                without_ai_flow="Wear signals go unnoticed until a hydraulic seal fails in the active pit, and haul trucks wait while field mechanics are mobilised.",
+                eci_interaction_flow="ECI telemetry agent correlates oil viscosity, pressure harmonics, and ambient pit dust to flag early signs of seal fatigue, then proposes a rebuild-bay slot and planned maintenance window for supervisor approval.",
+                resolution_metric="Illustrative outcome: maintenance planned ahead of failure rather than after it, with downtime tracked against a Phase 0 baseline.",
             )
 
         # Priority 3: Hydraulic Testing & Connected IoT (CRI Pumps style)
@@ -449,7 +471,7 @@ class CompanyStorylineGenerator:
                 trigger_event="Minor impeller trim variance causing head-discharge curve to drift outside ISO 9906 Grade 2B tolerance band during batch validation",
                 without_ai_flow="Manual manometer readings logged on paper; batch packaged and shipped before offline curve plotting, resulting in costly post-delivery field warranty disputes.",
                 eci_interaction_flow="ECI automated telemetry ingests dynamic pressure, flow, and motor power curves in real time, overlays against CFD hydrodynamic specifications, flags cavitation drift, and logs a cryptographic quality certificate before release.",
-                resolution_metric="Instant in-line curve compliance; zero post-dispatch warranty returns.",
+                resolution_metric="Illustrative outcome: curve compliance checked before dispatch instead of after, with warranty trends tracked against a Phase 0 baseline.",
             )
 
         # Priority 4: Enterprise IT / SAP Migration & Code Orchestration (KaarTech style)
@@ -460,9 +482,9 @@ class CompanyStorylineGenerator:
                 context_setting=f"Global Enterprise SAP S/4HANA Digital Core and KTern.AI Architecture",
                 focal_objects=["Legacy SAP ECC 6.0 System", "KTern.AI Assessment Engine", "KEOS Agent Mesh", "Executive Migration Cockpit"],
                 trigger_event="Thousands of deprecated database syntax calls and custom table dependencies detected during greenfield migration cutover",
-                without_ai_flow="Manual line-by-line developer code reviews spanning 8 months with high regression defect risk during live cutover weekend.",
-                eci_interaction_flow="ECI contextual agents parse custom code repositories, automatically synthesize HANA-optimized code replacements, validate transport dependencies, and present audited change batches for lead architect review.",
-                resolution_metric="Migration cycle compressed by 65%; zero cutover rollback incidents.",
+                without_ai_flow="Manual line-by-line developer code reviews over a long migration programme, with regression risk concentrated in the live cutover window.",
+                eci_interaction_flow="ECI contextual agents parse custom code repositories, propose HANA-optimized code replacements, validate transport dependencies, and present audited change batches for lead architect review.",
+                resolution_metric="Illustrative outcome: shorter remediation cycles and fewer cutover surprises, measured against a Phase 0 baseline.",
             )
 
         # Priority 5: Consumer Electronics & High-Precision Assembly (LG style)
@@ -474,8 +496,8 @@ class CompanyStorylineGenerator:
                 focal_objects=["Display Panel Assembly", "High-Speed Optical Camera Gantry", "Precision Dispensing Robot", "ECI Line Control Terminal"],
                 trigger_event="Micro-void variance and optical seal drift occurring during high-speed display lamination",
                 without_ai_flow="Micro-voids remain undetected until post-assembly packaging or end-user burn-in, resulting in entire module scrap.",
-                eci_interaction_flow="ECI edge vision models inspect 100% of panels in-line, classify micro-voids at conveyor speed, correlate thermal drift with ambient factory sensors, and automatically trigger robot dispensing recalibration.",
-                resolution_metric="Zero escape of assembly micro-voids; scrap reduction across multi-shift production.",
+                eci_interaction_flow="ECI edge vision models inspect panels in-line, classify micro-voids at conveyor speed, correlate thermal drift with ambient factory sensors, and recommend robot dispensing recalibration for operator approval.",
+                resolution_metric="Illustrative outcome: micro-voids caught in-line before packaging, with scrap tracked against a Phase 0 baseline.",
             )
 
         # Priority 6: Foundry, Casting & Machining Defect Containment (Aqua Group style)
@@ -486,9 +508,9 @@ class CompanyStorylineGenerator:
                 context_setting=f"High-volume casting foundry and CNC machining cell at {name}'s manufacturing facility",
                 focal_objects=["Raw Cast Pump Impeller", "Multi-Angle Optical Camera Rig", "Automated Pneumatic Diverter", "Operator Quality Terminal"],
                 trigger_event="Sub-surface sand inclusion and casting porosity emerging on pump casing batches after mold breakout",
-                without_ai_flow="Defect passes undetected through manual sampling; reaches CNC precision machining cell where an unspotted void snaps the cutting tool, destroying the spindle and halting line assembly for 45 minutes.",
-                eci_interaction_flow="ECI Edge Vision analyzes 4K surface capture in 18ms, classifies porosity signature against the verified defect library, triggers the pneumatic reject diverter before machining, and pushes mold cooling telemetry adjustment alerts to the foundry supervisor.",
-                resolution_metric="100% defect containment prior to precision machining; zero tool fatigue downtime.",
+                without_ai_flow="A defect can pass manual sampling and reach the CNC machining cell, where a hidden void risks tool damage and interrupts the line.",
+                eci_interaction_flow="ECI Edge Vision analyzes high-resolution surface captures, classifies porosity signatures against the defect library, diverts suspect castings before machining, and alerts the foundry supervisor to mould-cooling adjustments.",
+                resolution_metric="Illustrative outcome: suspect castings stopped before precision machining, with containment tracked against a Phase 0 baseline.",
             )
 
         # Pattern 7: General Enterprise / Knowledge Layer (Universal Fallback)
@@ -500,7 +522,7 @@ class CompanyStorylineGenerator:
             trigger_event="Urgent operational exception requiring instant verification across legacy design specs, safety compliance manuals, and active work orders",
             without_ai_flow="Engineers spend hours hunting through scattered PDFs and shared drives while assembly waits for approval.",
             eci_interaction_flow="ECI grounded knowledge graph indexes operational documents, retrieves exact paragraph and diagram citations in seconds, drafts verified work order routing, and requests supervisor approval.",
-            resolution_metric="Enquiry resolution turnaround reduced from 4 hours to 30 seconds; 100% auditable documentation.",
+            resolution_metric="Illustrative outcome: answers found from cited source documents instead of manual searching, with turnaround measured against a Phase 0 baseline and every answer traceable to its source.",
         )
 
     # -------------------------------------------------------------------------
@@ -694,7 +716,7 @@ class CompanyStorylineGenerator:
         # Beat 5: ECI Enters (Scene 5)
         # ---------------------------------------------------------------------
         b5_text = (
-            f"This is where ECI enters. Enterprise Contextual Intelligence is an organisation-internal AI workbench "
+            f"This is where ECI enters. Enterprise Chat Interface is an organisation-internal AI workbench "
             f"designed to weave directly into {comp_name}'s existing machines, digital systems, and workflows. "
             f"By bridging {', '.join(eci.contextual_data_sources[:2])}, ECI transforms isolated silos into a unified, living intelligence layer."
         )
@@ -771,7 +793,7 @@ class CompanyStorylineGenerator:
         # ---------------------------------------------------------------------
         b7_text = (
             f"Returning to the same operating environment, the transformation is immediate and visible. "
-            f"With ECI active, {challenge.title} is definitively resolved: {scenario.resolution_metric} "
+            f"With ECI active, {challenge.title} becomes manageable. {scenario.resolution_metric} "
             f"Crucially, your workforce is empowered and your enterprise retains full code ownership. "
             f"What was previously fragmented and delayed now operates with continuous, self-optimizing flow."
         )
@@ -788,7 +810,7 @@ class CompanyStorylineGenerator:
             camera_movement="Expansive sweeping lateral pan across the transformed line showing uninterrupted flow from start to finish.",
             transition_in="transformation_wipe_emerald",
             transition_out="grand_pan_to_horizon",
-            data_flows=["Continuous 100% throughput telemetry streaming in harmonious emerald state"],
+            data_flows=["Continuous throughput telemetry streaming in harmonious emerald state"],
             eci_interface_interaction={"mode": "transformed_state", "hud_elements": ["Continuous Flow", "Zero Friction", "Transformed Baseline"]},
             narration=b7_text,
         )
@@ -1044,7 +1066,7 @@ class CompanyStorylineGenerator:
             company_specific_context=f"Orchestrates end-to-end exception handling across {comp_name}'s physical line controllers and enterprise management software, directly avoiding {scenario.without_ai_flow}.",
             progression=f"Advances beyond interactive human-prompted copilots in Phase 3 to event-driven autonomous execution: agents detect deviations, correlate dependencies, and execute multi-step remedies under supervisory guardrails.",
             eci_role=f"ECI orchestrates specialized agent swarms that analyze telemetry in milliseconds, trigger physical diverters or notifications, and generate one-click supervisory sign-off cards with transparent reasoning traces.",
-            expected_outcome=f"Cycle-time reduction on high-friction operational workflows; {scenario.resolution_metric} achieved with zero unverified autonomous actions.",
+            expected_outcome=f"Measured cycle-time reduction on selected workflows against the Phase 0 baseline, with a human approving every critical action. {scenario.resolution_metric}",
             narrative_continuity=f"Automating a single workstation or production line solves localized bottlenecks, but can create unintended upstream or downstream imbalances; enterprise harmony requires coordinating operations plant-wide in Phase 5.",
             scene_intent=f"Visualizes an autonomous ECI agent detecting an anomaly at line speed, classifying the defect, signaling a physical diverter, and pinging the supervisor's tablet for instantaneous authorization.",
             official_explanation=get_kb(4, "explanation", default_phases[4]["explanation"]),

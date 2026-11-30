@@ -1,0 +1,160 @@
+# Source: [ECI] page 14 (proposed grouping). The NEBULA site lists no solution areas for this sector.
+id: professional-services
+name: Professional & Business Services
+group: proposed
+site_domain: other
+world: enterprise
+footage_prefer: [note_taking, meeting_table, strategy_talk, conference, keyboard_hands, library_shelf]
+references: [sidbi]
+coverage: Consulting, HR and talent, office and business services, and tax advisory.
+problem: >-
+  Client work depends on collecting documents, understanding requirements, reusing expertise and coordinating reviews
+  and deadlines. Much of the effort is repeated intake, research, drafting and status follow-up.
+
+industry:
+  what: >-
+    Consultancies, HR and talent firms, business-service providers and tax advisers deliver expertise to clients
+    through engagements built on documents, research, drafting, review and deadlines.
+  operations: [Client intake, Research and analysis, Drafting deliverables, Professional review, Deadlines and communication]
+  workflows:
+    - {name: Intake, detail: Requests and supporting documents}
+    - {name: Research, detail: Templates, guidance and prior work}
+    - {name: Drafting, detail: Deliverables from approved material}
+    - {name: Review, detail: Expert review and sign-off}
+    - {name: Delivery, detail: Deadlines and client updates}
+  requirements: [Client confidentiality, Professional responsibility for advice, Traceable reviews, Met deadlines]
+  narration: >-
+    Consultancies, HR firms, business-service providers and tax advisers deliver expertise through engagements built on
+    documents, research, drafting, review and deadlines, with professionals responsible for every piece of advice.
+
+pain_points:
+  - id: intake
+    title: Client intake and document completeness
+    source: Requests and supporting files arrive in different formats; missing information triggers repeated follow-up.
+    keywords: [intake, document, missing, upload, client request, checklist, completeness, follow-up, onboarding]
+    explanation: >-
+      Engagements start with documents and information from the client. They arrive in different formats and are
+      often incomplete, so staff chase the same items repeatedly.
+    why: There is no standard checklist or intake channel per engagement type.
+    root_causes: [Documents sent by email and messaging, Completeness checked by hand, Reminders depend on individuals]
+    operational_impact: Delayed starts and wasted professional time.
+    business_impact: Lower utilisation and slower revenue.
+    example: An engagement waits a week because two supporting documents were never received.
+    roles: [Associates, Engagement managers, Client service]
+    services: [enterprise, eci]
+    solution_areas: []
+    eci: [Completeness checks, Missing-document reminders, Case routing]
+    phases: [0, 1, 4]
+    narration: >-
+      First, client intake and document completeness. Requests and files arrive in different formats, and missing
+      information triggers repeated follow-up before work can begin.
+    solution:
+      offer: Enterprise Transformation with ECI.
+      how: ECI checks submissions against the required list, reminds clients about missing items and routes the case to the right team.
+      implementation: Define checklists per engagement type, set client-level access and secure repositories, then run intake workflows.
+      value: Faster engagement starts and less chasing.
+      dependencies: Agreed document checklists; secure client repositories.
+    solution_narration: >-
+      For intake, ECI checks every submission, lists what is missing and reminds the client automatically.
+  - id: knowledge
+    title: Knowledge reuse and professional review
+    source: Templates, prior engagements, internal methods and approved guidance can be difficult to find; deliverables need expert review.
+    keywords: [template, prior work, method, guidance, research, draft, review, knowledge, precedent]
+    explanation: >-
+      Good firms reuse their templates, methods and prior work. When these are hard to find, people start from scratch,
+      and review becomes the bottleneck.
+    why: Prior work is stored per engagement and guidance is not indexed.
+    root_causes: [Templates in personal folders, Prior engagements not searchable, Review queues untracked]
+    operational_impact: Duplicated effort and slow reviews.
+    business_impact: Inconsistent quality and lower margins.
+    example: A consultant rebuilds an analysis that a colleague completed for a similar client last year.
+    roles: [Consultants, Reviewers and partners, Knowledge managers]
+    services: [enterprise, eci, upskill]
+    solution_areas: []
+    eci: [Source-controlled templates and guidance, Research and drafting assistants, Review workflows]
+    phases: [2, 3, 4]
+    narration: >-
+      Second, knowledge reuse and professional review. Templates, prior engagements and approved guidance are hard to
+      find, and every deliverable still needs expert review.
+    solution:
+      offer: Enterprise Transformation with ECI.
+      how: ECI organises templates, checklists, guidance and prior engagement knowledge with version control, and assistants support research and drafting from approved material for professional review.
+      implementation: Agree what may be reused, connect repositories with client-level permissions, then introduce drafting assistants and review workflows.
+      value: Less duplicated work and a faster path to reviewed deliverables.
+      dependencies: Rules on reuse across clients; professionals retain responsibility for advice.
+    solution_narration: >-
+      For knowledge reuse, ECI makes approved templates and prior work findable, and professionals review every draft.
+  - id: deadlines
+    title: Case, deadline and client communication management
+    source: Work allocation, review comments, filing or delivery deadlines and client updates need traceable coordination.
+    keywords: [deadline, filing, case, status, allocation, review comment, client update, due date]
+    explanation: >-
+      Each case has owners, review comments and deadlines, and clients want updates. Tracking these in spreadsheets
+      and email risks missed dates.
+    why: There is no shared case view across teams.
+    root_causes: [Deadlines tracked individually, Review comments in documents and email, Client updates written ad hoc]
+    operational_impact: Missed or rushed deadlines.
+    business_impact: Penalties, rework and client dissatisfaction.
+    example: A filing deadline is nearly missed because a review comment was never actioned.
+    roles: [Engagement managers, Reviewers, Client service]
+    services: [enterprise, eci]
+    solution_areas: []
+    eci: [Case status and deadline tracking, Review queues, Client communication drafts]
+    phases: [5, 6]
+    narration: >-
+      And third, case, deadline and client communication. Allocation, review comments, deadlines and updates need
+      traceable coordination that spreadsheets cannot provide.
+    solution:
+      offer: Enterprise Transformation with ECI.
+      how: ECI tracks case status, outstanding evidence, review queues and deadlines, and drafts client updates for approval.
+      implementation: Connect case and document sources, define deadlines and owners, then run the case view.
+      value: Deadlines met and clients kept informed.
+      dependencies: Case data and agreed deadline rules.
+    solution_narration: >-
+      For deadlines, ECI tracks every case, review and due date, and drafts client updates for approval.
+
+phases:
+  0: {example: "Choose one engagement journey and map professional roles, client data sensitivity, required documents, review responsibilities and deadlines.", narration: "Phase Zero, Goals and Immersion. NEBULA chooses one engagement journey with your team and maps the professional roles, client data sensitivity, required documents, review responsibilities and deadlines."}
+  1: {example: "Set client-level access, secure document repositories, approved source connections and retention and audit controls.", narration: "Phase One, Foundation. Client-level access, secure document repositories, approved source connections and retention and audit controls are put in place."}
+  2: {example: "Organise templates, checklists, approved guidance and prior engagement knowledge with version control.", narration: "Phase Two, Knowledge. Templates, checklists, approved guidance, prior engagement knowledge and client documents are organised with source and version control."}
+  3: {example: "An associate asks for the checklist and template for an engagement type and gets the approved versions.", narration: "Phase Three, Assistants. Assistants support intake, research, document summaries and drafting from approved material, ready for professional review."}
+  4: {example: "An agent checks a client's documents, sends a missing-document reminder and creates a reviewer task.", narration: "Phase Four, Agents. Governed workflows run completeness checks, missing-document reminders, case routing, deadline tasks and review flows. Professionals keep responsibility for advice and sign-off."}
+  5: {example: "Case status, outstanding evidence, review queues and deadlines appear in one view.", narration: "Phase Five, Operations. Case status, outstanding evidence, review queues, deadlines and client communications are tracked in one view."}
+  6: {example: "Model workload and capacity across engagements from historical case data.", narration: "Phase Six, Simulation. Using historical case data, the firm can model workload and resource capacity across engagements, without automating professional judgement."}
+
+practical_example:
+  title: Client documents in, reviewed case out
+  pain_point: intake
+  current: [Client emails documents, Staff check them by hand, Missing items are chased by phone, Review starts late]
+  service: Enterprise Transformation with ECI
+  contributions:
+    0: Map the engagement journey and its checklist
+    1: Secure client-level repositories
+    2: Organise checklists and guidance
+    3: Summarise the records available
+    4: Check completeness, remind and create the reviewer task
+    5: Track the case to sign-off
+  improved: [Client uploads documents, ECI checks the required items, The records are summarised and missing evidence listed, A reviewer task is created and the case tracked, A qualified professional reviews all interpretations and advice]
+  integrations: [Document repository, Case tracker]
+  approvals: [Qualified professional reviews and signs off all advice]
+  value: Faster, complete case preparation with professionals in charge.
+  narration: >-
+    Here is how it comes together. A client uploads tax or advisory documents. ECI checks whether the required items are
+    present, summarises the records, lists missing evidence, creates a reviewer task and tracks the case. A qualified
+    professional reviews all advice. This is an illustrative example.
+
+subsectors:
+  business_services:
+    name: Professional & Business Services
+    world: enterprise
+    profile: Consulting, HR and talent, workspace and business-service firms serving clients through engagements and recurring services.
+    workflows: [Client request, Scoping, Delivery, Review, Reporting]
+    examples: {intake: "Candidate or client documents arrive by email and are checked by hand.", deadlines: "Engagement milestones are tracked in personal spreadsheets."}
+  tax_advisory:
+    name: Professional & Business Services – Tax Advisory
+    world: enterprise
+    profile: Tax advisory firms preparing filings and advice from client records, under strict deadlines and professional responsibility.
+    workflows: [Document collection, Preparation, Professional review, Filing, Client communication]
+    examples: {intake: "Clients send records in many formats close to filing deadlines.", deadlines: "Filing dates for many clients are tracked in spreadsheets."}
+
+discovery_question: Which of these is closest to how your client work runs today?

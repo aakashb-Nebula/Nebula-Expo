@@ -630,7 +630,7 @@ const DOMAIN_ARCHETYPES: Record<EnvironmentThemeType, DomainFinaleArchetype> = {
         impactTag: 'Process Friction',
       },
     ],
-    interventionRole: 'Enterprise Contextual Intelligence Layer',
+    interventionRole: 'Enterprise Chat Interface Layer',
     interventionLayer: 'Unified Knowledge Graph & Collaborative Agent Orchestrator',
     interventionMechanism: 'Continuous data ingestion harmonizing operations, ERP data, and SOPs into proactive context.',
     interventionNodes: [

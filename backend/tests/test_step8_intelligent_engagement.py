@@ -123,7 +123,7 @@ async def test_step8_unknown_fallback_engagement_safeguards():
     assert storyline.is_illustrative_fallback is True
     assert storyline.central_challenge.evidence.confidence_status == "INFERRED"
 
-    # Delivery model must guarantee 100% IP code transfer
+    # Delivery model must state IP / code ownership transfer (without an unsourced percentage figure)
     deliv = storyline.proposed_solution.get("delivery_model", "")
-    assert "100%" in deliv
     assert "intellectual property" in deliv.lower() or "code ownership" in deliv.lower()
+    assert "%" not in deliv

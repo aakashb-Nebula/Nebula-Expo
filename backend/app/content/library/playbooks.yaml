@@ -1,0 +1,371 @@
+# Sub-sector pain-point playbooks, transcribed from NEBULA_ECI_Subsector_Level_Painpoint_Mappings.pdf
+# (17 sector groupings, 58 sub-sectors). Text is the document's own; do not paraphrase here.
+# Each playbook: name, pain (specific operational pain point), unstructured (information to use),
+# structured (information to create or validate), journey (NEBULA through ECI, connected Phase 0-6 journey).
+# The document's note applies to every entry: these are proposed common workflow patterns for discovery and must be
+# validated with each visitor; they are not assertions that every company has those problems.
+
+"1.1":
+  name: "Schools"
+  pain: "Parent enquiries about admissions, fee schedules, transport, attendance and circulars are answered repeatedly because current information is split across notices, spreadsheets and staff inboxes."
+  unstructured: ["Prospectus", "Circulars", "Fee schedules", "Admission forms", "Attendance exports", "Transport rosters"]
+  structured: ["Student/applicant ID", "Grade", "Requirement", "Document status", "Fee item", "Route", "Notice version", "Responsible office"]
+  journey: "Phase 0 maps the parent/student journey; Phase 1 governs access; Phase 2 organises approved school records; Phase 3 answers routine questions; Phase 4 routes document or service requests; Phase 5 tracks pending cases; Phase 6 may model admission workload or transport capacity."
+"1.2":
+  name: "Colleges and universities"
+  pain: "Students search multiple portals and departments for programme rules, credit requirements, exam circulars, certificates, scholarships and project approvals."
+  unstructured: ["Programme handbooks", "Regulations", "Circulars", "Student records", "Exam notices", "Forms", "Email threads"]
+  structured: ["Programme", "Regulation version", "Student request", "Eligibility condition", "Required evidence", "Approver", "Deadline", "Status"]
+  journey: "ECI connects approved academic and administrative knowledge, provides role-specific answers, coordinates permitted requests and tracks resolution. Simulation may explore enquiry demand or service workload."
+"1.3":
+  name: "Training and coaching"
+  pain: "Learners and staff repeatedly ask about course schedules, batches, learning materials, assessments, attendance and certification requirements."
+  unstructured: ["Course catalogues", "Batch timetables", "Learning resources", "Attendance sheets", "Assessment records", "FAQs"]
+  structured: ["Course", "Batch", "Learner", "Session", "Resource", "Assessment", "Attendance", "Completion status", "Certificate criteria"]
+  journey: "ECI makes current course knowledge searchable, supports learner/admin assistants, coordinates enrolment or certificate requests and monitors batch operations."
+"1.4":
+  name: "Research laboratories"
+  pain: "Research teams struggle to find current SOPs, equipment manuals, booking availability, experiment history and project evidence across lab folders and individual records."
+  unstructured: ["Research papers", "Experiment logs", "Lab SOPs", "Equipment manuals", "Calibration certificates", "Booking sheets", "Grant/project files"]
+  structured: ["Project", "Experiment", "Equipment ID", "SOP version", "Booking slot", "Calibration validity", "Result reference", "Evidence owner"]
+  journey: "ECI retrieves approved procedures and equipment context, coordinates booking/maintenance/evidence tasks and provides traceable research knowledge."
+
+"2.1":
+  name: "IT services and software"
+  pain: "Engineers rebuild client and system context across tickets, project docs, architecture decisions, release notes and incident chats; hand-offs lose technical history."
+  unstructured: ["Tickets", "Runbooks", "Architecture docs", "Code/release notes", "Project plans", "Incident logs", "Client emails"]
+  structured: ["Client", "Project", "Service", "Environment", "Version", "Incident", "Severity", "Owner", "SLA", "Dependency", "Decision"]
+  journey: "ECI retrieves source-backed technical context, summarises incidents, prepares ticket updates and coordinates approved tasks; operations tracks SLA and hand-offs."
+"2.2":
+  name: "Finance, tax and wealth management"
+  pain: "Client onboarding and periodic reviews require repeated collection of statements, KYC/tax documents, portfolio records, approvals and evidence; staff manually check completeness and deadlines."
+  unstructured: ["Client forms", "KYC documents", "Statements", "Tax files", "Policy documents", "Transaction reports", "Review notes"]
+  structured: ["Client", "Account", "Document type", "Period", "Verification status", "Exception", "Reviewer", "Due date", "Approval state"]
+  journey: "ECI checks document completeness, retrieves approved policy and client context, prepares review packs and reminders. Regulated advice and transactions remain with authorised professionals."
+"2.3":
+  name: "ERP/CAD/Tally resellers and implementation partners"
+  pain: "Implementation teams repeatedly ask clients for master data, map fields, resolve migration errors, track configuration decisions and provide post-go-live support."
+  unstructured: ["Customer spreadsheets", "Legacy exports", "Mapping templates", "Configuration docs", "Support tickets", "User guides"]
+  structured: ["Customer", "Module", "Source field", "Target field", "Mapping rule", "Validation error", "Migration batch", "Issue owner", "Release status"]
+  journey: "ECI organises project knowledge, assists mapping/document lookup, coordinates migration issue queues and tracks go-live actions; it does not replace validation by implementation specialists."
+
+"3.1":
+  name: "Industrial machinery"
+  pain: "Machine manuals, service history, spare-part catalogues and customer-specific configurations are difficult to assemble when a machine fails or a service request arrives."
+  unstructured: ["Machine manuals", "BOMs", "Service reports", "Alarm logs", "Spare-part lists", "Warranty records", "Technician notes"]
+  structured: ["Machine/model", "Serial number", "Component", "Fault code", "Symptom", "Previous repair", "Spare part", "Warranty", "Service owner"]
+  journey: "ECI retrieves approved machine knowledge, summarises prior faults, prepares service requests, routes parts checks and tracks service resolution."
+"3.2":
+  name: "Textiles and garments"
+  pain: "Loom/knitting downtime, yarn and dye-lot traceability, production planning, quality defects and order dispatch are tracked in separate shift sheets and systems."
+  unstructured: ["Loom logs", "Yarn/dye lot records", "Production plans", "QC reports", "Shade approvals", "Maintenance notes", "Order sheets"]
+  structured: ["Machine", "Shift", "Style/fabric", "Yarn lot", "Dye lot", "Defect", "Production quantity", "Downtime reason", "Order", "Dispatch date"]
+  journey: "ECI connects batch and machine history, helps staff retrieve approved settings and quality records, coordinates maintenance/quality actions and surfaces production exceptions."
+"3.3":
+  name: "Precision machining"
+  pain: "Operators may use outdated drawing revisions or spend time finding CNC setup sheets, tool offsets, inspection results and previous job history."
+  unstructured: ["CAD drawings", "Revision register", "CNC setup sheets", "Tool lists", "Job cards", "Inspection reports", "NCRs"]
+  structured: ["Part number", "Drawing revision", "Operation", "Machine", "Tool", "Setup version", "Tolerance", "Measurement", "NCR status", "Job status"]
+  journey: "ECI surfaces the approved drawing and job context, links inspection evidence, flags revision mismatches for human review and coordinates corrective actions."
+"3.4":
+  name: "Electrical and electronics"
+  pain: "Component substitutions, BOM revisions, test failures, calibration status and supplier lead times are difficult to reconcile across engineering and production."
+  unstructured: ["BOMs", "Schematics", "Datasheets", "ECN/ECR records", "Test reports", "Calibration records", "Supplier quotes"]
+  structured: ["Component number", "Specification", "Approved alternate", "BOM revision", "Test result", "Failure mode", "Supplier", "Lead time"]
+  journey: "ECI links component and revision knowledge, retrieves datasheets and test evidence, coordinates engineering-change reviews and supplier follow-ups."
+"3.5":
+  name: "Plastics and chemicals"
+  pain: "Mould trials, machine settings, resin/batch certificates, process deviations, scrap and quality complaints may be kept in separate production records."
+  unstructured: ["Mould trial sheets", "Machine parameter logs", "Resin COAs", "Batch records", "SOPs", "Scrap reports", "QC records", "Customer complaints"]
+  structured: ["Mould/tool ID", "Machine", "Material batch", "Parameter", "Trial result", "Defect", "Scrap quantity", "Corrective action", "Order"]
+  journey: "ECI retrieves approved process history and material evidence, connects defects to batches and trials, prepares NCR/maintenance workflows and tracks actions."
+"3.6":
+  name: "Pumps and motors"
+  pain: "A service engineer needs to connect model specifications, installation details, operating conditions, failure symptoms, previous repairs and replacement parts."
+  unstructured: ["Product catalogues", "Datasheets", "BOMs", "Installation reports", "Service tickets", "Warranty files", "Maintenance logs", "Spare-part lists"]
+  structured: ["Model", "Serial number", "Rating", "Application", "Installation date", "Symptom", "Failure mode", "Repair", "Spare part", "Warranty status"]
+  journey: "ECI assembles product and service context, answers from approved manuals, drafts service/parts requests and tracks field-service actions."
+"3.7":
+  name: "Fabrication, foundry and metals"
+  pain: "Job drawings, heat/batch certificates, material availability, weld/inspection records and rework causes are difficult to trace across jobs."
+  unstructured: ["Drawings", "Route cards", "Heat certificates", "Material test certificates", "Weld maps", "Inspection reports", "Rework logs"]
+  structured: ["Job", "Drawing revision", "Material grade", "Heat/batch", "Process", "Weld/inspection result", "Defect", "Rework", "Release status"]
+  journey: "ECI links job, material and inspection evidence, retrieves approved work instructions, coordinates NCR closure and supplier/material follow-up."
+"3.8":
+  name: "Packaging"
+  pain: "Packaging specifications, artwork approvals, print revisions, raw-material batches, line changeovers and customer complaints can be disconnected."
+  unstructured: ["Artwork files", "Specification sheets", "Approval emails", "Production orders", "Material certificates", "QC reports", "Complaint records"]
+  structured: ["SKU", "Artwork revision", "Substrate", "Dimensions", "Print spec", "Customer approval", "Material lot", "Defect", "Order"]
+  journey: "ECI finds the approved artwork/specification, tracks approvals and material traceability, and coordinates production or complaint actions."
+"3.9":
+  name: "Construction"
+  pain: "Site teams coordinate drawings, BOQs, RFIs, permits, subcontractor progress, material deliveries and inspection evidence across email and spreadsheets."
+  unstructured: ["Drawings", "BOQs", "RFIs", "Permits", "Site diaries", "Inspection requests", "Purchase orders", "Contractor reports"]
+  structured: ["Project", "Work package", "Drawing revision", "RFI", "Permit", "Subcontractor", "Material", "Milestone", "Delay reason", "Owner"]
+  journey: "ECI retrieves current project context, summarises dependencies, prepares RFIs/action lists and tracks approvals and site hand-offs."
+"3.10":
+  name: "Engineering services"
+  pain: "Engineers repeatedly search prior calculations, specifications, design decisions, client requirements and review comments when preparing deliverables."
+  unstructured: ["Design briefs", "Calculation sheets", "Specifications", "CAD files", "Review comments", "Standards", "Meeting minutes"]
+  structured: ["Project", "Discipline", "Requirement", "Design version", "Assumption", "Calculation reference", "Reviewer", "Action", "Approval"]
+  journey: "ECI provides source-aware engineering knowledge, summarises design history and coordinates review actions while qualified engineers retain sign-off."
+"3.11":
+  name: "EPC"
+  pain: "Project managers need a joined-up view of engineering deliverables, procurement packages, vendor documents, construction progress, permits, commissioning and handover."
+  unstructured: ["Engineering registers", "RFQs", "Vendor drawings", "POs", "Schedules", "Site reports", "Permits", "Inspection dossiers", "Punch lists"]
+  structured: ["Project", "Package", "Deliverable", "Revision", "Vendor", "PO", "Milestone", "Constraint", "Permit", "Punch item", "Owner", "Due date"]
+  journey: "ECI links engineering/procurement/site evidence, prepares package status and action lists, routes approvals and tracks commissioning/handover readiness."
+
+"4.1":
+  name: "Hospitals and clinics"
+  pain: "Patients repeatedly ask about appointments, preparation, billing, records requests and service navigation; staff need approved procedures and equipment history without exposing information to unauthorised roles."
+  unstructured: ["Patient-facing instructions", "Appointment records", "Billing policies", "Service FAQs", "Approved SOPs", "Equipment manuals", "Service logs"]
+  structured: ["Service", "Appointment", "Request type", "Authorised patient reference", "Equipment ID", "Procedure version", "Owner", "Status", "Due date"]
+  journey: "ECI supports administrative answers and requests, retrieves approved staff knowledge and coordinates equipment/service workflows with strict access control; no diagnosis or treatment advice."
+"4.2":
+  name: "Healthcare and wellness services"
+  pain: "Memberships, appointments, service packages, consent forms, practitioner schedules and follow-up instructions may be spread across booking tools and messages."
+  unstructured: ["Service catalogue", "Booking records", "Consent forms", "Approved instructions", "Membership records", "Customer feedback"]
+  structured: ["Client", "Service", "Appointment", "Practitioner", "Consent status", "Package", "Follow-up date", "Request owner"]
+  journey: "ECI answers from approved service information, coordinates booking/admin requests and tracks follow-ups; practitioners remain responsible for care decisions."
+"4.3":
+  name: "Medical technology"
+  pain: "Device installation, calibration, preventive maintenance, field complaints, service-level commitments and regulatory documentation need traceable coordination."
+  unstructured: ["Device manuals", "Asset registers", "Calibration certificates", "Installation reports", "Service tickets", "Complaint files", "Regulatory docs"]
+  structured: ["Device/model", "Serial number", "Site", "Calibration date", "Fault", "Complaint category", "Service owner", "Warranty", "Corrective action"]
+  journey: "ECI retrieves device-specific approved information, links service history and routes maintenance/complaint cases for authorised review."
+
+"5.1":
+  name: "Traders, wholesalers and distributors"
+  pain: "Sales teams search catalogues, price lists, stock sheets and supplier updates to answer availability and quotation questions; order status requires repeated follow-up."
+  unstructured: ["Catalogues", "Price lists", "Stock spreadsheets", "RFQs", "POs", "Supplier emails", "Invoices", "Dispatch notes"]
+  structured: ["SKU", "Customer", "Quantity", "Approved price", "Stock location", "Supplier", "Lead time", "PO", "Dispatch status"]
+  journey: "ECI finds product details, prepares quote/order drafts, checks connected inventory where integrated and tracks supplier/customer follow-ups."
+"5.2":
+  name: "Exporters and sourcing agents"
+  pain: "An export enquiry requires specification matching, supplier comparison, certificates, HS-code/document checks, shipment milestones and customer updates."
+  unstructured: ["Buyer enquiries", "Supplier quotations", "Product specs", "Invoices", "Packing lists", "Certificates", "Shipping docs", "Customs references"]
+  structured: ["Buyer", "Product", "Supplier", "Country", "Quantity", "Incoterm", "Document type", "HS-code reference", "Shipment", "Milestone", "Exception"]
+  journey: "ECI assembles enquiry and supplier context, checks document completeness against approved checklists, drafts updates and routes commercial/customs decisions to authorised staff."
+"5.3":
+  name: "Equipment sales and service"
+  pain: "A customer needs model selection, technical suitability, installation/service details, spare parts, warranty and after-sales response in one place."
+  unstructured: ["Equipment catalogues", "Datasheets", "Application notes", "Installation reports", "Service history", "Warranty records", "Spare-part lists"]
+  structured: ["Equipment model", "Capacity/spec", "Application", "Customer site", "Serial number", "Warranty", "Service case", "Spare part", "Next visit"]
+  journey: "ECI matches requirements to approved specifications, retrieves installed-base/service history and coordinates quotations, service requests and follow-up."
+
+"6.1":
+  name: "Retail stores"
+  pain: "Staff must answer product, price, stock, return-policy and order-status questions across branches and online channels; stock transfers and replenishment create follow-up work."
+  unstructured: ["Product catalogue", "POS", "Inventory", "Return policy", "Purchase orders", "Online orders", "Customer messages"]
+  structured: ["SKU", "Variant", "Branch", "Quantity", "Price", "Return eligibility", "Order ID", "Replenishment status", "Supplier ETA"]
+  journey: "ECI answers from current approved product/policy data, checks integrated availability and creates branch or supplier follow-up tasks."
+"6.2":
+  name: "Jewellery and silverware"
+  pain: "Sales staff need to verify design, purity, weight, certification, pricing components, repair/alteration status and branch availability; details may sit in tags, certificates and billing systems."
+  unstructured: ["Product tags", "Hallmark/certificates", "Weight records", "Price rules", "Stock registers", "Repair job cards", "Invoices"]
+  structured: ["Item ID", "Metal/purity", "Gross/net weight", "Stone details", "Certificate", "Price components", "Branch", "Repair status"]
+  journey: "ECI retrieves verified item facts and approved policies, coordinates repair/status enquiries and supports traceable stock/customer follow-up; pricing remains governed."
+"6.3":
+  name: "Hospitality and resorts"
+  pain: "Guest preferences, reservations, room status, service requests, housekeeping, maintenance and billing hand-offs may be split across PMS, messages and departmental logs."
+  unstructured: ["PMS reservations", "Guest requests", "Housekeeping logs", "Maintenance tickets", "Service menus", "Policies", "Feedback"]
+  structured: ["Reservation", "Room", "Guest request", "Service type", "Priority", "Department", "Owner", "Status", "Due time", "Feedback"]
+  journey: "ECI answers approved guest questions, routes service requests, tracks housekeeping/maintenance hand-offs and summarises recurring service issues."
+"6.4":
+  name: "Travel"
+  pain: "Itinerary changes, supplier confirmations, customer documents, booking conditions and disruption updates require coordination across providers."
+  unstructured: ["Itineraries", "Booking confirmations", "Supplier emails", "Travel policies", "Customer documents", "Disruption notices"]
+  structured: ["Booking ID", "Traveller", "Segment", "Supplier", "Change request", "Deadline", "Cancellation condition", "Confirmation status"]
+  journey: "ECI retrieves booking context, summarises options from approved records, drafts customer communications and routes changes for authorised confirmation."
+"6.5":
+  name: "Food and beverage"
+  pain: "Ingredient availability, batch/expiry information, recipes, supplier delivery, food-safety checks, outlet prep and customer complaints must be coordinated."
+  unstructured: ["Recipes", "Ingredient inventory", "Supplier invoices", "Batch/expiry logs", "Temperature records", "Cleaning checklists", "Complaints"]
+  structured: ["Ingredient", "Lot", "Expiry", "Supplier", "Outlet", "Recipe version", "Safety check", "Stock quantity", "Complaint", "Corrective action"]
+  journey: "ECI retrieves approved recipes/procedures, checks connected stock and batch evidence, coordinates replenishment and tracks outlet/quality actions."
+
+"7.1":
+  name: "Warehousing and logistics parks"
+  pain: "Warehouse occupancy, gate-in/out, dock schedules, inventory movements, tenant/service requests and facility maintenance are tracked across WMS, spreadsheets and messages."
+  unstructured: ["WMS", "Gate logs", "Dock schedules", "Inventory records", "Tenant requests", "Facility work orders", "Invoices"]
+  structured: ["Warehouse/location", "SKU/lot", "Quantity", "Gate event", "Dock slot", "Tenant", "Request", "Work order", "Owner", "Status"]
+  journey: "ECI consolidates warehouse/facility context, answers status questions and coordinates dock, tenant and maintenance tasks."
+"7.2":
+  name: "Logistics and industrial parks"
+  pain: "Multiple operators need visibility across shared infrastructure, vehicle access, utilities, maintenance, incidents and service requests; ownership can be unclear between park management and tenants."
+  unstructured: ["Access logs", "Vehicle records", "Utility readings", "Incident reports", "Service requests", "Contractor records", "SLA documents"]
+  structured: ["Tenant", "Asset", "Vehicle", "Access event", "Utility", "Incident", "Service request", "Contractor", "SLA", "Owner", "Resolution"]
+  journey: "ECI creates a shared, permission-aware operational view and coordinates cross-party requests, escalations and service reporting."
+
+"8.1":
+  name: "Farming, plantations, forestry and FPOs"
+  pain: "Field observations, crop practices, input use, labour/equipment requests, harvest estimates and collection schedules are recorded inconsistently across locations and teams."
+  unstructured: ["Field diaries", "Crop plans", "Agronomy guides", "Input records", "Equipment logs", "Harvest sheets", "Farmer/FPO registers"]
+  structured: ["Farm/plot", "Crop", "Season", "Growth stage", "Observation", "Input", "Quantity", "Equipment", "Farmer", "Harvest estimate"]
+  journey: "ECI organises field knowledge and requests, retrieves approved guidance and coordinates agronomist/equipment/procurement follow-up."
+"8.2":
+  name: "Agro-processing"
+  pain: "Incoming lots, grading, yield, process parameters, quality tests, storage and dispatch records must be linked to trace each finished batch."
+  unstructured: ["Procurement lots", "Weighbridge slips", "Grading sheets", "Batch sheets", "Process logs", "QC reports", "Storage and dispatch records"]
+  structured: ["Supplier/farmer", "Raw lot", "Grade", "Batch", "Process parameter", "Yield", "QC result", "Storage condition", "Dispatch"]
+  journey: "ECI connects lot-to-batch evidence, retrieves process procedures, flags missing records and coordinates quality/dispatch actions."
+"8.3":
+  name: "Agricultural equipment"
+  pain: "Dealers and field teams need model-specific manuals, warranty, service history, spare parts, installation and breakdown details."
+  unstructured: ["Equipment manuals", "Serial registers", "Warranty files", "Service tickets", "Parts catalogues", "Technician notes"]
+  structured: ["Model", "Serial number", "Customer/farm", "Fault", "Service date", "Warranty", "Spare part", "Technician", "Next action"]
+  journey: "ECI retrieves approved equipment guidance and history, prepares service/parts requests and tracks field service."
+"8.4":
+  name: "Agri-tech and agri-biotech"
+  pain: "Product trials, field data, research protocols, input recommendations, regulatory documents and customer support need versioned evidence and traceability."
+  unstructured: ["Trial protocols", "Field datasets", "Research reports", "Product dossiers", "Regulatory files", "Customer support tickets"]
+  structured: ["Trial", "Crop/variety", "Location", "Treatment", "Observation", "Result", "Protocol version", "Product", "Approval", "Support case"]
+  journey: "ECI organises research/product knowledge, retrieves approved protocol context and coordinates evidence and customer-support workflows; agronomic recommendations remain validated by experts."
+
+"9.1":
+  name: "Advertising and digital marketing"
+  pain: "Campaign briefs, audience definitions, channel plans, budgets, creative versions, approvals and performance reports are scattered across client folders and analytics tools."
+  unstructured: ["Client briefs", "Brand books", "Media plans", "Campaign dashboards", "Creative approvals", "Meeting notes"]
+  structured: ["Client", "Campaign", "Audience", "Channel", "Budget", "Asset version", "Approval", "KPI", "Reporting period", "Action owner"]
+  journey: "ECI retrieves client-approved brand context, prepares campaign/status summaries and coordinates deliverables and approvals."
+"9.2":
+  name: "Creative and design studios"
+  pain: "Designers search for the latest brief, brand rules, source assets, feedback and approved version; unclear revision ownership causes rework."
+  unstructured: ["Design briefs", "Brand guidelines", "Source files", "Review comments", "Approval emails", "Asset libraries"]
+  structured: ["Client", "Project", "Deliverable", "Source asset", "Version", "Feedback item", "Reviewer", "Approval state", "Due date"]
+  journey: "ECI retrieves approved creative context, summarises feedback, tracks versions and routes review tasks."
+"9.3":
+  name: "Film and video production"
+  pain: "Scripts, shot lists, call sheets, locations, releases, budgets, edits, client notes and delivery formats must stay aligned across production stages."
+  unstructured: ["Scripts", "Storyboards", "Shot lists", "Call sheets", "Release forms", "Production schedules", "Edit notes", "Delivery specs"]
+  structured: ["Project", "Scene/shot", "Talent/location", "Release status", "Schedule", "Asset", "Edit version", "Feedback", "Delivery requirement"]
+  journey: "ECI organises production knowledge, prepares call-sheet/task summaries and tracks approvals and post-production dependencies."
+"9.4":
+  name: "Events and related media"
+  pain: "Vendor contracts, run-of-show, speaker details, sponsorship assets, approvals, logistics and attendee communications change rapidly and are shared across teams."
+  unstructured: ["Event brief", "Run sheet", "Speaker forms", "Vendor contracts", "Floor plans", "Sponsor assets", "Attendee lists", "Incident logs"]
+  structured: ["Event", "Session", "Speaker", "Vendor", "Asset", "Schedule", "Approval", "Attendee request", "Owner", "Issue status"]
+  journey: "ECI retrieves current event facts, coordinates vendor/speaker actions, prepares updates and tracks last-minute exceptions."
+
+"10.1":
+  name: "Professional services and consulting"
+  pain: "Engagement scope, client evidence, interviews, analysis, deliverables and review comments are distributed across folders and email; teams repeatedly rebuild context."
+  unstructured: ["Engagement letters", "Proposals", "Client files", "Interview notes", "Workpapers", "Templates", "Review comments"]
+  structured: ["Client", "Engagement", "Workstream", "Evidence item", "Finding", "Deliverable", "Reviewer", "Status", "Deadline"]
+  journey: "ECI checks intake completeness, retrieves prior approved methods, summarises evidence, prepares drafts and tracks review actions."
+"10.2":
+  name: "Tax advisory"
+  pain: "Clients submit invoices, ledgers, statements and tax documents in inconsistent formats; missing evidence and filing deadlines trigger repeated follow-up."
+  unstructured: ["Invoices", "Ledgers", "Bank statements", "Tax forms", "Notices", "Reconciliations", "Filing calendars", "Client emails"]
+  structured: ["Client", "Period", "Document type", "Tax category", "Amount", "Mismatch", "Missing evidence", "Reviewer", "Filing deadline"]
+  journey: "ECI extracts and organises evidence, flags missing items or discrepancies for review, prepares checklists and reminders; tax positions and filings remain with authorised professionals."
+
+"11.1":
+  name: "Real estate sales and brokerage"
+  pain: "Agents need accurate unit availability, property specifications, approved pricing, viewing schedules and buyer follow-up across CRM, brochures and messages."
+  unstructured: ["Property listings", "Floor plans", "Price approvals", "CRM leads", "Viewing notes", "Buyer documents"]
+  structured: ["Project", "Unit", "Configuration", "Availability date", "Approved price", "Lead", "Viewing", "Buyer requirement", "Next action"]
+  journey: "ECI retrieves verified property facts, answers enquiries and coordinates viewing and lead follow-up."
+"11.2":
+  name: "Property development and project delivery"
+  pain: "Project teams coordinate land/title documents, permits, drawings, contractor progress, material deliveries, variations and milestones across multiple parties."
+  unstructured: ["Land/title files", "Permits", "Drawings", "BOQs", "Contracts", "Site diaries", "POs", "Contractor updates"]
+  structured: ["Project", "Parcel", "Permit", "Drawing revision", "Work package", "Contractor", "Variation", "Material", "Milestone", "Dependency"]
+  journey: "ECI organises project evidence, summarises approved progress, flags missing approvals and coordinates contractor/procurement actions."
+"11.3":
+  name: "Property management"
+  pain: "Tenant requests, leases, rent/maintenance records, inspections, vendor visits and renewals may be spread across property managers and service providers."
+  unstructured: ["Lease agreements", "Tenant messages", "Rent records", "Inspection reports", "Maintenance tickets", "Vendor invoices"]
+  structured: ["Property/unit", "Tenant", "Lease term", "Payment status", "Request category", "Vendor", "SLA", "Inspection", "Renewal date"]
+  journey: "ECI answers from approved lease/property information and tracks tenant service, maintenance and renewal workflows."
+
+"12.1":
+  name: "Energy generation and asset operations"
+  pain: "Plant teams need asset manuals, operating procedures, maintenance history, permits and vendor service details for the correct unit and site."
+  unstructured: ["Asset registers", "Manuals", "Operating logs", "Maintenance history", "Permits", "Vendor reports", "Inspection records"]
+  structured: ["Plant/site", "Asset ID", "Unit", "Procedure version", "Operating event", "Fault", "Permit", "Vendor", "Work order"]
+  journey: "ECI retrieves approved asset knowledge, prepares maintenance coordination tasks and tracks actions; it does not autonomously control plant equipment."
+"12.2":
+  name: "Utilities and energy services"
+  pain: "Customer/service requests, meter/service records, field visits, outages and restoration communications require coordination between control, field and customer teams."
+  unstructured: ["Service requests", "Meter records", "Outage notices", "Field reports", "Work orders", "Customer communications"]
+  structured: ["Customer/site", "Meter", "Service request", "Outage", "Affected area", "Field crew", "Restoration update", "SLA"]
+  journey: "ECI organises service context, drafts approved customer updates and coordinates field actions."
+"12.3":
+  name: "Renewable and infrastructure support"
+  pain: "Inspection schedules, generation records, weather/asset context, vendor tasks and performance reports need joined-up analysis."
+  unstructured: ["Generation logs", "Inverter/turbine reports", "Inspection records", "Weather data", "Maintenance plans", "Vendor tickets"]
+  structured: ["Asset", "Site", "Generation period", "Availability", "Inspection finding", "Weather condition", "Work order", "Vendor"]
+  journey: "ECI retrieves evidence and supports maintenance/performance reporting; simulation depends on validated data and models."
+
+"13.1":
+  name: "Waste collection and environmental services"
+  pain: "Customer requests, collection routes, vehicle assignments, service completion and missed collections are tracked across dispatch and field channels."
+  unstructured: ["Service requests", "Route sheets", "Vehicle logs", "Collection confirmations", "Customer messages"]
+  structured: ["Request", "Location", "Waste type", "Quantity", "Route", "Vehicle", "Scheduled slot", "Completion proof", "Exception"]
+  journey: "ECI captures requests, coordinates dispatch follow-up and tracks proof of service."
+"13.2":
+  name: "Recycling and resource recovery"
+  pain: "Incoming material classification, weighbridge, sorting yield, contamination, processing and outbound buyer records need lot-level traceability."
+  unstructured: ["Weighbridge slips", "Material manifests", "Sorting records", "Quality tests", "Processing logs", "Buyer orders"]
+  structured: ["Inbound lot", "Source", "Material type", "Weight", "Contamination", "Recovery yield", "Batch", "Buyer", "Dispatch"]
+  journey: "ECI connects inbound-to-output evidence, retrieves processing procedures and flags traceability gaps."
+"13.3":
+  name: "Environmental compliance and reporting"
+  pain: "Permits, manifests, test results, disposal certificates, inspections and corrective actions need complete, current evidence."
+  unstructured: ["Permits", "Manifests", "Lab reports", "Certificates", "Inspection records", "Audit findings", "Corrective-action logs"]
+  structured: ["Site", "Permit", "Material", "Sample", "Test result", "Certificate", "Finding", "Corrective action", "Due date"]
+  journey: "ECI assembles compliance evidence and tracks review/corrective actions; authorised experts validate regulatory interpretation."
+
+"14.1":
+  name: "Mining and quarrying operations"
+  pain: "Shift handovers, equipment condition, permits, contractor activity, production records and unresolved hazards need continuity across crews."
+  unstructured: ["Shift logs", "Equipment reports", "Permits", "Contractor records", "Incident logs", "Production sheets"]
+  structured: ["Site", "Shift", "Asset", "Unresolved issue", "Permit", "Contractor", "Hazard reference", "Work order", "Owner", "Status"]
+  journey: "ECI prepares structured handovers, retrieves approved site procedures and tracks non-autonomous actions; safety decisions stay with authorised staff."
+"14.2":
+  name: "Mineral processing and natural-resource operations"
+  pain: "Feed material, plant parameters, lab assays, maintenance, product quality and dispatch records need to be connected for each production batch."
+  unstructured: ["Feed/lot records", "Process logs", "Lab assays", "Equipment logs", "QC reports", "Stock and dispatch documents"]
+  structured: ["Feed lot", "Material grade", "Process stage", "Parameter", "Assay result", "Product batch", "Yield", "Equipment", "Dispatch"]
+  journey: "ECI links batch/process evidence, retrieves approved procedures and supports exception and production reporting."
+
+"15.1":
+  name: "Testing laboratories"
+  pain: "Customer requests, sample identity, method selection, chain of custody, instrument calibration and report review require traceability."
+  unstructured: ["Test requests", "Sample registers", "Chain-of-custody forms", "Methods", "Calibration certificates", "Worksheets", "Results"]
+  structured: ["Job ID", "Customer", "Sample ID", "Method/version", "Instrument", "Calibration validity", "Result", "Reviewer", "Report status"]
+  journey: "ECI checks intake completeness, retrieves current approved methods and tracks technical review; it does not validate or certify results autonomously."
+"15.2":
+  name: "Inspection bodies"
+  pain: "Inspection scope, site access, checklists, photos, findings, corrective actions and client sign-off must be assembled for each inspection."
+  unstructured: ["Inspection requests", "Checklists", "Site photos", "Standards", "Field notes", "NCRs", "Client approvals"]
+  structured: ["Inspection ID", "Site", "Scope", "Standard/version", "Finding", "Evidence", "Severity", "Corrective action", "Inspector", "Status"]
+  journey: "ECI organises inspection evidence, drafts report structures and tracks corrective-action closure for authorised inspector review."
+"15.3":
+  name: "Calibration and certification services"
+  pain: "Equipment history, calibration procedures, reference standards, uncertainty records, certificate details and renewals must remain controlled."
+  unstructured: ["Equipment registers", "Calibration procedures", "Reference-standard certificates", "Worksheets", "Uncertainty calculations", "Certificate records"]
+  structured: ["Instrument ID", "Range", "Method", "Standard", "Calibration date", "Result", "Uncertainty", "Certificate ID", "Due date"]
+  journey: "ECI retrieves procedure/equipment history, checks required evidence and coordinates certificate review/renewal; authorised personnel approve certificates."
+
+"16.1":
+  name: "Interior design studios"
+  pain: "Client briefs, measurements, concepts, material selections, drawing revisions and approvals can be split across design tools and conversations."
+  unstructured: ["Client briefs", "Site measurements", "Mood boards", "CAD drawings", "Material schedules", "Review notes", "Approval messages"]
+  structured: ["Project", "Room/area", "Requirement", "Drawing revision", "Material", "Decision", "Approver", "Approval date"]
+  journey: "ECI summarises client decisions, surfaces the latest approved design context and tracks pending selections."
+"16.2":
+  name: "Fit-out and turnkey interiors"
+  pain: "Procurement, vendor lead times, site readiness, contractor progress, change orders, inspections and handover need coordination."
+  unstructured: ["BOQs", "Vendor quotes", "POs", "Delivery notes", "Site diaries", "Change requests", "Inspection reports", "Warranties"]
+  structured: ["Work package", "Material", "Supplier", "Quantity", "ETA", "Site area", "Contractor", "Change order", "Milestone", "Snag", "Warranty"]
+  journey: "ECI coordinates procurement/site dependencies, tracks change approvals and builds a complete handover evidence pack."
+
+"17.1":
+  name: "Automotive aftermarket products and car-care products"
+  pain: "Customers and dealers need accurate product application, compatibility, usage precautions, batch details, warranty and complaint handling; answers may vary across channels."
+  unstructured: ["Product datasheets", "Application/compatibility guides", "Usage instructions", "Safety documents", "Batch records", "Dealer orders", "Complaints", "Returns"]
+  structured: ["SKU", "Product type", "Application", "Compatible vehicle/surface", "Usage step", "Precaution", "Batch", "Dealer", "Complaint", "Return status"]
+  journey: "ECI answers from approved product instructions, retrieves order/batch context and coordinates dealer/customer support; it must not invent compatibility or safety claims."

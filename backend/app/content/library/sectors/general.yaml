@@ -1,0 +1,131 @@
+# Discovery-first content for companies without a usable sector classification. Built only from the cross-sector
+# patterns in [ECI] page 23; it never assumes an industry.
+id: general
+name: Your organisation
+group: discovery
+site_domain: other
+world: enterprise
+references: [sidbi]
+coverage: Organisations whose sector has not been confirmed yet.
+problem: >-
+  Across industries, the same patterns recur: information is scattered, repeated coordination consumes skilled time,
+  work gets stuck between teams, and actions need control and traceability.
+
+industry:
+  what: >-
+    We have not confirmed your industry yet, so this film shows the patterns NEBULA sees across every sector. Phase
+    Zero starts by understanding your actual work.
+  operations: [Finding information, Coordinating requests, Hand-offs between teams, Decisions and reporting]
+  workflows:
+    - {name: Information, detail: Documents and systems}
+    - {name: Requests, detail: Intake, checks and approvals}
+    - {name: Hand-offs, detail: Owners, queues and deadlines}
+    - {name: Decisions, detail: Summaries and management views}
+  requirements: [Approved answers, Governed actions, Visible ownership]
+  narration: >-
+    We have not confirmed your industry yet, so instead of guessing, this film shows the patterns NEBULA sees across
+    every sector, and how Phase Zero starts by understanding your actual work.
+
+pain_points:
+  - id: information
+    title: Information is scattered
+    source: Information is scattered; employees cannot find the right answer.
+    keywords: [information, document, find, search, knowledge, answer]
+    explanation: Approved answers live in documents, systems and people's heads, so employees spend time searching.
+    why: Knowledge grows in many tools without a shared, governed place.
+    root_causes: [Several versions of documents, Knowledge held by individuals, No permission-aware search]
+    operational_impact: Slow answers and inconsistent work.
+    business_impact: Time lost by skilled people.
+    example: A new employee asks colleagues for documents that exist but cannot be found.
+    roles: [All teams]
+    services: [enterprise, eci]
+    solution_areas: []
+    eci: [Permission-aware, source-grounded retrieval, Role-based assistants]
+    phases: [0, 1, 2, 3]
+    narration: >-
+      First, information is scattered. Approved answers sit in documents, systems and people's heads, so employees
+      spend time searching instead of working.
+    solution:
+      offer: Enterprise Transformation with ECI.
+      how: ECI unifies approved knowledge from documents and connected systems, with permission-aware, source-grounded retrieval and role-based assistants.
+      implementation: Identify the most-asked questions in Phase Zero, connect the approved sources, then introduce assistants.
+      value: Faster, consistent answers.
+      dependencies: Approved sources and owners.
+    solution_narration: For scattered information, ECI unifies approved knowledge and answers with sources.
+  - id: coordination
+    title: Repeated coordination consumes skilled time
+    source: Repeated coordination consumes skilled staff time.
+    keywords: [request, approval, reminder, follow-up, repetitive, manual, coordination]
+    explanation: Recurring requests are checked, routed and chased by hand, again and again.
+    why: There is no governed workflow for common requests.
+    root_causes: [Manual checks, Approvals by email, Reminders depend on individuals]
+    operational_impact: Slow turnaround.
+    business_impact: Skilled staff time spent on routine work.
+    example: The same approval is chased three times in one week.
+    roles: [Operations, Administration, Managers]
+    services: [enterprise, eci]
+    solution_areas: []
+    eci: [Governed workflows with intake, validation, approvals and reminders]
+    phases: [4]
+    narration: >-
+      Second, repeated coordination. Recurring requests are checked, routed and chased by hand, consuming skilled
+      people's time.
+    solution:
+      offer: Enterprise Transformation with ECI.
+      how: ECI turns recurring requests into governed workflows with intake, context gathering, validation, task creation, approvals, reminders and escalation.
+      implementation: Choose the top recurring request in Phase Zero and automate it with approvals.
+      value: Less routine effort and faster turnaround.
+      dependencies: Agreed rules and approvers.
+    solution_narration: For repeated coordination, ECI turns recurring requests into governed workflows with approvals.
+  - id: handoffs
+    title: Work gets stuck between teams
+    source: Work gets stuck between teams.
+    keywords: [handoff, stuck, team, owner, queue, deadline, delay]
+    explanation: Work waits at hand-offs because owners, queues and deadlines are not visible.
+    why: Each team tracks work in its own way.
+    root_causes: [No shared queue, Unclear owners, Deadlines tracked individually]
+    operational_impact: Delays and lost work.
+    business_impact: Missed commitments.
+    example: A request sits in a shared inbox because everyone assumes someone else owns it.
+    roles: [Team leads, Managers]
+    services: [enterprise, eci]
+    solution_areas: []
+    eci: [Operational visibility for owners, queues, deadlines and exceptions]
+    phases: [5, 6]
+    narration: >-
+      And third, work gets stuck between teams, because owners, queues and deadlines are not visible to everyone
+      involved.
+    solution:
+      offer: Enterprise Transformation with ECI.
+      how: ECI creates operational visibility for owners, queues, deadlines, dependencies, exceptions and hand-offs.
+      implementation: Map the hand-offs in Phase Zero, then build the operations view.
+      value: Fewer stuck requests and clear ownership.
+      dependencies: Connected work sources.
+    solution_narration: For stuck work, ECI shows every owner, queue and deadline in one view.
+
+phases:
+  0: {example: "Understand the organisation, its business model, users, workflows, systems and the outcome that matters most.", narration: "Phase Zero, Goals and Immersion. Because we have not confirmed your industry, everything starts here, with your goals first. NEBULA sits with your team to understand your business, users, workflows, systems and constraints, and agrees what success means before anything is designed."}
+  1: {example: "Establish identity, access, governance, integrations and data boundaries.", narration: "Phase One, Foundation. A trusted foundation is established: identity, access, governance, approved integrations, data boundaries and policies."}
+  2: {example: "Connect approved documents, records and systems so ECI can retrieve information with permissions and traceability.", narration: "Phase Two, Knowledge. Approved documents, records and systems are connected, so ECI can retrieve the right information with the right permissions and full traceability."}
+  3: {example: "Employees ask role-based assistants and receive sourced answers.", narration: "Phase Three, Assistants. Role-based assistants help employees understand information and prepare their next action, using your organisation's own context."}
+  4: {example: "A recurring request runs as a bounded workflow with validation and human approval.", narration: "Phase Four, Agents. Assistance becomes governed execution: bounded, multi-step tasks through approved tools, with permission checks and human approval where required."}
+  5: {example: "Owners, queues, hand-offs and deadlines appear in one view.", narration: "Phase Five, Operations. Work is coordinated across teams, with queues, owners, hand-offs, deadlines and exceptions visible and auditable."}
+  6: {example: "Explore what-if scenarios once suitable data and models exist.", narration: "Phase Six, Simulation. Later, where suitable data and models exist, accumulated context supports what-if exploration of process changes and capacity."}
+
+practical_example:
+  title: One recurring request, end to end
+  pain_point: coordination
+  current: [A request arrives by email, Someone checks it by hand, Approval is chased, Status is unclear]
+  service: Enterprise Transformation with ECI
+  contributions: {0: Choose the request and its success measure, 1: Connect sources with permissions, 2: Organise the rules and documents, 3: Answer the requester, 4: Validate and route for approval, 5: Track it to completion}
+  improved: [The request is captured by ECI, It is checked against approved rules, It is routed for approval, Owner and status are visible until completion]
+  integrations: [Email or forms, The system that holds the records]
+  approvals: [The named approver for the request type]
+  value: Less routine effort and a visible, owned process.
+  narration: >-
+    Here is how it comes together. A recurring request arrives. ECI captures it, checks it against approved rules,
+    routes it for approval and keeps its owner and status visible until it is complete. This is an illustrative example.
+
+subsectors: {}
+
+discovery_question: Which of these sounds most like your organisation?

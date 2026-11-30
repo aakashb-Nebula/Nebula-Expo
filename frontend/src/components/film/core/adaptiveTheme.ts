@@ -76,13 +76,25 @@ export interface AdaptiveTheme {
 
 export function getAdaptiveTheme(
   companyName: string,
-  domainId?: string,
+  domainId?: string | { id?: string; name?: string } | any,
   storyline?: ECIStoryline,
   isVerified: boolean = false
 ): AdaptiveTheme {
-  const nameLower = (companyName || '').toLowerCase();
-  const domLower = (domainId || storyline?.company_context?.domain_name || '').toLowerCase();
-  const envLower = (storyline?.industry_environment || '').toLowerCase();
+  const nameLower = (typeof companyName === 'string' ? companyName : String(companyName || '')).toLowerCase();
+
+  let resolvedDomain = '';
+  if (typeof domainId === 'string') {
+    resolvedDomain = domainId;
+  } else if (domainId && typeof domainId === 'object') {
+    resolvedDomain = (domainId as any).id || (domainId as any).name || '';
+  } else if (storyline?.company_context?.domain_name) {
+    resolvedDomain = typeof storyline.company_context.domain_name === 'string'
+      ? storyline.company_context.domain_name
+      : (storyline.company_context.domain_name as any)?.name || (storyline.company_context.domain_name as any)?.id || '';
+  }
+
+  const domLower = String(resolvedDomain || '').toLowerCase();
+  const envLower = String(storyline?.industry_environment || '').toLowerCase();
 
   // 1. Determine Archetype
   let archetype: IndustryArchetype = 'universal';
@@ -152,20 +164,26 @@ export function getAdaptiveTheme(
 
   let operationalCells: OperationalCell[] = [];
 
-  if (rawOps.length >= 2) {
-    operationalCells = rawOps.slice(0, 4).map((op, idx) => ({
-      stage: `STAGE 0${idx + 1}`,
-      name: op,
-      metric: 'Continuous Verified Flow',
-      status: 'Synchronized',
-    }));
-  } else if (rawProds.length >= 2) {
-    operationalCells = rawProds.slice(0, 4).map((prod, idx) => ({
-      stage: `PRODUCT LINE 0${idx + 1}`,
-      name: prod,
-      metric: 'Active Production Stream',
-      status: 'Operational',
-    }));
+  if (Array.isArray(rawOps) && rawOps.length >= 2) {
+    operationalCells = rawOps.slice(0, 4).map((op: any, idx: number) => {
+      const opName = typeof op === 'string' ? op : (op?.operation_name || op?.name || String(op || ''));
+      return {
+        stage: `STAGE 0${idx + 1}`,
+        name: opName,
+        metric: 'Continuous Verified Flow',
+        status: 'Synchronized',
+      };
+    });
+  } else if (Array.isArray(rawProds) && rawProds.length >= 2) {
+    operationalCells = rawProds.slice(0, 4).map((prod: any, idx: number) => {
+      const prodName = typeof prod === 'string' ? prod : (prod?.name || prod?.product_name || String(prod || ''));
+      return {
+        stage: `PRODUCT LINE 0${idx + 1}`,
+        name: prodName,
+        metric: 'Active Production Stream',
+        status: 'Operational',
+      };
+    });
   }
 
   // Fallback operational cells tailored to archetype

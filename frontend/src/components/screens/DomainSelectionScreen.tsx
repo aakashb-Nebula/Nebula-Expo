@@ -21,10 +21,30 @@ import { voiceService } from '../../services/voiceService';
 
 interface DomainSelectionScreenProps {
   companyName: string;
+  initialDomainId?: string;
   onWatchDomainVideo: (domainId: string, domainName: string) => void;
   onProceedToFilm: () => void;
   isLoading?: boolean;
+  /** Explore Industries from the home page: no company film; the primary action returns home. */
+  standalone?: boolean;
 }
+
+// The ten sectors, shown until GET /visitor/domains answers with the official descriptions. Names only: nothing here
+// claims results, figures or solutions.
+export const AUTHORITATIVE_DOMAINS: DomainChoice[] = (
+  [
+    ['manufacturing', 'Manufacturing, Engineering & EPC', 'Plants, foundries, fabrication and EPC contractors.', true, 'AI × Manufacturing'],
+    ['it-saas', 'Financial Services, FinTech & IT', 'Banks, insurers, FinTechs and IT companies.', true, 'AI × IT, SaaS & Startups'],
+    ['healthcare', 'Healthcare & Medtech', 'Doctors, clinics, hospitals and MedTech companies.', true, 'AI × Hospitals'],
+    ['agri', 'Agriculture and Agri-tech', 'Farms, estates, growers and agri-tech companies.', true, 'AI × Agri & Food'],
+    ['logistics', 'Logistics, Supply Chain & Fleet', 'Transporters, warehouses, distributors and fleets.', true, 'AI × Logistics & Fleet'],
+    ['hospitality', 'Hospitality, F&B & Retail', 'Hotels, restaurants, cafés, stores and chains.', true, 'AI × Hospitality, F&B & Retail'],
+    ['agencies', 'Sales Agencies, Traders & Enterprise Sales', 'Sales agencies, traders and enterprise sales teams.', true, 'AI × Agencies & Sales'],
+    ['education', 'Education and Research Institutions', 'Schools, colleges, universities and research institutes.', true, 'Nebula × Education'],
+    ['marketing', 'Marketing Communications and Digital Media Agencies', 'Ad, PR, content and digital media agencies.', false, 'Fallback to General Transformation Story'],
+    ['other', 'Other', 'Your domain isn\'t listed. See the general journey.', true, 'AI × Enterprise Transformation'],
+  ] as [string, string, string, boolean, string | undefined][]
+).map(([id, name, short, has_film, film_title]) => ({ id, name, short, introduction: '', has_film, film_title, fallback: !has_film, solutions: [], audiences: [] }));
 
 // Authoritative SVG icon paths extracted directly from DICONS in nebula.html
 const DICONS: Record<string, string> = {
@@ -42,31 +62,43 @@ const DICONS: Record<string, string> = {
 
 export const DomainSelectionScreen: React.FC<DomainSelectionScreenProps> = ({
   companyName,
+  initialDomainId,
   onWatchDomainVideo,
   onProceedToFilm,
   isLoading = false,
+  standalone = false,
 }) => {
-  const [domains, setDomains] = useState<DomainChoice[]>([]);
-  const [fetching, setFetching] = useState(true);
-  const [selectedId, setSelectedId] = useState<string>('manufacturing');
+  const [domains, setDomains] = useState<DomainChoice[]>(AUTHORITATIVE_DOMAINS);
+  const proceedLabel = standalone ? 'Back to home' : `Proceed to ${companyName} Transformation Film`;
+  const [selectedId, setSelectedId] = useState<string>(initialDomainId || 'manufacturing');
+
+  useEffect(() => {
+    if (initialDomainId) {
+      setSelectedId(initialDomainId);
+    }
+  }, [initialDomainId]);
 
   useEffect(() => {
     voiceService.speak(
-      `Explore Nebula's 10 Enterprise Domains. You can inspect any domain, play its original visualization, and continue to ${companyName}'s transformation film at any time.`
+      standalone
+        ? "Explore Nebula's ten industries. Choose any industry to see what we build and watch its film."
+        : `Explore Nebula's 10 Enterprise Domains. You can inspect any domain, play its original visualization, and continue to ${companyName}'s transformation film at any time.`
     );
 
-    const loadDomains = async () => {
-      try {
-        const list = await visitorApi.getDomains();
-        setDomains(list);
-      } catch (err) {
-        console.error('Failed to load domains:', err);
-      } finally {
-        setFetching(false);
-      }
-    };
-    loadDomains();
+    let isMounted = true;
+    visitorApi
+      .getDomains()
+      .then((list) => {
+        if (isMounted && Array.isArray(list) && list.length > 0) {
+          setDomains(list);
+        }
+      })
+      .catch((err) => {
+        console.warn('Backend domain list fallback used:', err);
+      });
+
     return () => {
+      isMounted = false;
       voiceService.stop();
     };
   }, [companyName]);
@@ -80,13 +112,17 @@ export const DomainSelectionScreen: React.FC<DomainSelectionScreenProps> = ({
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-nebula-teal/15 border border-nebula-teal/30 text-nebula-sage text-xs font-semibold tracking-wide mb-2">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Step 3 · Ten Enterprise Domains (Restored from Original HTML)</span>
+            <span>{standalone ? 'Explore Industries · Ten industries' : 'Ten industries'}</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-            Industry Domain Exploration
+            {standalone ? 'Explore Industries' : 'Industry Domain Exploration'}
           </h2>
-          <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed">
-            Select any of Nebula's 10 original sectors to see what we build, who it is for, and watch the original domain video. Explore multiple domains freely before watching <span className="text-nebula-sage font-semibold">{companyName}</span>'s transformation film.
+          <p className="text-xs sm:text-sm text-nebula-warmgrey mt-1 max-w-2xl leading-relaxed">
+            {standalone ? (
+              <>Select any of Nebula's ten industries to see what we build, who it is for, and watch its film.</>
+            ) : (
+              <>Select any of Nebula's 10 original sectors to see what we build, who it is for, and watch the original domain video. Explore multiple domains freely before watching <span className="text-nebula-sage font-semibold">{companyName}</span>'s transformation film.</>
+            )}
           </p>
         </div>
 
@@ -94,25 +130,29 @@ export const DomainSelectionScreen: React.FC<DomainSelectionScreenProps> = ({
         <div className="flex-shrink-0">
           <button
             onClick={onProceedToFilm}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-xl bg-gradient-to-r from-nebula-teal to-nebula-teal-dark border border-nebula-teal-light/50 text-white text-xs font-semibold shadow-lg hover:scale-105 active:scale-95 transition-all glow-teal"
+            disabled={isLoading}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-xl bg-gradient-to-r from-nebula-teal to-nebula-teal-dark border border-nebula-sage/50 text-white text-xs font-semibold shadow-lg hover:scale-105 active:scale-95 transition-all glow-teal disabled:opacity-75 disabled:pointer-events-none"
           >
-            <span>Proceed to {companyName} Transformation Film</span>
-            <ArrowRight className="w-4 h-4 text-nebula-sage" />
+            {isLoading ? (
+              <>
+                <Loader2 className="w-4 h-4 text-nebula-sage animate-spin" />
+                <span>Preparing {companyName} Film...</span>
+              </>
+            ) : (
+              <>
+                <span>{proceedLabel}</span>
+                <ArrowRight className="w-4 h-4 text-nebula-sage" />
+              </>
+            )}
           </button>
         </div>
       </div>
 
-      {fetching ? (
-        <div className="flex flex-col items-center justify-center py-24">
-          <Loader2 className="w-8 h-8 text-nebula-sage animate-spin mb-3" />
-          <span className="text-xs text-slate-400">Loading Authoritative Domain Framework...</span>
-        </div>
-      ) : (
-        <div className="space-y-8">
+      <div className="space-y-8">
           {/* 10 Domain Cards Grid (Original 5-column layout on large screens) */}
           <div>
-            <span className="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-3 block">
-              10 Authoritative Enterprise Sectors
+            <span className="text-xs uppercase tracking-wider text-nebula-coolgrey font-semibold mb-3 block">
+              Ten industries
             </span>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
               {domains.map((dom) => {
@@ -152,32 +192,25 @@ export const DomainSelectionScreen: React.FC<DomainSelectionScreenProps> = ({
                           />
                         </div>
 
-                        {dom.has_film ? (
-                          <span className="inline-flex items-center gap-1 text-[9px] font-semibold text-emerald-400 bg-emerald-950/60 border border-emerald-800/40 px-1.5 py-0.5 rounded-full" title="Original Video Ready">
-                            <Play className="w-2.5 h-2.5 fill-current" />
-                            Watch Video
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-[9px] font-semibold text-amber-400 bg-amber-950/60 border border-amber-800/40 px-1.5 py-0.5 rounded-full" title="No Video Asset in Source HTML">
-                            <AlertTriangle className="w-2.5 h-2.5" />
-                            No Video
-                          </span>
-                        )}
+                        <span className="inline-flex items-center gap-1 text-[9px] font-semibold text-nebula-sage bg-nebula-teal-dark/60 border border-nebula-teal/40 px-1.5 py-0.5 rounded-full">
+                          <Play className="w-2.5 h-2.5 fill-current" />
+                          Film
+                        </span>
                       </div>
 
                       <h3 className="text-xs font-bold text-white line-clamp-1 group-hover:text-nebula-sage transition-colors">
                         {dom.name}
                       </h3>
-                      <p className="text-[11px] text-slate-300 line-clamp-2 mt-1 leading-snug">
+                      <p className="text-[11px] text-nebula-warmgrey line-clamp-2 mt-1 leading-snug">
                         {dom.short}
                       </p>
                     </div>
 
                     <div className="mt-3 pt-2 border-t border-nebula-sage/10 flex items-center justify-between">
-                      <span className="text-[10px] text-slate-400">
+                      <span className="text-[10px] text-nebula-coolgrey">
                         {dom.solutions?.length ? `${dom.solutions.length} solutions` : 'General'}
                       </span>
-                      <span className="text-[10px] font-semibold text-emerald-400 group-hover:underline flex items-center gap-1">
+                      <span className="text-[10px] font-semibold text-nebula-sage group-hover:underline flex items-center gap-1">
                         <span>Click to Play</span>
                         <Play className="w-2.5 h-2.5 fill-current" />
                       </span>
@@ -219,18 +252,18 @@ export const DomainSelectionScreen: React.FC<DomainSelectionScreenProps> = ({
                             {selectedDomain.name}
                           </h3>
                           {selectedDomain.has_film ? (
-                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400 bg-emerald-950/60 border border-emerald-800/40 px-2.5 py-0.5 rounded-full">
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-nebula-sage bg-nebula-teal-dark/60 border border-nebula-teal/40 px-2.5 py-0.5 rounded-full">
                               <Film className="w-3.5 h-3.5" />
                               Original Video Available
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-400 bg-amber-950/60 border border-amber-800/40 px-2.5 py-0.5 rounded-full">
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-nebula-blush bg-nebula-plum/60 border border-nebula-crimson/40 px-2.5 py-0.5 rounded-full">
                               <AlertTriangle className="w-3.5 h-3.5" />
                               Video Asset Missing in Source HTML
                             </span>
                           )}
                         </div>
-                        <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-3xl leading-relaxed">
+                        <p className="text-xs sm:text-sm text-nebula-warmgrey mt-1 max-w-3xl leading-relaxed">
                           {selectedDomain.introduction || selectedDomain.short}
                         </p>
                       </div>
@@ -238,19 +271,13 @@ export const DomainSelectionScreen: React.FC<DomainSelectionScreenProps> = ({
 
                     {/* Action: Play Original Domain Video */}
                     <div className="flex-shrink-0 flex items-center gap-3">
-                      {selectedDomain.has_film ? (
-                        <button
-                          onClick={() => onWatchDomainVideo(selectedDomain.id, selectedDomain.name)}
-                          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-all shadow-md hover:scale-105 active:scale-95"
-                        >
-                          <Play className="w-4 h-4 fill-current" />
-                          <span>Watch Original Video · {selectedDomain.film_title || selectedDomain.name}</span>
-                        </button>
-                      ) : (
-                        <div className="px-4 py-2 rounded-xl bg-amber-950/40 border border-amber-700/40 text-amber-300 text-xs font-medium">
-                          No embedded video in source HTML
-                        </div>
-                      )}
+                      <button
+                        onClick={() => onWatchDomainVideo(selectedDomain.id, selectedDomain.name)}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-nebula-teal hover:bg-nebula-slate text-white text-xs font-semibold transition-colors shadow-md"
+                      >
+                        <Play className="w-4 h-4 fill-current" />
+                        <span>Watch the industry film</span>
+                      </button>
                     </div>
                   </div>
 
@@ -260,7 +287,7 @@ export const DomainSelectionScreen: React.FC<DomainSelectionScreenProps> = ({
                     <div className="space-y-4">
                       {selectedDomain.audiences && selectedDomain.audiences.length > 0 && (
                         <div className="p-4 rounded-2xl bg-nebula-surface-950/60 border border-nebula-sage/10">
-                          <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 mb-2.5">
+                          <h4 className="text-xs font-semibold uppercase tracking-wider text-nebula-coolgrey flex items-center gap-1.5 mb-2.5">
                             <Users className="w-3.5 h-3.5 text-nebula-sage" />
                             <span>Who It's For</span>
                           </h4>
@@ -268,7 +295,7 @@ export const DomainSelectionScreen: React.FC<DomainSelectionScreenProps> = ({
                             {selectedDomain.audiences.map((aud, i) => (
                               <span
                                 key={i}
-                                className="px-3 py-1 rounded-lg bg-nebula-surface-800 text-xs font-medium text-slate-200 border border-nebula-sage/15"
+                                className="px-3 py-1 rounded-lg bg-nebula-surface-800 text-xs font-medium text-nebula-warmgrey border border-nebula-sage/15"
                               >
                                 {aud}
                               </span>
@@ -286,7 +313,7 @@ export const DomainSelectionScreen: React.FC<DomainSelectionScreenProps> = ({
                           <h4 className="text-sm sm:text-base font-semibold text-white leading-snug">
                             {selectedDomain.story.copy.h ? selectedDomain.story.copy.h.join('') : 'Software built around your operations.'}
                           </h4>
-                          <p className="text-xs text-slate-300 leading-relaxed">
+                          <p className="text-xs text-nebula-warmgrey leading-relaxed">
                             {selectedDomain.story.copy.sub}
                           </p>
                         </div>
@@ -302,17 +329,17 @@ export const DomainSelectionScreen: React.FC<DomainSelectionScreenProps> = ({
                         </h4>
 
                         {selectedDomain.story.centre && (
-                          <div className="text-xs text-slate-300">
+                          <div className="text-xs text-nebula-warmgrey">
                             <strong className="text-white">Focal Operation:</strong> {selectedDomain.story.centre}
                           </div>
                         )}
 
                         {selectedDomain.story.depts && selectedDomain.story.depts.length > 0 && (
                           <div>
-                            <span className="text-[11px] text-slate-400 block mb-1">Departments Mapped:</span>
+                            <span className="text-[11px] text-nebula-coolgrey block mb-1">Departments Mapped:</span>
                             <div className="flex flex-wrap gap-1.5">
                               {selectedDomain.story.depts.map((d, i) => (
-                                <span key={i} className="px-2 py-0.5 rounded bg-nebula-surface-800 text-[11px] text-slate-300">
+                                <span key={i} className="px-2 py-0.5 rounded bg-nebula-surface-800 text-[11px] text-nebula-warmgrey">
                                   {d}
                                 </span>
                               ))}
@@ -322,7 +349,7 @@ export const DomainSelectionScreen: React.FC<DomainSelectionScreenProps> = ({
 
                         {selectedDomain.story.flows && selectedDomain.story.flows.length > 0 && (
                           <div>
-                            <span className="text-[11px] text-slate-400 block mb-1">Workflows Automated:</span>
+                            <span className="text-[11px] text-nebula-coolgrey block mb-1">Workflows Automated:</span>
                             <div className="flex flex-wrap gap-1.5">
                               {selectedDomain.story.flows.map((f, i) => (
                                 <span key={i} className="px-2 py-0.5 rounded bg-nebula-teal/15 text-[11px] text-nebula-sage border border-nebula-teal/20">
@@ -335,10 +362,10 @@ export const DomainSelectionScreen: React.FC<DomainSelectionScreenProps> = ({
 
                         {selectedDomain.story.systems && selectedDomain.story.systems.length > 0 && (
                           <div>
-                            <span className="text-[11px] text-slate-400 block mb-1">Connected Systems:</span>
+                            <span className="text-[11px] text-nebula-coolgrey block mb-1">Connected Systems:</span>
                             <div className="flex flex-wrap gap-1.5">
                               {selectedDomain.story.systems.map((s, i) => (
-                                <span key={i} className="px-2 py-0.5 rounded bg-nebula-surface-800 text-[11px] text-slate-300">
+                                <span key={i} className="px-2 py-0.5 rounded bg-nebula-surface-800 text-[11px] text-nebula-warmgrey">
                                   {s}
                                 </span>
                               ))}
@@ -346,12 +373,6 @@ export const DomainSelectionScreen: React.FC<DomainSelectionScreenProps> = ({
                           </div>
                         )}
 
-                        {selectedDomain.story.goals && (
-                          <div className="pt-1 text-xs">
-                            <span className="text-slate-400">Target Metrics: </span>
-                            <strong className="text-emerald-400">{selectedDomain.story.goals}</strong>
-                          </div>
-                        )}
                       </div>
                     )}
                   </div>
@@ -359,7 +380,7 @@ export const DomainSelectionScreen: React.FC<DomainSelectionScreenProps> = ({
                   {/* Bottom Row: What We Build (Solutions list from original HTML) */}
                   {selectedDomain.solutions && selectedDomain.solutions.length > 0 && (
                     <div className="pt-4 border-t border-nebula-sage/15 space-y-3">
-                      <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                      <h4 className="text-xs font-semibold uppercase tracking-wider text-nebula-coolgrey flex items-center gap-1.5">
                         <Workflow className="w-3.5 h-3.5 text-nebula-sage" />
                         <span>What We Build · Domain Specific Solutions</span>
                       </h4>
@@ -373,7 +394,7 @@ export const DomainSelectionScreen: React.FC<DomainSelectionScreenProps> = ({
                               {sol.title}
                             </span>
                             {sol.description && (
-                              <p className="text-[11px] text-slate-400 leading-snug">
+                              <p className="text-[11px] text-nebula-coolgrey leading-snug">
                                 {sol.description}
                               </p>
                             )}
@@ -385,16 +406,28 @@ export const DomainSelectionScreen: React.FC<DomainSelectionScreenProps> = ({
 
                   {/* Bottom Action Footer */}
                   <div className="pt-4 border-t border-nebula-sage/15 flex flex-col sm:flex-row items-center justify-between gap-3">
-                    <span className="text-xs text-slate-400">
-                      Explore any sector above or continue to the company-specific ECI film.
+                    <span className="text-xs text-nebula-coolgrey">
+                      {standalone
+                        ? 'Explore any industry above, or return home to explore your own organisation.'
+                        : 'Explore any sector above or continue to the company-specific ECI film.'}
                     </span>
 
                     <button
                       onClick={onProceedToFilm}
-                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-nebula-surface-800 hover:bg-nebula-teal/20 border border-nebula-sage/30 text-xs font-semibold text-white transition-all shadow"
+                      disabled={isLoading}
+                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-nebula-surface-800 hover:bg-nebula-teal/20 border border-nebula-sage/30 text-xs font-semibold text-white transition-all shadow disabled:opacity-75 disabled:pointer-events-none"
                     >
-                      <span>Proceed to {companyName} Transformation Film</span>
-                      <ArrowRight className="w-4 h-4 text-nebula-sage" />
+                      {isLoading ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 text-nebula-sage animate-spin" />
+                          <span>Preparing Film...</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>{proceedLabel}</span>
+                          <ArrowRight className="w-4 h-4 text-nebula-sage" />
+                        </>
+                      )}
                     </button>
                   </div>
                 </div>
@@ -402,7 +435,6 @@ export const DomainSelectionScreen: React.FC<DomainSelectionScreenProps> = ({
             </AnimatePresence>
           )}
         </div>
-      )}
     </div>
   );
 };

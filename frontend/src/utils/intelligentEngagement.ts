@@ -12,10 +12,12 @@
  * 4. Company-specific service recommendations explaining why each service is relevant,
  *    what capability it introduces, and its role in the transformation journey.
  * 5. Strict evidence integrity: no fabricated ROI figures, no fake pricing or timelines,
- *    clear illustrative disclosure for unverified enterprises, and 100% IP ownership guarantees.
+ *    clear illustrative disclosure for unverified enterprises, and no promises the site does not make.
+ *    Reasons say what a service could help with; they never state facts about the company's operations.
  */
 
 import type { CustomerPresentationContent, ECIStoryline } from '../types/visitor';
+import { NEBULA } from '../content/nebulaContent';
 
 export interface AuthoritativeNebulaService {
   id: string;
@@ -167,28 +169,11 @@ export const NEBULA_AUTHORITATIVE_SERVICES: AuthoritativeNebulaService[] = [
 // ============================================================================
 // 2. AUTHORITATIVE 4-STEP DELIVERY MODEL (nebula.html Source of Truth)
 // ============================================================================
-export const NEBULA_DELIVERY_STEPS: AuthoritativeDeliveryStep[] = [
-  {
-    stepNumber: 1,
-    title: 'Discover, together',
-    description: 'Start with an eight-hour immersion where your team and our solutions architects map tasks, score automation potential, and establish a baseline ROI.',
-  },
-  {
-    stepNumber: 2,
-    title: 'Lay the foundation',
-    description: 'Unify fragmented spreadsheets, paper forms, and disconnected databases into one trusted operational data layer with enterprise security.',
-  },
-  {
-    stepNumber: 3,
-    title: 'Build: two ways, your choice',
-    description: 'Deploy bespoke agentic workflows, conversational assistants, and computer vision systems tailored to your shop-floor or office operations.',
-  },
-  {
-    stepNumber: 4,
-    title: 'Own it, grow it',
-    description: 'Transfer complete system ownership and code to your internal team while upskilling your workforce to maintain and extend the solutions.',
-  },
-];
+export const NEBULA_DELIVERY_STEPS: AuthoritativeDeliveryStep[] = NEBULA.delivery.map((d, i) => ({
+  stepNumber: i + 1,
+  title: d.title,
+  description: d.text,
+}));
 
 // ============================================================================
 // 3. AUTHORITATIVE 23-COURSE UPSKILL CATALOGUE (nebula.html Source of Truth)
@@ -225,7 +210,7 @@ export const NEBULA_UPSKILL_CATALOGUE: AuthoritativeUpskillCourse[] = [
     moduleCount: 7,
     sampleModules: ['ChatGPT and Claude for daily work', 'NotebookLM for grounded knowledge', 'Personal productivity systems'],
     targetedRoles: ['Frontline Workforce', 'Department Coordinators', 'Knowledge Workers'],
-    capstoneOutcome: 'Automated personal knowledge workspace saving 5+ hours weekly.',
+    capstoneOutcome: 'A personal knowledge workspace for documents, meetings and repeatable tasks.',
   },
   {
     id: 'vibe-coding-ai-apps',
@@ -258,7 +243,7 @@ export const NEBULA_UPSKILL_CATALOGUE: AuthoritativeUpskillCourse[] = [
     moduleCount: 7,
     sampleModules: ['Local model deployment (Ollama / vLLM)', 'RAG architecture on private documents', 'Quantization & latency tuning'],
     targetedRoles: ['Enterprise Architects', 'DevOps & Infrastructure Leads', 'AI Engineers'],
-    capstoneOutcome: 'Self-hosted air-gapped LLM inference cluster with zero cloud data egress.',
+    capstoneOutcome: 'A locally hosted language model serving a private document set.',
   },
   {
     id: 'n8n-workflow-automation',
@@ -291,7 +276,7 @@ export const NEBULA_UPSKILL_CATALOGUE: AuthoritativeUpskillCourse[] = [
     moduleCount: 8,
     sampleModules: ['Agent architecture & tool binding', 'Supervisor-worker coordination', 'Human-in-the-loop sign-off cards'],
     targetedRoles: ['Senior Engineers', 'Process Architects', 'Operations Leads'],
-    capstoneOutcome: 'Production-ready multi-agent triage system with supervisor sign-off.',
+    capstoneOutcome: 'A multi-agent triage workflow with supervisor sign-off.',
   },
   {
     id: 'applied-ml-data-intelligence',
@@ -302,7 +287,7 @@ export const NEBULA_UPSKILL_CATALOGUE: AuthoritativeUpskillCourse[] = [
     moduleCount: 7,
     sampleModules: ['Data cleaning & telemetry structuring', 'Feature engineering for predictive maintenance', 'Model evaluation & drift detection'],
     targetedRoles: ['Data Specialists', 'Quality Engineers', 'Operations Analysts'],
-    capstoneOutcome: 'Predictive equipment failure warning model trained on real sensor logs.',
+    capstoneOutcome: 'A predictive-maintenance model built on sample sensor logs.',
   },
   {
     id: 'computer-vision-multimodal-ai',
@@ -313,7 +298,7 @@ export const NEBULA_UPSKILL_CATALOGUE: AuthoritativeUpskillCourse[] = [
     moduleCount: 7,
     sampleModules: ['Object detection & segmentation (YOLO)', 'Optical defect classification', 'Edge camera integration on production lines'],
     targetedRoles: ['Plant Managers', 'Quality Assurance Leads', 'Automation Engineers'],
-    capstoneOutcome: 'Sub-second visual inspection pipeline running on shopfloor edge camera.',
+    capstoneOutcome: 'A visual inspection pipeline on an edge camera.',
   },
   {
     id: 'ai-production-manufacturing',
@@ -335,7 +320,7 @@ export const NEBULA_UPSKILL_CATALOGUE: AuthoritativeUpskillCourse[] = [
     moduleCount: 6,
     sampleModules: ['Clinical record summarization', 'Medical imaging assist protocols', 'Regulatory patient data governance'],
     targetedRoles: ['Healthcare Informaticists', 'Clinical Administrators'],
-    capstoneOutcome: 'HIPAA-compliant patient discharge summary assistant.',
+    capstoneOutcome: 'A discharge-summary assistant prototype with privacy controls.',
   },
   {
     id: 'digital-twins-engineering',
@@ -346,7 +331,7 @@ export const NEBULA_UPSKILL_CATALOGUE: AuthoritativeUpskillCourse[] = [
     moduleCount: 7,
     sampleModules: ['Simulation modeling with real sensor telemetry', 'Virtual stress testing and what-if analysis', 'Closed-loop calibration'],
     targetedRoles: ['R&D Engineers', 'Test Bench Leads', 'Simulation Architects'],
-    capstoneOutcome: 'Interactive 3D digital twin calibrated against live telemetry test runs.',
+    capstoneOutcome: 'An interactive digital twin of a sample process.',
   },
   {
     id: 'robotics-foundations-kinematics',
@@ -489,30 +474,30 @@ export function buildIntelligentEngagement(
     recommendedServices.push(
       {
         service: NEBULA_AUTHORITATIVE_SERVICES.find((s) => s.id === 'svc-phase0')!,
-        relevanceReason: `Establishes an 8-hour diagnostic with ${companyName}'s plant leads, mapping task frequency and casting defect latency into a quantified ROI baseline.`,
-        capabilityIntroduced: 'Quantified task inventory and baseline ROI model that directly funds subsequent deployment phases.',
-        transformationRole: 'Phase 0 Gateway: Discovers and prioritizes highest-leverage shopfloor interventions.',
+        relevanceReason: `An eight-hour immersion with the ${companyName} team to map everyday tasks, how often they happen and how long they take, and to set a baseline from your own data.`,
+        capabilityIntroduced: 'A task inventory and a baseline measured with your team.',
+        transformationRole: 'Phase 0: decide together which shop-floor work to look at first.',
         isPrimaryAnchor: true,
       },
       {
         service: NEBULA_AUTHORITATIVE_SERVICES.find((s) => s.id === 'svc-agent')!,
-        relevanceReason: `Deploys sub-second telemetry and in-line quality agents that flag mold temperature and acoustic deviations before scrap occurs.`,
-        capabilityIntroduced: 'Multi-step autonomous anomaly detection coupled with human supervisor authorization gates.',
-        transformationRole: 'Phase 4 Execution: Automates operational intervention under supervisory sign-off.',
+        relevanceReason: `Could help teams carry out multi-step work, such as collecting quality records and drafting a report, with a person approving each important step.`,
+        capabilityIntroduced: 'Multi-step workflows with human approval gates.',
+        transformationRole: 'Phase 4: agents prepare the work, people sign it off.',
         isPrimaryAnchor: false,
       },
       {
         service: NEBULA_AUTHORITATIVE_SERVICES.find((s) => s.id === 'svc-twins')!,
-        relevanceReason: `Creates physics-calibrated digital twin models of casting and machining workflows to test parameter tweaks with zero shopfloor downtime.`,
-        capabilityIntroduced: 'Virtual what-if parameter stress-testing before committing capital or altering live production runs.',
-        transformationRole: 'Phase 6 Mastery: Achieves predictive operational equilibrium through closed-loop simulation.',
+        relevanceReason: `Could model a process so that changes are explored virtually before anyone tries them on the line.`,
+        capabilityIntroduced: 'What-if exploration before a change is made in production.',
+        transformationRole: 'Phase 6: compare scenarios before deciding.',
         isPrimaryAnchor: false,
       },
       {
         service: NEBULA_AUTHORITATIVE_SERVICES.find((s) => s.id === 'svc-found')!,
-        relevanceReason: `Unifies legacy PLC telemetry, furnace logs, and ERP work orders into one secure operational data layer.`,
-        capabilityIntroduced: 'Non-disruptive telemetry integration bridging legacy machinery to intelligent context.',
-        transformationRole: 'Phase 1 Foundation: Establishes single source of truth across plant records.',
+        relevanceReason: `Could bring records from machines, quality and work orders into one trusted layer with access rules.`,
+        capabilityIntroduced: 'Connected records with guardrails.',
+        transformationRole: 'Phase 1: one trusted place for plant records.',
         isPrimaryAnchor: false,
       }
     );
@@ -522,30 +507,30 @@ export function buildIntelligentEngagement(
     recommendedServices.push(
       {
         service: NEBULA_AUTHORITATIVE_SERVICES.find((s) => s.id === 'svc-phase0')!,
-        relevanceReason: `Conducts an 8-hour architecture diagnostic with IT leadership to map release bottlenecks, custom code dependencies, and regression costs.`,
-        capabilityIntroduced: 'Scored migration impact surface and quantified baseline savings roadmap.',
-        transformationRole: 'Phase 0 Gateway: Prioritizes critical release and migration milestones.',
+        relevanceReason: `An eight-hour immersion with your IT team to map delivery and support work and choose where AI fits first.`,
+        capabilityIntroduced: 'A task inventory and a baseline measured with your team.',
+        transformationRole: 'Phase 0: decide together which work to look at first.',
         isPrimaryAnchor: true,
       },
       {
         service: NEBULA_AUTHORITATIVE_SERVICES.find((s) => s.id === 'svc-agent')!,
-        relevanceReason: `Automates cross-repository regression testing and migration dependency verification across staging environments.`,
-        capabilityIntroduced: 'Autonomous multi-step test orchestration with architect-in-the-loop deployment gates.',
-        transformationRole: 'Phase 4 Execution: Replaces manual testing batches with intelligent CI/CD guardrails.',
+        relevanceReason: `Could help prepare test evidence and dependency checks across repositories, with engineers approving the result.`,
+        capabilityIntroduced: 'Multi-step workflows with architect approval.',
+        transformationRole: 'Phase 4: agents prepare, engineers decide.',
         isPrimaryAnchor: false,
       },
       {
         service: NEBULA_AUTHORITATIVE_SERVICES.find((s) => s.id === 'svc-know')!,
-        relevanceReason: `Indexes legacy custom code, transport logs, and schema documentation into a continuous enterprise knowledge graph.`,
-        capabilityIntroduced: 'Searchable semantic memory connecting engineering documentation to live production repositories.',
-        transformationRole: 'Phase 2 Knowledge: Surfaces trapped institutional architectural logic.',
+        relevanceReason: `Could index documentation, design notes and support history so answers come with their sources.`,
+        capabilityIntroduced: 'Searchable memory with citations.',
+        transformationRole: 'Phase 2: make existing knowledge easy to find.',
         isPrimaryAnchor: false,
       },
       {
         service: NEBULA_AUTHORITATIVE_SERVICES.find((s) => s.id === 'svc-assist')!,
-        relevanceReason: `Deploys internal coding and migration copilots for developers while retaining 100% intellectual property ownership.`,
-        capabilityIntroduced: 'Role-based assistive intelligence drafting code diffs under developer authority.',
-        transformationRole: 'Phase 3 Copilots: Accelerates developer throughput with complete data privacy.',
+        relevanceReason: `Could give developers and consultants assistants that work with your own material.`,
+        capabilityIntroduced: 'Role-based assistants; developers stay in control.',
+        transformationRole: 'Phase 3: assistants for everyday work.',
         isPrimaryAnchor: false,
       }
     );
@@ -555,30 +540,30 @@ export function buildIntelligentEngagement(
     recommendedServices.push(
       {
         service: NEBULA_AUTHORITATIVE_SERVICES.find((s) => s.id === 'svc-ops')!,
-        relevanceReason: `Synchronizes pit-to-port telematics across haul fleets, excavators, and rail rakes for unified operational visibility.`,
-        capabilityIntroduced: 'Cross-equipment coordination and live dispatch optimization under superintendent oversight.',
-        transformationRole: 'Phase 5 Integration: Harmonizes asset rhythm across distributed operational sites.',
+        relevanceReason: `Could bring fleet, site and dispatch information into one operations view.`,
+        capabilityIntroduced: 'One operations view, with people deciding.',
+        transformationRole: 'Phase 5: teams work from the same picture.',
         isPrimaryAnchor: true,
       },
       {
         service: NEBULA_AUTHORITATIVE_SERVICES.find((s) => s.id === 'svc-agent')!,
-        relevanceReason: `Detects hydraulic pressure harmonic anomalies and automatically reserves rebuild centre bays before field blowouts occur.`,
-        capabilityIntroduced: 'Predictive component maintenance dispatch with 1-click superintendent sign-off cards.',
-        transformationRole: 'Phase 4 Execution: Converts emergency pit stalls into planned rebuilds.',
+        relevanceReason: `Could help prepare maintenance requests and their paperwork for a supervisor's approval.`,
+        capabilityIntroduced: 'Prepared requests with supervisor sign-off.',
+        transformationRole: 'Phase 4: agents prepare, people approve.',
         isPrimaryAnchor: false,
       },
       {
         service: NEBULA_AUTHORITATIVE_SERVICES.find((s) => s.id === 'svc-twins')!,
-        relevanceReason: `Simulates pit gradient changes and haul truck payload stress virtually to optimize fleet fuel and component life.`,
-        capabilityIntroduced: 'Physics-based heavy equipment simulation modeling.',
-        transformationRole: 'Phase 6 Mastery: Predicts component fatigue envelopes under extreme operating conditions.',
+        relevanceReason: `Could model routes or site plans so options are compared before they are used.`,
+        capabilityIntroduced: 'Scenario simulation.',
+        transformationRole: 'Phase 6: compare scenarios before deciding.',
         isPrimaryAnchor: false,
       },
       {
         service: NEBULA_AUTHORITATIVE_SERVICES.find((s) => s.id === 'svc-phase0')!,
-        relevanceReason: `Diagnostic immersion mapping equipment downtime costs and haul cycle bottlenecks to establish baseline ROI.`,
-        capabilityIntroduced: 'Quantified fleet asset availability model.',
-        transformationRole: 'Phase 0 Gateway: Grounds transformation in verified pit economics.',
+        relevanceReason: `An eight-hour immersion to map everyday operational tasks and set a baseline from your own data.`,
+        capabilityIntroduced: 'A task inventory and a baseline measured with your team.',
+        transformationRole: 'Phase 0: start from your own numbers.',
         isPrimaryAnchor: false,
       }
     );
@@ -588,30 +573,30 @@ export function buildIntelligentEngagement(
     recommendedServices.push(
       {
         service: NEBULA_AUTHORITATIVE_SERVICES.find((s) => s.id === 'svc-phase0')!,
-        relevanceReason: `The structured 8-hour diagnostic where ${companyName}'s leadership maps workflows, scores automation potential, and sets verified ROI baselines.`,
-        capabilityIntroduced: 'Ranked, quantified AI opportunity roadmap where each phase pays for the next.',
-        transformationRole: 'Phase 0 Gateway: The indispensable first step for every transformation.',
+        relevanceReason: `An eight-hour immersion where the ${companyName} team maps its workflows, looks at where AI fits and sets a baseline.`,
+        capabilityIntroduced: 'A ranked list of use cases and a baseline.',
+        transformationRole: 'Phase 0: the first step.',
         isPrimaryAnchor: true,
       },
       {
         service: NEBULA_AUTHORITATIVE_SERVICES.find((s) => s.id === 'svc-found')!,
-        relevanceReason: `Unifies fragmented software records, spreadsheets, and databases into one trusted operational context layer.`,
-        capabilityIntroduced: 'Enterprise data fabric with DPDP compliance and security guardrails from day one.',
-        transformationRole: 'Phase 1 Foundation: Establishes dependable data memory.',
+        relevanceReason: `Could connect records, spreadsheets and databases into one trusted layer.`,
+        capabilityIntroduced: 'Connected records with guardrails from day one.',
+        transformationRole: 'Phase 1: a dependable base.',
         isPrimaryAnchor: false,
       },
       {
         service: NEBULA_AUTHORITATIVE_SERVICES.find((s) => s.id === 'svc-assist')!,
-        relevanceReason: `Equips frontline and operational teams with secure conversational assistants while staff retain final approval authority.`,
-        capabilityIntroduced: 'Role-based assistive intelligence that drafts, searches, and calculates safely.',
-        transformationRole: 'Phase 3 Copilots: Augments workforce capability with zero capital risk.',
+        relevanceReason: `Could give teams assistants that draft and search, while people keep the final say.`,
+        capabilityIntroduced: 'Role-based assistants.',
+        transformationRole: 'Phase 3: assistants for everyday work.',
         isPrimaryAnchor: false,
       },
       {
         service: NEBULA_AUTHORITATIVE_SERVICES.find((s) => s.id === 'svc-agent')!,
-        relevanceReason: `Deploys autonomous agents that execute multi-step workflows across systems with explicit human sign-offs.`,
-        capabilityIntroduced: 'Governed multi-agent process orchestration.',
-        transformationRole: 'Phase 4 Execution: Closes operational latency across departmental handoffs.',
+        relevanceReason: `Could prepare multi-step work across systems, with explicit human sign-off.`,
+        capabilityIntroduced: 'Governed workflows.',
+        transformationRole: 'Phase 4: smoother handoffs between teams.',
         isPrimaryAnchor: false,
       }
     );
@@ -625,26 +610,26 @@ export function buildIntelligentEngagement(
       {
         course: NEBULA_UPSKILL_CATALOGUE.find((c) => c.id === 'computer-vision-multimodal-ai')!,
         roleAudience: 'Plant Managers & Quality Assurance Leads',
-        whyRelevant: `Enables plant teams to inspect, tune, and maintain in-line camera models that flag casting porosity and surface defects.`,
-        workforceEnablementRole: 'Quality leads own and calibrate optical inspection models without vendor dependency.',
+        whyRelevant: `Introduces plant teams to building and maintaining visual inspection models.`,
+        workforceEnablementRole: 'For quality teams who want to understand and run inspection models.',
       },
       {
         course: NEBULA_UPSKILL_CATALOGUE.find((c) => c.id === 'ai-production-manufacturing')!,
         roleAudience: 'Production Heads & Shopfloor Supervisors',
-        whyRelevant: `Connects AI to OEE tracking, scrap reduction, dynamic batch scheduling, and parameter tuning.`,
-        workforceEnablementRole: 'Shopfloor supervisors lead AI-driven production rhythms and daily shift standups.',
+        whyRelevant: `Introduces AI for production planning, quality and maintenance.`,
+        workforceEnablementRole: 'For supervisors who will use AI in daily work.',
       },
       {
         course: NEBULA_UPSKILL_CATALOGUE.find((c) => c.id === 'digital-twins-engineering')!,
         roleAudience: 'Engineering & R&D Leads',
-        whyRelevant: `Teaches engineers to build simulation models calibrated against real plant sensor telemetry.`,
-        workforceEnablementRole: 'R&D engineers test line reconfigurations virtually before committing capital.',
+        whyRelevant: `Introduces engineers to simulation models and digital twins.`,
+        workforceEnablementRole: 'For engineers who want to explore changes virtually.',
       },
       {
         course: NEBULA_UPSKILL_CATALOGUE.find((c) => c.id === 'ai-productivity-knowledge-work')!,
         roleAudience: 'Frontline Technicians & Department Coordinators',
-        whyRelevant: `Provides immediate daily productivity tools for SOP search, shift handover logs, and equipment lookups.`,
-        workforceEnablementRole: 'Frontline workers use grounded AI daily while retaining supervisory judgment.',
+        whyRelevant: `Practical tools for documents, meetings and repeatable knowledge tasks.`,
+        workforceEnablementRole: 'For teams who work with documents every day.',
       }
     );
   } else if (domainLower.includes('it') || domainLower.includes('cloud') || domainLower.includes('saas') || domainLower.includes('software')) {
@@ -653,25 +638,25 @@ export function buildIntelligentEngagement(
         course: NEBULA_UPSKILL_CATALOGUE.find((c) => c.id === 'ai-agents-enterprise-workflows')!,
         roleAudience: 'Senior Engineers & IT Architects',
         whyRelevant: `Teaches internal engineering teams to build, govern, and monitor multi-agent workflows across enterprise software.`,
-        workforceEnablementRole: 'Internal developers design and deploy autonomous migration and testing agents.',
+        workforceEnablementRole: 'For developers who will design agent workflows.',
       },
       {
         course: NEBULA_UPSKILL_CATALOGUE.find((c) => c.id === 'local-ai-llm-engineering')!,
         roleAudience: 'DevOps & Enterprise Security Leads',
-        whyRelevant: `Equips infrastructure teams to run and fine-tune private open-weights models inside your firewall with zero cloud data egress.`,
-        workforceEnablementRole: 'Security leads guarantee complete data sovereignty and air-gapped model serving.',
+        whyRelevant: `Introduces running open-weights models on your own infrastructure.`,
+        workforceEnablementRole: 'For infrastructure and security teams.',
       },
       {
         course: NEBULA_UPSKILL_CATALOGUE.find((c) => c.id === 'vibe-coding-ai-apps')!,
         roleAudience: 'Product Managers & Application Developers',
-        whyRelevant: `Accelerates internal tooling creation from natural-language specs to deployed web interfaces.`,
-        workforceEnablementRole: 'Product teams prototype internal dashboards and utilities in hours rather than months.',
+        whyRelevant: `From an idea to a working internal tool with conversational development.`,
+        workforceEnablementRole: 'For product teams who want to prototype.',
       },
       {
         course: NEBULA_UPSKILL_CATALOGUE.find((c) => c.id === 'dpdp-data-privacy')!,
         roleAudience: 'Compliance Officers & Legal Counsel',
-        whyRelevant: `Ensures all enterprise AI deployments comply strictly with the DPDP Act and enterprise privacy principles.`,
-        workforceEnablementRole: 'Legal and technical leads align on auditable compliance guardrails from day one.',
+        whyRelevant: `Introduces DPDP Act requirements and consent design.`,
+        workforceEnablementRole: 'For legal and technical leads.',
       }
     );
   } else if (domainLower.includes('mining') || domainLower.includes('heavy') || domainLower.includes('logistics')) {
@@ -679,26 +664,26 @@ export function buildIntelligentEngagement(
       {
         course: NEBULA_UPSKILL_CATALOGUE.find((c) => c.id === 'applied-ml-data-intelligence')!,
         roleAudience: 'Reliability Engineers & Telemetry Analysts',
-        whyRelevant: `Teaches teams to clean telemetry logs, engineer predictive maintenance features, and flag mechanical drift.`,
-        workforceEnablementRole: 'Asset analysts build early-warning failure indicators from live machine sensor streams.',
+        whyRelevant: `Introduces data preparation and machine learning on operational data.`,
+        workforceEnablementRole: 'For analysts working with equipment data.',
       },
       {
         course: NEBULA_UPSKILL_CATALOGUE.find((c) => c.id === 'mobile-industrial-robotics')!,
         roleAudience: 'Fleet Operations Supervisors & Maintenance Leads',
         whyRelevant: `Teaches fleet dispatch coordination, autonomous mobile equipment navigation, and safety laser protocols.`,
-        workforceEnablementRole: 'Supervisors coordinate mixed manned-and-autonomous equipment safely in the pit.',
+        workforceEnablementRole: 'For supervisors working with mobile equipment.',
       },
       {
         course: NEBULA_UPSKILL_CATALOGUE.find((c) => c.id === 'n8n-workflow-automation')!,
         roleAudience: 'Dispatch Coordinators & Systems Integrators',
-        whyRelevant: `Builds automated notification and dispatch workflows connecting telemetry alerts to rebuild shop work orders.`,
-        workforceEnablementRole: 'Maintenance teams automate work order generation without complex custom software.',
+        whyRelevant: `Building notification and dispatch workflows without custom code.`,
+        workforceEnablementRole: 'For maintenance and dispatch teams.',
       },
       {
         course: NEBULA_UPSKILL_CATALOGUE.find((c) => c.id === 'digital-twins-engineering')!,
         roleAudience: 'Mechanical Engineers & Fleet Superintendents',
-        whyRelevant: `Enables simulation of haul cycles, thermal stress, and component fatigue across variable pit terrains.`,
-        workforceEnablementRole: 'Superintendents test operating speeds and maintenance schedules virtually.',
+        whyRelevant: `Introduces simulation models and digital twins.`,
+        workforceEnablementRole: 'For engineers who want to explore changes virtually.',
       }
     );
   } else {
@@ -725,7 +710,7 @@ export function buildIntelligentEngagement(
         course: NEBULA_UPSKILL_CATALOGUE.find((c) => c.id === 'ai-productivity-knowledge-work')!,
         roleAudience: 'Frontline Knowledge Workers',
         whyRelevant: `Provides immediately applicable daily workflows for meeting summaries, drafting, and document analysis.`,
-        workforceEnablementRole: 'Teams save hours each week while retaining strict human approval authority.',
+        workforceEnablementRole: 'For teams who work with documents every day.',
       }
     );
   }
@@ -733,8 +718,8 @@ export function buildIntelligentEngagement(
   // 3. Compose Transition Narrative
   const transitionHeadline = `How Nebula Implements the Transformation for ${companyName}`;
   const transitionMessage = isIllustrative
-    ? `The cinematic transformation presented an illustrative exploration of how Enterprise Contextual Intelligence can resolve ${challengeTitle}. Nebula provides the real-world operational services, staged engineering delivery, and workforce learning to examine how this journey can be grounded in your actual enterprise reality.`
-    : `The cinematic transformation illustrated the operational payoff of solving ${challengeTitle} for ${companyName}. Nebula delivers this transformation through our disciplined 7-phase ladder, transfer of 100% intellectual property ownership, and role-specific workforce upskilling.`;
+    ? `The film showed an illustrative example of how ECI could help with ${challengeTitle}. These NEBULA services are suggestions to discuss; what fits is decided with your team in Phase Zero.`
+    : `The film showed how ECI could help ${companyName} with ${challengeTitle}. These NEBULA services are suggestions to discuss; what fits is decided with your team in Phase Zero.`;
 
   return {
     companyName,
@@ -749,7 +734,7 @@ export function buildIntelligentEngagement(
     recommendedUpskillCourses,
     allUpskillCatalogue: NEBULA_UPSKILL_CATALOGUE,
     deliverySteps: NEBULA_DELIVERY_STEPS,
-    ipOwnershipGuarantee: `100% intellectual property, model weights, and custom pipeline code are transferred completely to ${companyName}. Zero proprietary lock-in.`,
-    phaseZeroImmersionSummary: `An intensive eight-hour diagnostic where ${companyName}'s leadership maps workflows, scores automation potential, and sets an ROI baseline that directly funds Phase 1.`,
+    ipOwnershipGuarantee: NEBULA.delivery[3].text,
+    phaseZeroImmersionSummary: `Eight hours with the ${companyName} team: understand the AI goals, map the workflows worth looking at first, and set a baseline from your own data.`,
   };
 }

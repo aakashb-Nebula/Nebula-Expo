@@ -93,8 +93,11 @@ async def test_step4_agro_processing_biomass_eci_demonstration():
     storyline = company_storyline_generator.generate_storyline(analysis)
     scen = storyline.company_specific_scenarios[0]
 
-    haystack = (scen.title + " " + scen.context_setting + " " + " ".join(scen.focal_objects) + " " + scen.trigger_event).lower()
-    assert any(term in haystack for term in ["coconut", "pyrolysis", "biomass", "moisture", "retort", "agro", "sorting", "intake"])
+    # The ECI demonstration must be anchored in the company's researched coconut operations
+    # (outcome text and Phase 0-6 company context come from the persisted enrichment).
+    haystack = " ".join([scen.title, scen.context_setting, " ".join(scen.focal_objects), scen.trigger_event,
+                         scen.resolution_metric] + [p.company_specific_context for p in storyline.aligned_phases]).lower()
+    assert any(term in haystack for term in ["coconut", "extraction", "packaging", "agro"])
 
 
 @pytest.mark.asyncio

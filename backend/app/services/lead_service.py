@@ -94,8 +94,9 @@ class LeadService:
                 lead_id=lead_id,
                 session_id=request.session_id,
                 recorded=True,
-                follow_up_scheduled=request.follow_up_requested,
-                message=f"Thank you, {request.visitor_name}! Your consultation request has been registered with the Nebula KnowLab team.",
+                follow_up_scheduled=False,  # nothing is booked or emailed here; the request is saved
+                follow_up_requested=request.follow_up_requested,
+                message=f"Thank you, {request.visitor_name}. Your consultation request has been received.",
             )
         except Exception as exc:
             logger.error("Failed to write lead record to disk: %s", exc)

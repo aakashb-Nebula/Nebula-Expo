@@ -43,7 +43,7 @@ export const ECIAppWindow: React.FC<ECIAppWindowProps> = ({
 
   return (
     <div
-      className={`w-full h-full max-w-[1720px] max-h-[880px] bg-[#070b10] border border-cyan-500/25 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-slate-200 select-none ${className}`}
+      className={`w-full h-full max-w-[1720px] max-h-[880px] bg-[#070b10] border border-cyan-500/25 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-nebula-warmgrey select-none ${className}`}
       style={{
         boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.9), 0 0 40px -10px rgba(6, 182, 212, 0.12)',
       }}
@@ -65,18 +65,18 @@ export const ECIAppWindow: React.FC<ECIAppWindowProps> = ({
               <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
               ECI WORKBENCH
             </span>
-            <span className="text-slate-600">/</span>
-            <span className="font-semibold text-slate-300">{companyName}</span>
-            <span className="text-slate-600">/</span>
-            <span className="text-slate-400 font-mono text-[11px]">{activeModuleTitle}</span>
+            <span className="text-nebula-slate">/</span>
+            <span className="font-semibold text-nebula-warmgrey">{companyName}</span>
+            <span className="text-nebula-slate">/</span>
+            <span className="text-nebula-coolgrey font-mono text-[11px]">{activeModuleTitle}</span>
           </div>
         </div>
 
         {/* Center: Global Omnisearch Bar */}
-        <div className="hidden md:flex items-center gap-2 bg-[#060a0e] border border-slate-800/80 rounded-lg px-3 py-1 w-96 text-xs text-slate-400">
+        <div className="hidden md:flex items-center gap-2 bg-[#060a0e] border border-slate-800/80 rounded-lg px-3 py-1 w-96 text-xs text-nebula-coolgrey">
           <Search className="w-3.5 h-3.5 text-cyan-500/70" />
           <span className="flex-1 truncate">Search CAD specs, SAP work orders, telemetry...</span>
-          <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-slate-800/80 text-slate-400 rounded border border-slate-700">
+          <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-slate-800/80 text-nebula-coolgrey rounded border border-slate-700">
             ⌘K
           </kbd>
         </div>
@@ -84,7 +84,7 @@ export const ECIAppWindow: React.FC<ECIAppWindowProps> = ({
         {/* Right: Environment Status & Operator Avatar */}
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-950/50 border border-emerald-500/30 text-[10px] font-mono text-emerald-400">
-            <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <div className="w-1.5 h-1.5 rounded-full bg-nebula-sage animate-pulse" />
             <span>PROD · CLUSTER 01</span>
           </div>
 
@@ -92,7 +92,7 @@ export const ECIAppWindow: React.FC<ECIAppWindowProps> = ({
             <div className="w-6 h-6 rounded-full bg-cyan-950 border border-cyan-500/40 flex items-center justify-center text-[10px] font-bold text-cyan-300">
               EC
             </div>
-            <span className="text-xs text-slate-400 hidden sm:inline">Lead Ops Eng</span>
+            <span className="text-xs text-nebula-coolgrey hidden sm:inline">Lead Ops Eng</span>
           </div>
         </div>
       </div>
@@ -103,7 +103,7 @@ export const ECIAppWindow: React.FC<ECIAppWindowProps> = ({
         <div className="w-48 bg-[#090e15] border-r border-slate-800/60 p-3 flex flex-col justify-between shrink-0 hidden md:flex">
           {/* Module Links */}
           <div className="space-y-1">
-            <div className="text-[10px] font-mono uppercase tracking-widest text-slate-500 px-2 py-1">
+            <div className="text-[10px] font-mono uppercase tracking-widest text-nebula-slate px-2 py-1">
               Modules
             </div>
 
@@ -116,10 +116,10 @@ export const ECIAppWindow: React.FC<ECIAppWindowProps> = ({
                   className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
                     isActive
                       ? 'bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 font-semibold shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
+                      : 'text-nebula-coolgrey hover:text-nebula-warmgrey hover:bg-slate-800/40'
                   }`}
                 >
-                  <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-cyan-400' : 'text-slate-500'}`} />
+                  <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-cyan-400' : 'text-nebula-slate'}`} />
                   <span className="truncate">
                     P{item.phase} · {item.label}
                   </span>
@@ -130,21 +130,21 @@ export const ECIAppWindow: React.FC<ECIAppWindowProps> = ({
 
           {/* Bottom Integrated Systems Status */}
           <div className="border-t border-slate-800/80 pt-3 space-y-2">
-            <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500 px-1">
+            <div className="text-[10px] font-mono uppercase tracking-wider text-nebula-slate px-1">
               Data Feeds
             </div>
             <div className="space-y-1 text-[11px] font-mono">
-              <div className="flex items-center justify-between px-2 py-1 rounded bg-[#060a0f] border border-slate-800/70 text-slate-300">
+              <div className="flex items-center justify-between px-2 py-1 rounded bg-[#060a0f] border border-slate-800/70 text-nebula-warmgrey">
                 <span className="truncate">SAP S/4HANA</span>
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                <span className="w-1.5 h-1.5 rounded-full bg-nebula-sage" />
               </div>
-              <div className="flex items-center justify-between px-2 py-1 rounded bg-[#060a0f] border border-slate-800/70 text-slate-300">
+              <div className="flex items-center justify-between px-2 py-1 rounded bg-[#060a0f] border border-slate-800/70 text-nebula-warmgrey">
                 <span className="truncate">SCADA OPC-UA</span>
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                <span className="w-1.5 h-1.5 rounded-full bg-nebula-sage" />
               </div>
-              <div className="flex items-center justify-between px-2 py-1 rounded bg-[#060a0f] border border-slate-800/70 text-slate-300">
+              <div className="flex items-center justify-between px-2 py-1 rounded bg-[#060a0f] border border-slate-800/70 text-nebula-warmgrey">
                 <span className="truncate">AutoCAD / Vault</span>
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                <span className="w-1.5 h-1.5 rounded-full bg-nebula-sage" />
               </div>
             </div>
           </div>
@@ -156,12 +156,12 @@ export const ECIAppWindow: React.FC<ECIAppWindowProps> = ({
           <div className="flex-1 overflow-hidden relative p-4">{children}</div>
 
           {/* Bottom Sub-bar / Telemetry Status */}
-          <div className="h-7 bg-[#080d13] border-t border-slate-800/60 px-4 flex items-center justify-between text-[11px] font-mono text-slate-400 shrink-0">
+          <div className="h-7 bg-[#080d13] border-t border-slate-800/60 px-4 flex items-center justify-between text-[11px] font-mono text-nebula-coolgrey shrink-0">
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" />
               <span className="text-cyan-300 font-semibold">{systemStatusText}</span>
             </div>
-            <div className="flex items-center gap-4 text-[10px] text-slate-500">
+            <div className="flex items-center gap-4 text-[10px] text-nebula-slate">
               <span>LATENCY: 14ms</span>
               <span>PARAGRAPH CITATIONS: VERIFIED</span>
               <span>HUMAN GOVERNANCE: ENFORCED</span>

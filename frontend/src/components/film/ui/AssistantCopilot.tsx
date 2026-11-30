@@ -32,14 +32,14 @@ export const AssistantCopilot: React.FC<AssistantCopilotProps> = ({
           {/* User / Technician Message */}
           <div className="flex items-start gap-3">
             <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0">
-              <User className="w-4 h-4 text-slate-300" />
+              <User className="w-4 h-4 text-nebula-warmgrey" />
             </div>
             <div className="flex-1 bg-[#081018] border border-slate-800 rounded-2xl rounded-tl-sm p-3.5 space-y-1.5 shadow-md">
-              <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                <span className="font-semibold text-slate-200">{technicianRole}</span>
+              <div className="flex items-center justify-between text-[11px] font-mono text-nebula-coolgrey">
+                <span className="font-semibold text-nebula-warmgrey">{technicianRole}</span>
                 <span>10:42 AM · TABLET TERMINAL #04</span>
               </div>
-              <p className="text-xs sm:text-sm text-slate-200 leading-relaxed font-sans">{queryText}</p>
+              <p className="text-xs sm:text-sm text-nebula-warmgrey leading-relaxed font-sans">{queryText}</p>
             </div>
           </div>
 
@@ -55,10 +55,10 @@ export const AssistantCopilot: React.FC<AssistantCopilotProps> = ({
                     <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
                     ECI OPERATIONAL COPILOT
                   </span>
-                  <span className="text-slate-500 text-[10px]">VERIFIED GROUNDING · ZERO HALLUCINATION</span>
+                  <span className="text-nebula-slate text-[10px]">VERIFIED GROUNDING · ZERO HALLUCINATION</span>
                 </div>
 
-                <div className="space-y-2 text-xs text-slate-200 leading-relaxed">
+                <div className="space-y-2 text-xs text-nebula-warmgrey leading-relaxed">
                   <p>
                     Pouring temperature of <strong className="text-amber-400">1342°C</strong> is{' '}
                     <span className="text-rose-400 font-semibold">38°C below the specified 1380°C threshold</span> for{' '}
@@ -73,16 +73,16 @@ export const AssistantCopilot: React.FC<AssistantCopilotProps> = ({
                         SOP-FND-042 · Section 4.3: Pouring Temperature Windows & Chill Mitigation
                       </span>
                     </div>
-                    <span className="text-[10px] text-slate-400 hover:text-cyan-200 shrink-0 flex items-center gap-1 cursor-pointer">
+                    <span className="text-[10px] text-nebula-coolgrey hover:text-cyan-200 shrink-0 flex items-center gap-1 cursor-pointer">
                       Page 18 <ExternalLink className="w-3 h-3" />
                     </span>
                   </div>
 
                   <div className="space-y-1.5 pt-1">
-                    <div className="text-[11px] font-mono font-semibold uppercase text-slate-400">
+                    <div className="text-[11px] font-mono font-semibold uppercase text-nebula-coolgrey">
                       Recommended Corrective Protocol:
                     </div>
-                    <ul className="space-y-1 text-xs text-slate-300 pl-4 list-disc marker:text-cyan-400">
+                    <ul className="space-y-1 text-xs text-nebula-warmgrey pl-4 list-disc marker:text-cyan-400">
                       <li>
                         <strong>Ramp Furnace Inverter:</strong> Increase induction power to 840 kW (+14%) to restore
                         1385°C within 3.5 minutes.
@@ -116,12 +116,12 @@ export const AssistantCopilot: React.FC<AssistantCopilotProps> = ({
         </div>
 
         {/* Human Governance Badge at bottom */}
-        <div className="mt-3 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] font-mono text-slate-400">
+        <div className="mt-3 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] font-mono text-nebula-coolgrey">
           <div className="flex items-center gap-1.5 text-cyan-400">
             <ShieldCheck className="w-3.5 h-3.5" />
             <span className="font-semibold">HUMAN-IN-THE-LOOP PRINCIPLE:</span>
           </div>
-          <span className="text-slate-400">ECI Copilot guides with citations · Frontline staff authorize and act</span>
+          <span className="text-nebula-coolgrey">ECI Copilot guides with citations · Frontline staff authorize and act</span>
         </div>
       </div>
 
@@ -129,7 +129,7 @@ export const AssistantCopilot: React.FC<AssistantCopilotProps> = ({
       <div className="w-full md:w-72 bg-[#060a0f] border border-slate-800/80 rounded-xl p-3 flex flex-col justify-between shrink-0 space-y-3">
         <div className="space-y-3">
           <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-            <span className="text-xs font-mono font-bold tracking-wider text-slate-300 uppercase">
+            <span className="text-xs font-mono font-bold tracking-wider text-nebula-warmgrey uppercase">
               Linked Knowledge
             </span>
             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-950 border border-cyan-800 text-cyan-400">
@@ -139,24 +139,24 @@ export const AssistantCopilot: React.FC<AssistantCopilotProps> = ({
 
           <div className="space-y-2 text-xs">
             <div className="p-2.5 rounded-lg bg-[#081018] border border-slate-800 space-y-1">
-              <div className="font-semibold text-slate-200 text-xs truncate">IS 210 Grey Iron Metallurgy</div>
-              <p className="text-[11px] text-slate-400 leading-tight">
+              <div className="font-semibold text-nebula-warmgrey text-xs truncate">IS 210 Grey Iron Metallurgy</div>
+              <p className="text-[11px] text-nebula-coolgrey leading-tight">
                 Section 6.1: Fluidity curves vs silicon equivalent in thin-walled volute geometry.
               </p>
               <div className="text-[10px] font-mono text-cyan-400 pt-0.5">Matched: 96.8% relevance</div>
             </div>
 
             <div className="p-2.5 rounded-lg bg-[#081018] border border-slate-800 space-y-1">
-              <div className="font-semibold text-slate-200 text-xs truncate">Induction Furnace O&M Manual</div>
-              <p className="text-[11px] text-slate-400 leading-tight">
+              <div className="font-semibold text-nebula-warmgrey text-xs truncate">Induction Furnace O&M Manual</div>
+              <p className="text-[11px] text-nebula-coolgrey leading-tight">
                 Chapter 4: Safe power ramp limits and coil frequency tuning for 5-tonne crucible.
               </p>
               <div className="text-[10px] font-mono text-cyan-400 pt-0.5">Matched: 94.2% relevance</div>
             </div>
 
             <div className="p-2.5 rounded-lg bg-[#081018] border border-slate-800 space-y-1">
-              <div className="font-semibold text-slate-200 text-xs truncate">Historical Anomaly Logs</div>
-              <p className="text-[11px] text-slate-400 leading-tight">
+              <div className="font-semibold text-nebula-warmgrey text-xs truncate">Historical Anomaly Logs</div>
+              <p className="text-[11px] text-nebula-coolgrey leading-tight">
                 3 past incidents on Submersible line resolved via 14% power ramp without scrap.
               </p>
               <div className="text-[10px] font-mono text-emerald-400 pt-0.5">Historical Precedent Verified</div>
@@ -166,7 +166,7 @@ export const AssistantCopilot: React.FC<AssistantCopilotProps> = ({
 
         <div className="p-2.5 rounded-lg bg-emerald-950/30 border border-emerald-500/30 text-center">
           <div className="text-[10px] font-mono text-emerald-300 font-bold">SUB-SECOND RETRIEVAL</div>
-          <div className="text-[10px] text-slate-400">Grounding query resolved in 312ms</div>
+          <div className="text-[10px] text-nebula-coolgrey">Grounding query resolved in 312ms</div>
         </div>
       </div>
     </div>

@@ -1,0 +1,254 @@
+# Proposed groupings, [ECI] pages 15 and 16. The NEBULA site lists no solution areas for these sectors.
+- id: real-estate
+  name: Real Estate & Property Development
+  group: proposed
+  site_domain: other
+  world: construction
+  footage_prefer: [tower_build, site_above, scaffold_team, survey_frame, atrium, meeting_table]
+  references: [sidbi]
+  coverage: Property developers, promoters and infrastructure firms.
+  problem: >-
+    Property sales and development combine lead handling, project documentation, approvals, contractor coordination,
+    procurement and site progress. Information is often separated by project, department and external party.
+  industry:
+    what: >-
+      Developers and promoters sell units and deliver projects, combining sales enquiries with drawings, permits,
+      contractors, procurement, site progress and handover.
+    operations: [Leads and bookings, Approvals and permits, Contractor coordination, Procurement and site progress, Handover]
+    workflows:
+      - {name: Leads, detail: Enquiries, unit details and site visits}
+      - {name: Approvals, detail: Plans, permits and contracts}
+      - {name: Construction, detail: Contractors, materials and progress}
+      - {name: Inspection, detail: Quality and compliance records}
+      - {name: Handover, detail: Agreements, warranties and packs}
+    requirements: [Consistent buyer information, Version-controlled project documents, Visible contractor actions, Complete handover packs]
+    narration: >-
+      Property developers sell units and deliver projects at the same time, combining buyer enquiries with plans,
+      permits, contractors, materials, site progress and handover, across many external parties.
+  pain_points:
+    - id: leads
+      title: Lead, buyer and property information
+      source: Enquiries, inventory, unit details, pricing approvals, site visits and buyer documents need consistent handling.
+      keywords: [lead, enquiry, buyer, unit, inventory, pricing, site visit, booking]
+      explanation: Enquiries come through many channels and need accurate unit, pricing and document information. Inconsistent answers and slow follow-up cost bookings.
+      why: Unit inventory, pricing approvals and buyer documents are kept separately.
+      root_causes: [Unit availability tracked in spreadsheets, Pricing approvals by phone, Site visits scheduled manually]
+      operational_impact: Slow and inconsistent responses to buyers.
+      business_impact: Lost bookings and pricing errors.
+      example: Two sales staff offer the same unit to different buyers.
+      roles: [Sales, CRM teams, Site staff]
+      services: [enterprise, eci]
+      solution_areas: []
+      eci: [Approved property knowledge, Lead follow-ups and site-visit requests]
+      phases: [0, 2, 3, 4]
+      narration: First, lead, buyer and property information. Enquiries, unit details, pricing approvals and site visits need consistent handling that scattered spreadsheets cannot give.
+      solution:
+        offer: Enterprise Transformation with ECI.
+        how: ECI answers from approved project facts and unit information, follows up leads and schedules site visits.
+        implementation: Connect CRM and project sources with project-level permissions, then deploy sales assistants and lead workflows.
+        value: Consistent buyer answers and faster follow-up.
+        dependencies: Approved unit and pricing data.
+      solution_narration: For leads, ECI answers buyers from approved unit information and keeps every follow-up on track.
+    - id: projects
+      title: Project, approval and contractor coordination
+      source: Drawings, permits, contracts, site reports, material deliveries and contractor actions require version control and follow-up.
+      keywords: [drawing, permit, contract, contractor, site report, material, delivery, approval, project]
+      explanation: Projects depend on approved drawings, permits and contracts, and on contractors delivering on time. Without version control and follow-up, delays compound.
+      why: Each contractor and department keeps its own records.
+      root_causes: [Drawing versions unclear, Contractor actions tracked in calls, Material deliveries not visible]
+      operational_impact: Rework and slipping schedules.
+      business_impact: Cost overruns and delayed possession.
+      example: A work package stalls because a material delivery was never confirmed.
+      roles: [Project managers, Site engineers, Contractors, Procurement]
+      services: [enterprise, eci]
+      solution_areas: []
+      eci: [Version-controlled project documents, Contractor action and approval routing]
+      phases: [1, 2, 4, 5]
+      narration: Second, project and contractor coordination. Drawings, permits, site reports and contractor actions need version control and follow-up that email and calls cannot provide.
+      solution:
+        offer: Enterprise Transformation with ECI.
+        how: ECI keeps approved plans, permits and specifications in one governed place and coordinates contractor actions, deliveries and approvals.
+        implementation: Connect project, document and procurement systems with audit trails, then run contractor action tracking.
+        value: Fewer delays from outdated documents and missed actions.
+        dependencies: Project and procurement system access.
+      solution_narration: For projects, ECI keeps approved documents in one place and tracks every contractor action and delivery.
+    - id: handover
+      title: Handover and compliance documentation
+      source: Inspection records, agreements, approvals, warranties and handover packs must be complete and traceable.
+      keywords: [handover, inspection, agreement, warranty, compliance, documentation, possession]
+      explanation: At handover, every inspection record, agreement, approval and warranty must be complete. Gathering them late is slow and risky.
+      why: Records are created by many parties over a long project.
+      root_causes: [Documents scattered across teams, Checklists maintained by hand, Late discovery of missing items]
+      operational_impact: Delayed handovers.
+      business_impact: Buyer dissatisfaction and compliance exposure.
+      example: A handover is postponed because one warranty document cannot be found.
+      roles: [Project closure teams, Legal, Customer relations]
+      services: [enterprise, eci]
+      solution_areas: []
+      eci: [Handover checklists, Completeness tracking]
+      phases: [4, 5, 6]
+      narration: And third, handover and compliance documentation. Inspection records, agreements and warranties must be complete and traceable before every handover.
+      solution:
+        offer: Enterprise Transformation with ECI.
+        how: ECI runs handover checklists, collects missing documents and tracks unresolved items.
+        implementation: Define the handover pack, connect document sources, then automate completeness tracking.
+        value: On-time, complete handovers.
+        dependencies: Defined handover requirements.
+      solution_narration: For handover, ECI runs the checklist and collects every missing document in time.
+  phases:
+    0: {example: "Map lead-to-booking or project-to-handover with project roles, approval owners and progress measures.", narration: "Phase Zero, Goals and Immersion. NEBULA maps lead-to-booking or project-to-handover with your team: project roles, approval owners, data sources, legal boundaries and the progress measures that matter."}
+    1: {example: "Connect approved CRM, project, document and procurement systems with project-level permissions.", narration: "Phase One, Foundation. Approved CRM, project, document and procurement systems are connected with project-level permissions and audit trails."}
+    2: {example: "Organise project facts, approved plans, unit information, contracts, permits and specifications.", narration: "Phase Two, Knowledge. Project facts, approved plans, unit information, contracts, permits, specifications and handover requirements become organised knowledge."}
+    3: {example: "A project manager asks for the latest approved plan and permit status for a tower.", narration: "Phase Three, Assistants. Sales and project assistants answer property questions, find documents and give project context from approved sources."}
+    4: {example: "An agent follows up a lead, requests a site visit and routes a contractor approval.", narration: "Phase Four, Agents. Governed workflows coordinate lead follow-ups, site-visit requests, document completeness, contractor actions, approvals and handover checklists."}
+    5: {example: "Leads, milestones, approvals and contractor actions appear in one view.", narration: "Phase Five, Operations. Leads, project milestones, approvals, contractor actions, procurement dependencies and open handovers are tracked in one view."}
+    6: {example: "Model schedule or material scenarios from reliable project history.", narration: "Phase Six, Simulation. Where reliable project histories and planning data exist, the team can model schedule, resource or material scenarios."}
+  practical_example:
+    title: The status of a delayed work package
+    pain_point: projects
+    current: [Project manager calls site and contractors, Progress reports are compared by hand, Dependencies are unclear, Status summary is written from memory]
+    service: Enterprise Transformation with ECI
+    contributions: {0: Map the project workflow and measures, 1: Connect project and procurement systems, 2: Organise approved progress updates, 3: Retrieve the latest status, 4: Create follow-up actions, 5: Track dependencies to closure}
+    improved: [Project manager asks for the status, ECI retrieves the latest approved progress update, Outstanding contractor and material dependencies are identified, Follow-up actions are created, A revised status summary is prepared]
+    integrations: [Project tracker, Procurement records, Document repository]
+    approvals: [Project manager approves follow-ups and the status summary]
+    value: Clear ownership of delays and faster recovery.
+    narration: >-
+      Here is how it comes together. A project manager asks for the status of a delayed work package. ECI retrieves the
+      latest approved progress update, identifies the outstanding contractor and material dependencies, creates follow-up
+      actions and prepares a revised status summary. This is an illustrative example.
+  subsectors:
+    real_estate:
+      name: Real Estate & Property Development
+      world: construction
+      profile: Residential and commercial developers, promoters and infrastructure firms delivering projects and selling units.
+      workflows: [Land and approvals, Sales, Construction, Inspection, Handover]
+      examples: {leads: "Unit availability is shared across the sales team in a spreadsheet.", projects: "Contractor updates arrive in different formats from each site."}
+  discovery_question: Which of these feels closest to your projects?
+
+- id: energy-utilities
+  name: Energy & Utilities
+  group: proposed
+  site_domain: other
+  world: electrical
+  footage_prefer: [substation, transformer_yard, lines_sunset, switchgear, generator_hall, control_desk]
+  references: [sidbi]
+  coverage: Power generation and trading.
+  problem: >-
+    Energy operators coordinate assets, field maintenance, vendor documents, operating procedures and performance data.
+    Delayed incident information and disconnected asset records can slow response and planning.
+  industry:
+    what: >-
+      Power generators and energy traders operate and maintain assets across sites, coordinating field teams, vendors,
+      procedures and performance data.
+    operations: [Asset operation, Field maintenance, Incident response, Vendor coordination, Performance reporting]
+    workflows:
+      - {name: Operation, detail: Procedures and asset status}
+      - {name: Maintenance, detail: Work permits, spares and history}
+      - {name: Incidents, detail: Fault reports and restoration}
+      - {name: Vendors, detail: Documents and service visits}
+      - {name: Performance, detail: Generation, demand and availability}
+    requirements: [Approved operating procedures, Traceable maintenance, Fast incident coordination, Safety-critical controls kept with people]
+    narration: >-
+      Energy operators run and maintain generation assets across sites, coordinating field teams, vendors, operating
+      procedures and performance data, with safety-critical controls always in authorised hands.
+  pain_points:
+    - id: assets
+      title: Asset and operating knowledge
+      source: Equipment manuals, operating procedures, maintenance history and vendor documentation may be spread across sites.
+      keywords: [asset, equipment, manual, procedure, maintenance history, vendor, site, knowledge]
+      explanation: Manuals, procedures, maintenance history and vendor documents are held at different sites and by different teams, so finding the right one takes time.
+      why: Assets were commissioned at different times with documents in different places.
+      root_causes: [Site-specific folders, Vendor documents in email, Maintenance history in logbooks]
+      operational_impact: Slower maintenance and inconsistent practice between sites.
+      business_impact: Longer outages and dependence on site experts.
+      example: A technician at one site cannot find the vendor manual used at another.
+      roles: [Operations, Maintenance, Engineering]
+      services: [enterprise, eci]
+      solution_areas: []
+      eci: [Version-aware asset knowledge, Procedure lookup assistants]
+      phases: [0, 1, 2, 3]
+      narration: First, asset and operating knowledge. Manuals, procedures, maintenance history and vendor documents are spread across sites, so the right one is hard to find quickly.
+      solution:
+        offer: Enterprise Transformation with ECI.
+        how: ECI makes asset manuals, procedures, vendor records and incident histories searchable and version-aware, with assistants for operations and maintenance teams.
+        implementation: Select a non-safety-critical workflow, connect asset and document sources with strict access, then deploy assistants.
+        value: Faster access to approved procedures across sites.
+        dependencies: Strict access controls; document owners per asset.
+      solution_narration: For asset knowledge, ECI makes manuals, procedures and histories searchable across every site.
+    - id: incidents
+      title: Incident and maintenance coordination
+      source: Fault reports, work permits, spare parts, site visits and restoration updates require controlled multi-team hand-offs.
+      keywords: [incident, fault, work permit, spare, site visit, restoration, maintenance, outage]
+      explanation: Faults involve permits, spares, vendors and site visits across several teams. Hand-offs by phone slow restoration.
+      why: There is no shared incident flow across teams and vendors.
+      root_causes: [Fault reports by phone, Spare-part checks done manually, Vendor visits tracked informally]
+      operational_impact: Slower restoration and unclear ownership.
+      business_impact: Lost generation and penalties.
+      example: A fault waits for a spare that nobody confirmed was in stock.
+      roles: [Maintenance coordinators, Site engineers, Vendors, Stores]
+      services: [enterprise, eci]
+      solution_areas: []
+      eci: [Incident intake and work-request routing, Spare-part checks, Vendor follow-ups with approval]
+      phases: [4, 5]
+      narration: Second, incident and maintenance coordination. Fault reports, permits, spares and vendor visits need controlled hand-offs between several teams.
+      solution:
+        offer: Enterprise Transformation with ECI.
+        how: ECI coordinates incident intake, work requests, spare-part checks, vendor follow-ups and approvals, without operating grid or plant controls.
+        implementation: Define incident types and approvers, connect maintenance and inventory data, then run the workflows.
+        value: Faster, owned restoration.
+        dependencies: Maintenance and inventory access; safety rules.
+      solution_narration: For incidents, ECI routes work requests and spare-part checks with approvals, and never operates controls.
+    - id: performance
+      title: Performance and capacity planning
+      source: Generation, demand, maintenance windows, energy usage and asset availability need joined-up operational context.
+      keywords: [generation, demand, capacity, availability, maintenance window, performance, planning]
+      explanation: Planning needs generation, demand, maintenance windows and availability in one view, but the data is held in separate systems.
+      why: Operational data and maintenance plans are not connected.
+      root_causes: [Manual reports, Separate maintenance and operations data, No shared planning view]
+      operational_impact: Planning based on partial information.
+      business_impact: Missed availability and inefficient maintenance windows.
+      example: A maintenance window is planned without the latest demand outlook.
+      roles: [Planning, Operations leadership]
+      services: [phase_zero, enterprise, eci]
+      solution_areas: []
+      eci: [Operations view, Scenario exploration where models exist]
+      phases: [5, 6]
+      narration: And third, performance and capacity planning. Generation, demand, maintenance windows and availability need a joined-up view that separate systems do not give.
+      solution:
+        offer: Phase Zero, then Enterprise Transformation with ECI.
+        how: ECI monitors maintenance queues, ownership and asset history in one view, and supports scenarios only where operational data and validated models exist.
+        implementation: Agree measures in Phase Zero, connect operational sources, then build the operations view.
+        value: Better-informed planning.
+        dependencies: Reliable operational data and validated models.
+      solution_narration: For planning, ECI joins maintenance and asset context in one view, with scenarios where models allow.
+  phases:
+    0: {example: "Select a non-safety-critical coordination workflow and map assets, teams, incident escalation and data ownership.", narration: "Phase Zero, Goals and Immersion. NEBULA selects a non-safety-critical coordination workflow with your team and maps the assets, teams, incident escalation, data ownership and operational constraints."}
+    1: {example: "Connect approved asset, maintenance, document and operational sources with strict access and audit controls.", narration: "Phase One, Foundation. Approved asset, maintenance, document and operational sources are connected with strict access and audit controls."}
+    2: {example: "Make asset manuals, maintenance procedures, vendor records and incident histories searchable.", narration: "Phase Two, Knowledge. Asset manuals, maintenance procedures, vendor records and incident histories become searchable and version-aware."}
+    3: {example: "A maintenance engineer asks for the approved procedure for an asset and its incident history.", narration: "Phase Three, Assistants. Operations and maintenance teams get assistants for approved procedure lookup and incident context."}
+    4: {example: "An agent captures a fault, checks spares, routes the work order and follows up the vendor.", narration: "Phase Four, Agents. Governed workflows coordinate incident intake, work requests, spare-part checks, vendor follow-ups and approvals, and never operate grid or plant controls."}
+    5: {example: "Maintenance queues, incident ownership and overdue actions appear in one view.", narration: "Phase Five, Operations. Maintenance queues, incident ownership, overdue actions and asset-service history are tracked in one view for management reporting."}
+    6: {example: "Support generation or maintenance scenarios where operational data and validated models exist.", narration: "Phase Six, Simulation. Where operational data and validated models are available, the team can explore generation, demand, maintenance or capacity scenarios."}
+  practical_example:
+    title: An asset fault, captured and routed
+    pain_point: incidents
+    current: [Coordinator receives a fault call, Procedure and history are searched, Work order is raised by hand, Vendor response is chased by phone]
+    service: Enterprise Transformation with ECI
+    contributions: {0: Map the incident workflow, 1: Connect asset and maintenance sources, 2: Make procedures and history searchable, 3: Retrieve the approved procedure, 4: Route the work order and vendor follow-up, 5: Track the response}
+    improved: [Coordinator reports an asset fault, ECI retrieves the approved procedure and asset history, The request is captured and the work order routed, The vendor or technician response is tracked]
+    integrations: [Asset or maintenance system, Document repository]
+    approvals: [Authorised engineer approves the work order]
+    value: Faster, owned incident response with controls kept with people.
+    narration: >-
+      Here is how it comes together. A maintenance coordinator reports an asset fault. ECI retrieves the approved
+      procedure and asset history, captures the request, routes the work order and tracks the vendor or technician
+      response. This is an illustrative example.
+  subsectors:
+    energy:
+      name: Energy & Utilities (power generation / trading)
+      world: electrical
+      profile: Renewable and conventional power generators and energy traders operating assets across sites.
+      workflows: [Generation, Maintenance, Incidents, Trading or sales, Reporting]
+      examples: {incidents: "Fault reports from remote sites arrive by phone.", assets: "Vendor manuals for older assets are hard to find."}
+  discovery_question: Which of these is closest to your operations?

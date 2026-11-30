@@ -79,8 +79,17 @@ class NebulaSolutionMatchingAgent(BaseAgent):
         matches: List[SolutionMatch] = []
         unmatched: List[UnmatchedOpportunity] = []
 
+        from app.services.enriched_intelligence import get_enrichment, nebula_service_names_for
+        enrichment = get_enrichment(profile.company_id)
+
         for opp in opportunities:
             match_res = self._match_single_opportunity(opp, profile, domain_context)
+            if enrichment and isinstance(match_res, SolutionMatch) and opp.opportunity_id.startswith("ENR-"):
+                # Persisted mapping (grounded in the NEBULA catalogue) takes precedence; KB validation still applies.
+                idx = int(opp.opportunity_id.split("-")[1]) - 1
+                mapped = [n for n in nebula_service_names_for(enrichment, idx) if nebula_knowledge_service.validate_service_name(n)]
+                if mapped:
+                    match_res.nebula_services = mapped + [s for s in match_res.nebula_services if s not in mapped]
             if isinstance(match_res, SolutionMatch):
                 matches.append(match_res)
             else:

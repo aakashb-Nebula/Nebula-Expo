@@ -17,14 +17,14 @@ router = APIRouter(prefix="/tts", tags=["TTS Narration"])
 class TTSSynthesizeRequest(BaseModel):
     text: str = Field(..., description="Text to synthesize to speech")
     voice: Optional[str] = Field(default="af_sarah", description="Kokoro voice ID (default: af_sarah)")
-    speed: Optional[float] = Field(default=1.08, ge=0.5, le=2.0, description="Speech rate (default: 1.08)")
+    speed: Optional[float] = Field(default=None, ge=0.5, le=2.0, description="Speech rate (default: the exhibition narration pace)")
     session_id: Optional[str] = Field(default=None, description="Optional visitor session ID for concurrency isolation")
 
 
 class TTSBatchSynthesizeRequest(BaseModel):
     sentences: List[str] = Field(..., description="List of sentences to synthesize in order")
     voice: Optional[str] = Field(default="af_sarah", description="Kokoro voice ID (default: af_sarah)")
-    speed: Optional[float] = Field(default=1.08, ge=0.5, le=2.0, description="Speech rate (default: 1.08)")
+    speed: Optional[float] = Field(default=None, ge=0.5, le=2.0, description="Speech rate (default: the exhibition narration pace)")
     session_id: Optional[str] = Field(default=None, description="Optional visitor session ID for concurrency isolation")
 
 
@@ -36,7 +36,7 @@ def get_tts_status() -> Dict[str, Any]:
 
 @router.post("/synthesize", summary="Synthesize speech audio for a text string")
 def synthesize_speech(req: TTSSynthesizeRequest) -> Dict[str, Any]:
-    """Synthesize text using Kokoro ONNX af_sarah voice at speed 1.08 with caching."""
+    """Synthesize text using Kokoro ONNX af_sarah voice at the exhibition pace with caching."""
     if not req.text.strip():
         raise HTTPException(status_code=400, detail="Text cannot be empty")
 

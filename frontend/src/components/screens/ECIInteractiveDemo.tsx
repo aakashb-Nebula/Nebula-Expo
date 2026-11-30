@@ -77,7 +77,7 @@ export const ECIInteractiveDemo: React.FC<ECIInteractiveDemoProps> = ({
       <div className="p-3.5 rounded-2xl bg-gradient-to-r from-nebula-surface-950 via-nebula-surface-900 to-nebula-surface-950 border border-nebula-teal/30 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-1">
-            <span className="text-[10px] font-mono uppercase tracking-widest text-nebula-teal font-bold px-2 py-0.5 rounded-full bg-nebula-teal/15 border border-nebula-teal/30">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-nebula-sage font-bold px-2 py-0.5 rounded-full bg-nebula-teal/15 border border-nebula-teal/30">
               Interactive ECI Simulation
             </span>
             <span className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full ${
@@ -178,7 +178,7 @@ export const ECIInteractiveDemo: React.FC<ECIInteractiveDemoProps> = ({
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-nebula-sage/15 pb-2.5">
             <div>
               <div className="flex items-center gap-2">
-                <span className="w-5 h-5 rounded-full bg-nebula-teal/20 text-nebula-teal flex items-center justify-center font-mono text-[10px] font-bold">
+                <span className="w-5 h-5 rounded-full bg-nebula-teal/20 text-nebula-sage flex items-center justify-center font-mono text-[10px] font-bold">
                   {currentStage.stageNumber}
                 </span>
                 <h4 className="text-sm sm:text-base font-bold text-white">
@@ -198,7 +198,7 @@ export const ECIInteractiveDemo: React.FC<ECIInteractiveDemoProps> = ({
                   ? 'bg-amber-400/20 text-amber-300 border-amber-400/40 animate-pulse'
                   : currentStage.stageNumber === 7
                   ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                  : 'bg-nebula-teal/15 text-nebula-teal border-nebula-teal/30'
+                  : 'bg-nebula-teal/15 text-nebula-sage border-nebula-teal/30'
               }`}>
                 <span className="w-1.5 h-1.5 rounded-full bg-current animate-ping" />
                 <span>{currentStage.systemState}</span>
@@ -305,13 +305,13 @@ export const ECIInteractiveDemo: React.FC<ECIInteractiveDemoProps> = ({
             {/* TAB B: ECI Reasoning Steps */}
             {selectedTab === 'reasoning' && (
               <div className="p-3.5 rounded-xl bg-nebula-surface-850/70 border border-nebula-sage/15 space-y-2">
-                <div className="text-[10px] font-mono text-nebula-teal uppercase font-bold">
+                <div className="text-[10px] font-mono text-nebula-sage uppercase font-bold">
                   Active Cognitive Correlation Logic:
                 </div>
                 <div className="space-y-1.5">
                   {currentStage.reasoningSteps.map((step, sIdx) => (
                     <div key={sIdx} className="flex items-start gap-2 text-xs text-slate-200">
-                      <span className="w-4 h-4 rounded-full bg-nebula-teal/20 text-nebula-teal flex items-center justify-center text-[10px] font-bold flex-shrink-0 mt-0.5">
+                      <span className="w-4 h-4 rounded-full bg-nebula-teal/20 text-nebula-sage flex items-center justify-center text-[10px] font-bold flex-shrink-0 mt-0.5">
                         {sIdx + 1}
                       </span>
                       <span>{step}</span>
@@ -324,7 +324,7 @@ export const ECIInteractiveDemo: React.FC<ECIInteractiveDemoProps> = ({
             {/* TAB C: Context Sources Used */}
             {selectedTab === 'context' && (
               <div className="p-3.5 rounded-xl bg-nebula-surface-850/70 border border-nebula-sage/15 space-y-2">
-                <div className="text-[10px] font-mono text-nebula-teal uppercase font-bold">
+                <div className="text-[10px] font-mono text-nebula-sage uppercase font-bold">
                   Enterprise Systems Connected in this Step:
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -333,7 +333,7 @@ export const ECIInteractiveDemo: React.FC<ECIInteractiveDemoProps> = ({
                       key={idx}
                       className="p-2.5 rounded-lg bg-nebula-surface-800 border border-nebula-sage/15 flex items-center gap-2 text-xs text-slate-200"
                     >
-                      <Database className="w-3.5 h-3.5 text-nebula-teal flex-shrink-0" />
+                      <Database className="w-3.5 h-3.5 text-nebula-sage flex-shrink-0" />
                       <span className="truncate">{src}</span>
                     </div>
                   ))}
@@ -344,16 +344,16 @@ export const ECIInteractiveDemo: React.FC<ECIInteractiveDemoProps> = ({
             {/* TAB D: Phase 0–6 Linkage */}
             {selectedTab === 'roadmap' && (
               <div className="p-3.5 rounded-xl bg-nebula-surface-850/70 border border-nebula-sage/15 space-y-2">
-                <div className="text-[10px] font-mono text-nebula-teal uppercase font-bold">
+                <div className="text-[10px] font-mono text-nebula-sage uppercase font-bold">
                   How This Capability Unfolds Across Phase 0 to 6:
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
                   <div className="p-2.5 rounded-lg bg-nebula-surface-800 border border-nebula-sage/10">
-                    <span className="text-[9px] font-mono text-nebula-teal uppercase block">Defined In:</span>
+                    <span className="text-[9px] font-mono text-nebula-sage uppercase block">Defined In:</span>
                     <span className="text-white font-semibold">{demoData.connectedPhases.originPhase}</span>
                   </div>
                   <div className="p-2.5 rounded-lg bg-nebula-surface-800 border border-nebula-sage/10">
-                    <span className="text-[9px] font-mono text-nebula-teal uppercase block">Assisted In:</span>
+                    <span className="text-[9px] font-mono text-nebula-sage uppercase block">Assisted In:</span>
                     <span className="text-white font-semibold">{demoData.connectedPhases.assistantPhase}</span>
                   </div>
                   <div className="p-2.5 rounded-lg bg-nebula-surface-800 border border-nebula-sage/10">
@@ -489,7 +489,7 @@ export const ECIInteractiveDemo: React.FC<ECIInteractiveDemoProps> = ({
           {/* =============================================================== */}
           <div className="pt-2 border-t border-nebula-sage/15 space-y-2">
             <div className="text-[10px] font-mono uppercase text-nebula-sage font-bold flex items-center gap-1.5">
-              <MessageSquare className="w-3 h-3 text-nebula-teal" />
+              <MessageSquare className="w-3 h-3 text-nebula-sage" />
               <span>Ask ECI About This Stage:</span>
             </div>
 
@@ -504,7 +504,7 @@ export const ECIInteractiveDemo: React.FC<ECIInteractiveDemoProps> = ({
                       : 'bg-nebula-surface-850 hover:bg-nebula-surface-800 text-slate-300 border-nebula-sage/20 hover:text-white'
                   }`}
                 >
-                  <span className="mr-1 text-nebula-teal">?</span>
+                  <span className="mr-1 text-nebula-sage">?</span>
                   <span>{qa.question}</span>
                 </button>
               ))}
@@ -519,7 +519,7 @@ export const ECIInteractiveDemo: React.FC<ECIInteractiveDemoProps> = ({
                   exit={{ opacity: 0, height: 0 }}
                   className="p-3 rounded-xl bg-nebula-teal/15 border border-nebula-teal/30 space-y-1"
                 >
-                  <div className="text-[10px] font-mono uppercase text-nebula-teal font-bold flex items-center gap-1">
+                  <div className="text-[10px] font-mono uppercase text-nebula-sage font-bold flex items-center gap-1">
                     <Sparkles className="w-3 h-3" />
                     <span>ECI Contextual Explanation:</span>
                   </div>

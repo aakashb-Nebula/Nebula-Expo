@@ -107,8 +107,8 @@ export const TransformationFinale: React.FC<TransformationFinaleProps> = ({
       <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-nebula-surface-900 via-nebula-surface-850 to-nebula-surface-900 border border-nebula-teal/30 shadow-xl space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-mono uppercase tracking-widest text-nebula-teal font-bold px-2.5 py-0.5 rounded-full bg-nebula-teal/15 border border-nebula-teal/30 flex items-center gap-1.5">
-              <Sparkles className="w-3 h-3 text-nebula-teal animate-spin-slow" />
+            <span className="text-[10px] font-mono uppercase tracking-widest text-nebula-sage font-bold px-2.5 py-0.5 rounded-full bg-nebula-teal/15 border border-nebula-teal/30 flex items-center gap-1.5">
+              <Sparkles className="w-3 h-3 text-nebula-sage animate-spin-slow" />
               <span>Transformation Finale</span>
             </span>
             <span className="text-[10px] font-mono uppercase tracking-wider text-slate-300 px-2 py-0.5 rounded-full bg-nebula-surface-800 border border-nebula-sage/20">
@@ -146,7 +146,7 @@ export const TransformationFinale: React.FC<TransformationFinaleProps> = ({
             <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight flex items-center gap-2">
               <span>{finaleData.companyName}</span>
               <span className="text-nebula-sage font-light">·</span>
-              <span className="text-nebula-teal">The Transformation Arc</span>
+              <span className="text-nebula-sage">The Transformation Arc</span>
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 mt-0.5 leading-relaxed">
               {isBeforeActive && !isSideBySide && "Current Operational Challenge & Conventional Status Quo"}
@@ -193,7 +193,7 @@ export const TransformationFinale: React.FC<TransformationFinaleProps> = ({
               }`}
               title="Explore ECI Intervention"
             >
-              <Cpu className="w-3 h-3 text-nebula-teal" />
+              <Cpu className="w-3 h-3 text-nebula-sage" />
               <span>ECI</span>
             </button>
 
@@ -417,8 +417,8 @@ export const TransformationFinale: React.FC<TransformationFinaleProps> = ({
             {isInterventionActive && (
               <div className="p-5 rounded-2xl bg-gradient-to-r from-nebula-teal/20 via-nebula-surface-900 to-nebula-surface-950 border border-nebula-teal/40 shadow-xl space-y-4">
                 <div className="flex items-center justify-between border-b border-nebula-teal/20 pb-2.5">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-nebula-teal font-bold px-2.5 py-0.5 rounded-full bg-nebula-teal/15 border border-nebula-teal/30 flex items-center gap-1.5">
-                    <Cpu className="w-3.5 h-3.5 text-nebula-teal" />
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-nebula-sage font-bold px-2.5 py-0.5 rounded-full bg-nebula-teal/15 border border-nebula-teal/30 flex items-center gap-1.5">
+                    <Cpu className="w-3.5 h-3.5 text-nebula-sage" />
                     <span>Step 2 of 3 · Purpose-Engineered ECI Intervention</span>
                   </span>
                   <span className="text-xs text-emerald-400 font-mono flex items-center gap-1">
@@ -444,7 +444,7 @@ export const TransformationFinale: React.FC<TransformationFinaleProps> = ({
                       className="p-3.5 rounded-xl bg-nebula-surface-850/90 border border-nebula-teal/30 space-y-1.5 relative"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="w-5 h-5 rounded-md bg-nebula-teal/20 text-nebula-teal font-mono text-[11px] font-bold flex items-center justify-center">
+                        <span className="w-5 h-5 rounded-md bg-nebula-teal/20 text-nebula-sage font-mono text-[11px] font-bold flex items-center justify-center">
                           {idx + 1}
                         </span>
                         <span className="text-[9px] font-mono text-nebula-sage uppercase">
@@ -517,8 +517,8 @@ export const TransformationFinale: React.FC<TransformationFinaleProps> = ({
                 {/* Dual Guarantees: 100% Code Ownership & Workforce Enablement */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <div className="p-3 rounded-xl bg-nebula-surface-900 border border-nebula-sage/20 space-y-1">
-                    <div className="flex items-center gap-1.5 text-nebula-teal text-xs font-bold uppercase font-mono">
-                      <Lock className="w-3.5 h-3.5 text-nebula-teal" />
+                    <div className="flex items-center gap-1.5 text-nebula-sage text-xs font-bold uppercase font-mono">
+                      <Lock className="w-3.5 h-3.5 text-nebula-sage" />
                       <span>100% IP & Code Sovereignty</span>
                     </div>
                     <p className="text-xs text-slate-300 leading-relaxed">
@@ -527,8 +527,8 @@ export const TransformationFinale: React.FC<TransformationFinaleProps> = ({
                   </div>
 
                   <div className="p-3 rounded-xl bg-nebula-surface-900 border border-nebula-sage/20 space-y-1">
-                    <div className="flex items-center gap-1.5 text-nebula-teal text-xs font-bold uppercase font-mono">
-                      <GraduationCap className="w-3.5 h-3.5 text-nebula-teal" />
+                    <div className="flex items-center gap-1.5 text-nebula-sage text-xs font-bold uppercase font-mono">
+                      <GraduationCap className="w-3.5 h-3.5 text-nebula-sage" />
                       <span>Workforce Enablement</span>
                     </div>
                     <p className="text-xs text-slate-300 leading-relaxed">

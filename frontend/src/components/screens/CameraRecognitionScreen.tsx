@@ -20,52 +20,41 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { visitorApi } from '../../services/api';
 import { LogoCandidateItem, CompanySearchItem } from '../../types/visitor';
 import { voiceService } from '../../services/voiceService';
+import { assistantBus } from '../../assistant/assistantBus';
 import { useSpeechRecognition } from '../../hooks/useSpeechRecognition';
 
 interface CameraRecognitionScreenProps {
   onCompanySelected: (company: { id: string; name: string }) => void;
   onBackToSearch: () => void;
   onRegisterNew: () => void;
+  /** the exhibition hub (About NEBULA, Discover ECI, Explore industries) */
+  onOpenHub?: () => void;
+  onAboutNebula?: () => void;
+  onDiscoverEci?: () => void;
+  onExploreIndustries?: () => void;
+  /** optional full-screen voice identification */
+  onStartVoice?: () => void;
 }
-
-// Authoritative acronym & alias normalization dictionary
-const COMPANY_ALIASES: Record<string, string> = {
-  lg: 'LG Electronics',
-  'l g': 'LG Electronics',
-  aqua: 'Aqua Group',
-  'aqua group': 'Aqua Group',
-  'aqua pumps': 'Aqua Group',
-  kaar: 'KaarTech',
-  kaartech: 'KaarTech',
-  'car tech': 'KaarTech',
-  thriveni: 'Thriveni',
-  'tree venny': 'Thriveni',
-  cri: 'CRI Pumps',
-  'c r i': 'CRI Pumps',
-  'cri pumps': 'CRI Pumps',
-  apex: 'Apex Coco and Solar Energy',
-  'apex coco': 'Apex Coco and Solar Energy',
-  tcs: 'Tata Consultancy Services',
-  't c s': 'Tata Consultancy Services',
-  'l&t': 'Larsen & Toubro',
-  lt: 'Larsen & Toubro',
-  'l and t': 'Larsen & Toubro',
-  wipro: 'Wipro Limited',
-  infosys: 'Infosys',
-  titan: 'Titan Company',
-};
 
 export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = ({
   onCompanySelected,
   onBackToSearch,
   onRegisterNew,
+  onOpenHub,
+  onAboutNebula,
+  onDiscoverEci,
+  onExploreIndustries,
+  onStartVoice,
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  // each start/stop of the camera moves this on: a camera that opens after the screen was left is released at once
+  const cameraGenRef = useRef(0);
   const isScanningRef = useRef<boolean>(false);
   const scanTimerRef = useRef<NodeJS.Timeout | null>(null);
   const lastSampleRef = useRef<number[] | null>(null);
+  const lastScanAtRef = useRef<number>(0);
   const autoAdvanceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   // Separate sequence tokens for camera, voice, and text to prevent cross-channel race conditions
@@ -73,6 +62,8 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
   const voiceSequenceRef = useRef<number>(0);
   const searchSequenceRef = useRef<number>(0);
   const hasExplicitUserActionRef = useRef<boolean>(false);
+  const masterDirectoryRef = useRef<CompanySearchItem[]>([]);
+  const searchDebounceTimerRef = useRef<any>(null);
 
   // Camera state
   const [hasCamera, setHasCamera] = useState<boolean>(true);
@@ -92,6 +83,7 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
   const {
     isListening,
     transcript,
+    utterance,
     error: speechError,
     startListening,
     stopListening,
@@ -126,18 +118,31 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
     [onCompanySelected, stopListening]
   );
 
-  // Initialize camera and voice simultaneously on mount
+  // Initialize camera, voice, and preload master enterprise directory on mount
   useEffect(() => {
     startCamera();
     startListening();
     voiceService.speak(
-      'Hold your company badge before the camera or speak your company name.'
+      'Show your badge, or say your company name.' // short: the microphone ignores the visitor while the kiosk speaks
     );
+
+    // Preload complete master enterprise directory for 0ms instant speed search
+    visitorApi
+      .searchCompanies('*', 500)
+      .then((all) => {
+        if (all && all.length > 0) {
+          masterDirectoryRef.current = all;
+        }
+      })
+      .catch(() => {});
 
     return () => {
       stopCamera();
       stopListening();
       voiceService.stop();
+      if (searchDebounceTimerRef.current) {
+        clearTimeout(searchDebounceTimerRef.current);
+      }
       if (autoAdvanceTimerRef.current) {
         clearTimeout(autoAdvanceTimerRef.current);
         autoAdvanceTimerRef.current = null;
@@ -147,6 +152,7 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
 
   const startCamera = async () => {
     setCameraError(null);
+    const gen = ++cameraGenRef.current;
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         throw new Error('Camera access is not supported by your browser.');
@@ -155,17 +161,26 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
         video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
         audio: false,
       });
+      if (gen !== cameraGenRef.current) {
+        // the visitor left this screen (or the camera was restarted) while it was opening
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      streamRef.current?.getTracks().forEach((t) => t.stop());
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
       }
       setHasCamera(true);
+      assistantBus.emit({ type: 'camera', status: 'started' });
 
       // Start automatic periodic scanning
       startAutoScanning();
     } catch (err: any) {
+      if (gen !== cameraGenRef.current) return;
       console.warn('Camera stream error:', err);
       setHasCamera(false);
+      assistantBus.emit({ type: 'camera', status: 'unavailable', detail: err?.message });
       setCameraError(
         err.message || 'Unable to access camera. Please allow camera permissions or use speech / search.'
       );
@@ -173,6 +188,7 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
   };
 
   const stopCamera = () => {
+    cameraGenRef.current++;
     if (scanTimerRef.current) {
       clearInterval(scanTimerRef.current);
       scanTimerRef.current = null;
@@ -205,6 +221,9 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
         const candidateList = resp.candidates || [];
         setCandidates(candidateList);
         setRecognitionMessage(resp.message);
+        if (candidateList.length) {
+          assistantBus.emit({ type: 'camera', status: 'candidates', count: candidateList.length, top: candidateList[0].display_name });
+        }
 
         // Confident automatic advance when camera match is high (>= 0.85) AND user is not actively typing
         if (
@@ -241,8 +260,9 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
       if (video.readyState < 2) return;
 
       const canvas = canvasRef.current;
-      canvas.width = 360;
-      canvas.height = 270;
+      // large enough for on-device OCR and logo matching (local recognition reads the badge itself)
+      canvas.width = 960;
+      canvas.height = video.videoWidth ? Math.round((960 * video.videoHeight) / video.videoWidth) : 540;
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
       if (!ctx) return;
 
@@ -267,16 +287,18 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
             diffSum += Math.abs(samplePixels[i] - lastSampleRef.current[i]);
           }
           // If frame is virtually identical to last scanned frame (< 30 pixel diff), skip redundant analysis
-          if (diffSum < 30) {
+          // unchanged picture: skip, but look again every 3 s (the first frame may have been taken while the camera woke up)
+          if (diffSum < 30 && Date.now() - lastScanAtRef.current < 3000) {
             return;
           }
         }
         lastSampleRef.current = samplePixels;
       } catch (_) {}
 
-      const b64 = canvas.toDataURL('image/jpeg', 0.72);
+      lastScanAtRef.current = Date.now();
+      const b64 = canvas.toDataURL('image/jpeg', 0.85);
       analyzeImage(b64, true);
-    }, 750);
+    }, 400); // a frame takes ~0.3 s to read on the backend; never more than one in flight (isScanningRef)
   };
 
   const manualCapture = () => {
@@ -321,113 +343,180 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
     }
   };
 
-  // UNIFIED VOICE INPUT PIPELINE
+  // UNIFIED VOICE INPUT PIPELINE: a finished utterance goes through the shared resolution rule
   useEffect(() => {
-    if (!transcript || !transcript.trim()) return;
+    if (!utterance || utterance.id === voiceSequenceRef.current) return;
 
-    // Voice utterance is explicit user action: increments sequence and supersedes camera frames
+    // Voice utterance is explicit user action: supersedes camera frames
     hasExplicitUserActionRef.current = true;
-    const reqSeq = ++voiceSequenceRef.current;
-
-    const spokenRaw = transcript.trim();
-    const spokenLower = spokenRaw.toLowerCase().replace(/[^a-z0-9\s]/g, '');
-    const mappedAlias = COMPANY_ALIASES[spokenLower] || COMPANY_ALIASES[spokenRaw.toLowerCase()];
-    const queryTerm = mappedAlias || spokenRaw;
+    const reqSeq = (voiceSequenceRef.current = utterance.id);
+    const spokenRaw = utterance.text;
 
     setVoiceStatus(`Heard: "${spokenRaw}". Searching...`);
 
     visitorApi
-      .searchCompanies(queryTerm, 5)
-      .then((results) => {
+      .resolveCompany(spokenRaw, 'voice')
+      .then(async (res) => {
         if (reqSeq !== voiceSequenceRef.current) return; // Stale voice query superseded
-
-        setSearchResults(results);
-        if (results.length > 0) {
-          const top = results[0];
-          const topLower = top.display_name.toLowerCase();
-          const queryLower = queryTerm.toLowerCase();
-
-          if (
-            topLower.includes(queryLower) ||
-            queryLower.includes(topLower) ||
-            mappedAlias ||
-            results.length === 1
-          ) {
-            setVoiceStatus(`Identified ${top.display_name}!`);
-            selectCompany({ id: top.id, name: top.display_name }, 'voice');
-          } else {
-            setVoiceStatus(`Found ${results.length} matches. Click or confirm your enterprise.`);
-          }
+        if (res.company) {
+          setSearchResults([res.company]);
+          setVoiceStatus(`Identified ${res.company.display_name}!`);
+          selectCompany({ id: res.company.id, name: res.company.display_name }, 'voice');
+        } else if (res.candidates.length) {
+          setSearchResults(res.candidates);
+          setVoiceStatus(`"${spokenRaw}" fits more than one company. Please choose yours.`);
         } else {
-          setVoiceStatus(`No exact match for "${spokenRaw}". Try typing in the search box.`);
+          const near = await visitorApi.searchCompanies(spokenRaw, 5);
+          if (reqSeq !== voiceSequenceRef.current) return;
+          setSearchResults(near);
+          setVoiceStatus(near.length ? `Found ${near.length} similar names. Please choose yours.` : `No exact match for "${spokenRaw}". Try typing in the search box.`);
+          if (!near.length) hasExplicitUserActionRef.current = false; // unrelated speech must not switch the camera off
         }
       })
       .catch((err) => {
+        hasExplicitUserActionRef.current = false;
         console.warn('Voice company search error:', err);
       });
-  }, [transcript, selectCompany]);
+  }, [utterance, selectCompany]);
 
-  // UNIFIED TEXT SEARCH PIPELINE
+  // UNIFIED SPEED SEARCH PIPELINE (0ms Synchronous Match + Debounced Background Sync)
   const handleTextSearchChange = (val: string) => {
     setSearchQuery(val);
     hasExplicitUserActionRef.current = val.trim().length > 0;
     const reqSeq = ++searchSequenceRef.current;
 
-    if (!val.trim()) {
+    const trimmed = val.trim();
+    if (!trimmed) {
       setSearchResults([]);
       setIsSearchingText(false);
+      if (searchDebounceTimerRef.current) {
+        clearTimeout(searchDebounceTimerRef.current);
+      }
       return;
     }
 
-    setIsSearchingText(true);
-    const queryLower = val.trim().toLowerCase();
-    const mappedAlias = COMPANY_ALIASES[queryLower] || val.trim();
+    const mappedQuery = trimmed.toLowerCase();
 
-    visitorApi
-      .searchCompanies(mappedAlias, 6)
-      .then((results) => {
-        if (reqSeq !== searchSequenceRef.current) return; // Discard superseded query
-        setSearchResults(results);
-        setIsSearchingText(false);
-      })
-      .catch(() => {
-        if (reqSeq === searchSequenceRef.current) {
+    // 1. INSTANT 0ms In-Memory Scored Match from Preloaded Master Directory
+    if (masterDirectoryRef.current.length > 0) {
+      const scored = masterDirectoryRef.current
+        .map((item) => {
+          const name = item.display_name.toLowerCase();
+          const legal = (item.legal_name || '').toLowerCase();
+          const dom = (item.website_domain || '').toLowerCase();
+          const tokens = name.split(/[^a-z0-9]+/).filter(Boolean);
+
+          let score = 0;
+          if (name === mappedQuery || legal === mappedQuery) {
+            score = 1000;
+          } else if (name.startsWith(mappedQuery)) {
+            score = 500 + Math.max(0, 50 - name.length);
+          } else if (tokens.some((t) => t.startsWith(mappedQuery))) {
+            score = 300 + Math.max(0, 50 - name.length);
+          } else if (name.includes(mappedQuery)) {
+            score = 150;
+          } else if (legal && legal.includes(mappedQuery)) {
+            score = 120;
+          } else if (dom && dom.includes(mappedQuery)) {
+            score = 80;
+          }
+          return { item, score };
+        })
+        .filter((x) => x.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 8)
+        .map((x) => x.item);
+
+      if (scored.length > 0) {
+        setSearchResults(scored);
+      }
+    }
+
+    // 2. Debounced Network Sync (60ms) for Fresh Backend Merges
+    if (searchDebounceTimerRef.current) {
+      clearTimeout(searchDebounceTimerRef.current);
+    }
+    searchDebounceTimerRef.current = setTimeout(() => {
+      setIsSearchingText(true);
+      visitorApi
+        .searchCompanies(mappedQuery, 8)
+        .then((results) => {
+          if (reqSeq !== searchSequenceRef.current) return;
+          if (results && results.length > 0) {
+            setSearchResults(results);
+          }
           setIsSearchingText(false);
-        }
-      });
+        })
+        .catch(() => {
+          if (reqSeq === searchSequenceRef.current) {
+            setIsSearchingText(false);
+          }
+        });
+    }, 60);
   };
 
   const handleKeyDownSearch = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && searchResults.length > 0) {
+    if (e.key === 'Enter' && searchQuery.trim()) {
       e.preventDefault();
-      selectCompany(
-        { id: searchResults[0].id, name: searchResults[0].display_name },
-        'text'
-      );
+      // resolve what was typed with the shared rule; never take the first row of an older list
+      const reqSeq = ++searchSequenceRef.current;
+      visitorApi
+        .resolveCompany(searchQuery.trim(), 'search')
+        .then((res) => {
+          if (reqSeq !== searchSequenceRef.current) return;
+          if (res.company) selectCompany({ id: res.company.id, name: res.company.display_name }, 'text');
+          else if (res.candidates.length) setSearchResults(res.candidates);
+        })
+        .catch((err) => console.warn('Company search error:', err));
     }
   };
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-4 sm:py-6 space-y-4">
-      {/* Top Header Row with Switch Back & Status Badge */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-nebula-sage/15">
-        <button
-          onClick={() => {
-            stopCamera();
-            stopListening();
-            voiceService.stop();
-            onBackToSearch();
-          }}
-          className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors self-start cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Exit to Main Hub</span>
-        </button>
-
-        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-950/70 border border-cyan-500/30 text-cyan-300 text-xs font-mono uppercase tracking-wider">
-          <Sparkles className="w-3.5 h-3.5 text-cyan-400 animate-spin-slow" />
-          <span>Unified Discovery · Camera / Voice / Live Search Active</span>
+      {/* Entry header: NEBULA identity, what to do, and the other experiences one tap away */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-nebula-sage/15">
+        <div className="flex items-center gap-4">
+          <span className="rounded-xl bg-white px-3 py-2 shrink-0">
+            <img src="/nebula-logo.png" alt="Nebula KnowLab" className="h-8 w-auto" draggable={false} />
+          </span>
+          <div>
+            <p className="text-[11px] tracking-[0.32em] uppercase text-nebula-blush" style={{ fontFamily: "'DM Mono', monospace" }}>
+              Explore your organisation
+            </p>
+            <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-ink">
+              Show your badge, say or search your company<span className="text-nebula-blush">.</span>
+            </h1>
+          </div>
         </div>
+        <nav className="flex flex-wrap items-center gap-2 text-xs" aria-label="Other experiences">
+          {onAboutNebula && (
+            <button onClick={() => { stopCamera(); stopListening(); voiceService.stop(); onAboutNebula(); }} className="px-3 py-1.5 rounded-full border border-nebula-sage/20 text-nebula-warmgrey hover:text-white hover:border-nebula-blush/60 transition-colors">
+              About NEBULA
+            </button>
+          )}
+          {onDiscoverEci && (
+            <button onClick={() => { stopCamera(); stopListening(); voiceService.stop(); onDiscoverEci(); }} className="px-3 py-1.5 rounded-full border border-nebula-sage/20 text-nebula-warmgrey hover:text-white hover:border-nebula-blush/60 transition-colors">
+              Discover ECI
+            </button>
+          )}
+          {onExploreIndustries && (
+            <button onClick={() => { stopCamera(); stopListening(); voiceService.stop(); onExploreIndustries(); }} className="px-3 py-1.5 rounded-full border border-nebula-sage/20 text-nebula-warmgrey hover:text-white hover:border-nebula-blush/60 transition-colors">
+              Explore industries
+            </button>
+          )}
+          <button
+            onClick={() => {
+              stopCamera();
+              stopListening();
+              voiceService.stop();
+              (onOpenHub || onBackToSearch)();
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-nebula-coolgrey hover:text-white transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>All experiences</span>
+          </button>
+        </nav>
       </div>
 
       {/* Main Unified Identification Grid */}
@@ -453,7 +542,7 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
 
                 {/* Animated Laser Scanning Line */}
                 <motion.div
-                  className="absolute left-4 right-4 h-0.5 bg-gradient-to-r from-transparent via-cyan-400 to-transparent shadow-[0_0_12px_#06b6d4]"
+                  className="absolute left-4 right-4 h-0.5 bg-gradient-to-r from-transparent via-nebula-sage to-transparent shadow-[0_0_12px_#bdd1cf]"
                   animate={{ y: [16, 210, 16] }}
                   transition={{ duration: 2.0, repeat: Infinity, ease: 'easeInOut' }}
                 />
@@ -461,18 +550,18 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
                 {/* Targeting Reticle Frame */}
                 <div className="absolute inset-6 border-2 border-dashed border-nebula-sage/30 rounded-xl pointer-events-none flex flex-col justify-between p-3">
                   <div className="flex justify-between">
-                    <div className="w-5 h-5 border-t-2 border-l-2 border-cyan-400" />
-                    <div className="w-5 h-5 border-t-2 border-r-2 border-cyan-400" />
+                    <div className="w-5 h-5 border-t-2 border-l-2 border-nebula-sage" />
+                    <div className="w-5 h-5 border-t-2 border-r-2 border-nebula-sage" />
                   </div>
                   <div className="text-center">
-                    <span className="text-[11px] font-mono text-cyan-300 bg-black/75 px-3 py-1 rounded-full border border-cyan-500/30 backdrop-blur-sm inline-flex items-center gap-1.5">
-                      <Loader2 className="w-3 h-3 animate-spin text-cyan-400" />
+                    <span className="text-[11px] font-mono text-nebula-sage bg-black/75 px-3 py-1 rounded-full border border-nebula-sage/30 backdrop-blur-sm inline-flex items-center gap-1.5">
+                      <Loader2 className="w-3 h-3 animate-spin text-nebula-sage" />
                       <span>Scanning Badge · Voice & Search Active</span>
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <div className="w-5 h-5 border-b-2 border-l-2 border-cyan-400" />
-                    <div className="w-5 h-5 border-b-2 border-r-2 border-cyan-400" />
+                    <div className="w-5 h-5 border-b-2 border-l-2 border-nebula-sage" />
+                    <div className="w-5 h-5 border-b-2 border-r-2 border-nebula-sage" />
                   </div>
                 </div>
 
@@ -481,13 +570,13 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
                   <motion.div
                     initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    className="absolute inset-0 bg-emerald-950/85 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-30"
+                    className="absolute inset-0 bg-nebula-teal-dark/85 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-30"
                   >
-                    <CheckCircle className="w-14 h-14 text-emerald-400 mb-3 animate-bounce" />
+                    <CheckCircle className="w-14 h-14 text-nebula-sage mb-3" />
                     <h3 className="text-xl font-bold text-white mb-1">
                       {autoConfirmed.display_name}
                     </h3>
-                    <p className="text-xs text-emerald-300 font-mono">
+                    <p className="text-xs text-nebula-sage font-mono">
                       Enterprise Confirmed · Launching Experience...
                     </p>
                   </motion.div>
@@ -495,9 +584,9 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
               </>
             ) : (
               <div className="text-center p-6 space-y-3">
-                <AlertTriangle className="w-10 h-10 text-amber-400 mx-auto" />
-                <p className="text-xs text-slate-300 max-w-xs">{cameraError}</p>
-                <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-nebula-teal text-white text-xs font-medium cursor-pointer hover:bg-nebula-teal-light transition-colors">
+                <AlertTriangle className="w-10 h-10 text-nebula-blush mx-auto" />
+                <p className="text-xs text-nebula-warmgrey max-w-xs">{cameraError}</p>
+                <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-nebula-teal text-white text-xs font-medium cursor-pointer hover:bg-nebula-slate transition-colors">
                   <Upload className="w-4 h-4" />
                   <span>Upload Badge Photo</span>
                   <input
@@ -519,7 +608,7 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
               {capturedImage ? (
                 <button
                   onClick={resetCapture}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-nebula-surface-800 border border-nebula-sage/20 text-slate-200 text-xs hover:bg-nebula-surface-700 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-nebula-surface-800 border border-nebula-sage/20 text-nebula-warmgrey text-xs hover:bg-nebula-surface-700 transition-colors"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   <span>Resume Live Feed</span>
@@ -528,15 +617,15 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
                 <button
                   onClick={manualCapture}
                   disabled={isCapturing}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 hover:bg-cyan-900/60 transition-colors text-xs disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-nebula-teal-dark/80 border border-nebula-sage/40 text-nebula-sage hover:bg-nebula-teal-dark/60 transition-colors text-xs disabled:opacity-50"
                 >
                   <Camera className="w-3.5 h-3.5" />
                   <span>{isCapturing ? 'Analyzing...' : 'Freeze Frame'}</span>
                 </button>
               ) : null}
 
-              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-nebula-surface-800 border border-nebula-sage/20 text-slate-300 text-xs cursor-pointer hover:bg-nebula-surface-700 transition-colors">
-                <Upload className="w-3.5 h-3.5 text-slate-400" />
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-nebula-surface-800 border border-nebula-sage/20 text-nebula-warmgrey text-xs cursor-pointer hover:bg-nebula-surface-700 transition-colors">
+                <Upload className="w-3.5 h-3.5 text-nebula-coolgrey" />
                 <span>Upload Photo</span>
                 <input
                   type="file"
@@ -547,9 +636,9 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
               </label>
             </div>
 
-            <div className="text-[11px] text-slate-400 font-mono flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Camera Live</span>
+            <div className="text-[11px] text-nebula-coolgrey font-mono flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-nebula-sage animate-pulse" />
+              <span>{hasCamera ? 'Camera Live' : 'Camera unavailable'}</span>
             </div>
           </div>
         </div>
@@ -559,27 +648,27 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
           {/* 1. Unified Search Input Box (Concurrent with Camera) */}
           <div className="bg-nebula-surface-900 border border-nebula-sage/20 rounded-2xl p-4 shadow-xl space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs uppercase font-mono tracking-wider text-cyan-300 font-semibold flex items-center gap-1.5">
-                <Search className="w-3.5 h-3.5 text-cyan-400" />
+              <span className="text-xs uppercase font-mono tracking-wider text-nebula-sage font-semibold flex items-center gap-1.5">
+                <Search className="w-3.5 h-3.5 text-nebula-sage" />
                 <span>Instant Enterprise Search</span>
               </span>
-              <span className="text-[10px] font-mono text-slate-400">384 Indexed</span>
+              <span className="text-[10px] font-mono text-nebula-coolgrey">Directory search</span>
             </div>
 
             <div className="relative flex items-center">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
+              <Search className="w-4 h-4 text-nebula-coolgrey absolute left-3.5 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => handleTextSearchChange(e.target.value)}
                 onKeyDown={handleKeyDownSearch}
                 placeholder="Type company (e.g. LG, Aqua Group, TCS, CRI)..."
-                className="w-full bg-[#070d14] border border-nebula-sage/20 focus:border-cyan-400 rounded-xl pl-9 pr-8 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none transition-all shadow-inner"
+                className="w-full bg-nebula-surface-950 border border-nebula-sage/20 focus:border-nebula-sage rounded-xl pl-9 pr-8 py-2.5 text-xs text-white placeholder-nebula-slate focus:outline-none transition-all shadow-inner"
               />
               {searchQuery && (
                 <button
                   onClick={() => handleTextSearchChange('')}
-                  className="absolute right-2.5 p-1 text-slate-400 hover:text-white"
+                  className="absolute right-2.5 p-1 text-nebula-coolgrey hover:text-white"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -589,7 +678,7 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
             {/* Instant Search Results Dropdown List */}
             {searchResults.length > 0 && (
               <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1 pt-1 border-t border-nebula-sage/10">
-                <span className="text-[10px] font-mono uppercase text-slate-400 block px-1">
+                <span className="text-[10px] font-mono uppercase text-nebula-coolgrey block px-1">
                   Matching Enterprises (Hit Enter or Click):
                 </span>
                 {searchResults.map((item) => (
@@ -598,15 +687,15 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
                     onClick={() =>
                       selectCompany({ id: item.id, name: item.display_name }, 'text')
                     }
-                    className="w-full p-2.5 rounded-xl bg-[#09121c] hover:bg-cyan-950/60 border border-cyan-900/30 hover:border-cyan-500/50 flex items-center justify-between text-xs text-slate-200 transition-all cursor-pointer group text-left"
+                    className="w-full p-2.5 rounded-xl bg-nebula-surface-800 hover:bg-nebula-teal-dark/60 border border-nebula-teal-dark/30 hover:border-nebula-sage/50 flex items-center justify-between text-xs text-nebula-warmgrey transition-all cursor-pointer group text-left"
                   >
                     <div className="flex items-center gap-2">
-                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                      <span className="font-semibold text-white group-hover:text-cyan-300">
+                      <ShieldCheck className="w-3.5 h-3.5 text-nebula-sage shrink-0" />
+                      <span className="font-semibold text-white group-hover:text-nebula-sage">
                         {item.display_name}
                       </span>
                     </div>
-                    <ArrowRight className="w-3 h-3 text-slate-500 group-hover:text-cyan-400 group-hover:translate-x-0.5 transition-transform" />
+                    <ArrowRight className="w-3 h-3 text-nebula-slate group-hover:text-nebula-sage group-hover:translate-x-0.5 transition-transform" />
                   </button>
                 ))}
               </div>
@@ -616,16 +705,16 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
           {/* 2. Unified Voice Recognition HUD (Concurrent with Camera) */}
           <div className="bg-nebula-surface-900 border border-nebula-sage/20 rounded-2xl p-4 shadow-xl space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs uppercase font-mono tracking-wider text-rose-300 font-semibold flex items-center gap-1.5">
-                <Volume2 className="w-3.5 h-3.5 text-rose-400" />
+              <span className="text-xs uppercase font-mono tracking-wider text-nebula-blush font-semibold flex items-center gap-1.5">
+                <Volume2 className="w-3.5 h-3.5 text-nebula-blush" />
                 <span>Concurrent Voice Recognition</span>
               </span>
               <button
                 onClick={isListening ? stopListening : startListening}
                 className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium transition-all ${
                   isListening
-                    ? 'bg-rose-950/70 border border-rose-500/40 text-rose-300 animate-pulse'
-                    : 'bg-slate-800 text-slate-400 hover:text-white'
+                    ? 'bg-nebula-plum/70 border border-nebula-blush/40 text-nebula-blush animate-pulse'
+                    : 'bg-nebula-surface-700 text-nebula-coolgrey hover:text-white'
                 }`}
               >
                 {isListening ? <Mic className="w-3 h-3" /> : <MicOff className="w-3 h-3" />}
@@ -634,23 +723,23 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
             </div>
 
             {/* Visualizer & Transcription readout */}
-            <div className="p-3 rounded-xl bg-[#070d14] border border-nebula-sage/15 flex items-center gap-3">
+            <div className="p-3 rounded-xl bg-nebula-surface-950 border border-nebula-sage/15 flex items-center gap-3">
               <div
                 className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-all ${
                   isListening
-                    ? 'bg-gradient-to-tr from-rose-600 to-pink-400 shadow-lg shadow-rose-500/40 animate-pulse'
-                    : 'bg-slate-800 border border-slate-700'
+                    ? 'bg-gradient-to-tr from-nebula-terracotta to-nebula-blush shadow-lg shadow-nebula-blush/40 animate-pulse'
+                    : 'bg-nebula-surface-700 border border-nebula-surface-700'
                 }`}
               >
-                <Mic className={`w-4 h-4 ${isListening ? 'text-white' : 'text-slate-500'}`} />
+                <Mic className={`w-4 h-4 ${isListening ? 'text-white' : 'text-nebula-slate'}`} />
               </div>
 
               <div className="flex-1 min-w-0">
                 <div className="text-xs font-semibold text-white truncate">
                   {transcript ? `"${transcript}"` : 'Say company name...'}
                 </div>
-                <div className="text-[11px] font-mono text-slate-400 truncate mt-0.5">
-                  {voiceStatus}
+                <div className="text-[11px] font-mono text-nebula-coolgrey truncate mt-0.5">
+                  {isListening ? voiceStatus : 'Microphone off · tap Start Mic, or search'}
                 </div>
               </div>
             </div>
@@ -659,13 +748,13 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
           {/* 3. Visual Detection Matches / Camera Candidates */}
           <div className="bg-nebula-surface-900 border border-nebula-sage/20 rounded-2xl p-4 shadow-xl space-y-3">
             <div className="flex items-center justify-between pb-2 border-b border-nebula-sage/10">
-              <span className="text-xs uppercase font-mono tracking-wider text-slate-400 font-semibold flex items-center gap-1.5">
+              <span className="text-xs uppercase font-mono tracking-wider text-nebula-coolgrey font-semibold flex items-center gap-1.5">
                 <Camera className="w-3.5 h-3.5 text-nebula-sage" />
                 <span>Camera Visual Candidates</span>
               </span>
               {isCapturing && (
-                <span className="text-[10px] font-mono text-cyan-300 flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping" />
+                <span className="text-[10px] font-mono text-nebula-sage flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-nebula-sage animate-ping" />
                   Analyzing
                 </span>
               )}
@@ -682,25 +771,25 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
                         'camera'
                       )
                     }
-                    className="w-full text-left p-2.5 rounded-xl bg-[#09121c] border border-nebula-sage/20 hover:border-cyan-400 hover:bg-cyan-950/40 transition-all flex items-center justify-between group"
+                    className="w-full text-left p-2.5 rounded-xl bg-nebula-surface-800 border border-nebula-sage/20 hover:border-nebula-sage hover:bg-nebula-teal-dark/40 transition-all flex items-center justify-between group"
                   >
                     <div>
-                      <div className="text-xs font-bold text-white group-hover:text-cyan-300 flex items-center gap-1.5">
+                      <div className="text-xs font-bold text-white group-hover:text-nebula-sage flex items-center gap-1.5">
                         <span>{cand.display_name}</span>
-                        <ShieldCheck className="w-3 h-3 text-emerald-400" />
+                        <ShieldCheck className="w-3 h-3 text-nebula-sage" />
                       </div>
-                      <div className="text-[10px] text-slate-400">
+                      <div className="text-[10px] text-nebula-coolgrey">
                         {cand.website_domain || 'Verified Enterprise'}
                       </div>
                     </div>
-                    <span className="text-[10px] font-mono font-bold text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-800/40">
+                    <span className="text-[10px] font-mono font-bold text-nebula-sage bg-nebula-teal-dark/60 px-2 py-0.5 rounded-full border border-nebula-teal/40">
                       {Math.round(cand.confidence * 100)}%
                     </span>
                   </button>
                 ))}
               </div>
             ) : (
-              <div className="text-center py-4 text-slate-500 text-xs">
+              <div className="text-center py-4 text-nebula-slate text-xs">
                 {recognitionMessage || 'Hold badge in targeting frame to auto-detect'}
               </div>
             )}

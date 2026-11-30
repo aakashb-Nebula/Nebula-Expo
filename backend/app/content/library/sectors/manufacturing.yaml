@@ -1,0 +1,294 @@
+# Source: [ECI] page 6 (consolidated problem, clusters, Phase 0–6 roles, exhibition demo); sub-sectors from the
+# re-verified classification. Explanations elaborate the PDF clusters at sector level; they are discovery prompts,
+# not facts about any one company. No figures are used.
+id: manufacturing
+name: Manufacturing, Engineering & EPC
+group: existing
+site_domain: manufacturing
+world: machining
+references: [sidbi, cii_quality]
+coverage: >-
+  Industrial machinery; textiles and garments; precision machining; electrical and electronics; plastics and
+  chemicals; pumps and motors; fabrication, foundry, metals, packaging, construction, engineering and EPC.
+problem: >-
+  Operational knowledge and execution are distributed across people, plant documents, engineering files,
+  procurement, quality records, maintenance logs and project updates. This creates delays in finding the right
+  information, coordinating work, closing exceptions and understanding performance across production or project
+  delivery.
+
+industry:
+  what: >-
+    Manufacturers and engineering firms turn materials, drawings and orders into products, components and completed
+    projects. Work moves from enquiry and design through procurement, production or site execution, quality and
+    dispatch, with maintenance keeping equipment running.
+  operations: [Production planning and shop-floor execution, Procurement and inventory, Quality and inspection, Maintenance, Engineering change and project delivery]
+  workflows:
+    - {name: Enquiry and engineering, detail: Drawings, specifications and approvals}
+    - {name: Procurement, detail: RFQs, BOMs, vendors and lead times}
+    - {name: Production or site work, detail: Work orders, routing and progress}
+    - {name: Quality and maintenance, detail: Inspections, NCRs and machine history}
+    - {name: Dispatch and handover, detail: Delivery commitments and documentation}
+  requirements: [Version-controlled documents, Traceable quality records, Safe, approved procedures, Joined-up view of production and projects]
+  narration: >-
+    Manufacturing and engineering work runs from drawings and enquiries, through procurement and production or site
+    execution, to quality checks, maintenance and dispatch. Every step depends on documents and records that must be
+    current, approved and easy to find.
+
+pain_points:
+  - id: knowledge
+    title: Production, quality and maintenance knowledge gaps
+    source: SOPs, machine manuals, drawings, work instructions, inspection records, non-conformance reports, maintenance history and technician knowledge may be fragmented or out of date.
+    keywords: [sop, manual, drawing, quality, inspection, ncr, maintenance, breakdown, machine, technician, knowledge, procedure, alarm]
+    explanation: >-
+      The knowledge needed on the shop floor is split between file shares, paper binders, specialist systems and
+      experienced people. When a machine stops or a defect appears, the right manual page, drawing revision or past
+      fix is hard to find quickly.
+    why: Documents are created by different teams over many years, in different formats and systems, and practical know-how is rarely written down.
+    root_causes: [Several versions of the same SOP or drawing in circulation, Maintenance history held in logbooks or one person's memory, No single permission-aware place to search manuals and records]
+    operational_impact: Longer troubleshooting, repeated mistakes, inconsistent work between shifts and slower closure of non-conformances.
+    business_impact: Downtime, rework and scrap that are hard to attribute, and dependence on a few experienced staff.
+    example: A technician facing an unfamiliar alarm phones a senior colleague and searches several folders before finding the right procedure.
+    roles: [Operators, Maintenance technicians, Quality engineers, Production supervisors]
+    services: [enterprise, eci, upskill]
+    solution_areas: [Quality & inspection, Maintenance]
+    eci: [Version-aware knowledge with source citations, Role-based assistants for technicians and quality teams, Approval-gated maintenance requests]
+    phases: [0, 1, 2, 3, 4]
+    narration: >-
+      First, production, quality and maintenance knowledge is often scattered. Manuals, drawings, inspection records
+      and technician know-how sit in different places, so troubleshooting and non-conformance closure take longer
+      than they should.
+    solution:
+      offer: Enterprise Transformation with ECI, alongside NEBULA's maintenance and quality solution areas.
+      how: Approved SOPs, manuals, drawings, quality procedures and maintenance records become version-aware, searchable knowledge, and role-based assistants answer from them with sources.
+      implementation: Connect the document stores and maintenance or quality systems in use, define roles and permissions, then give technicians and quality teams assistants and a governed request flow.
+      value: Faster access to the approved answer, more consistent work between shifts, and less reliance on a few experts.
+      dependencies: Access to current documents and the maintenance or quality systems; document owners to confirm which versions are approved.
+    solution_narration: >-
+      For knowledge gaps, NEBULA connects approved manuals, drawings and maintenance records into ECI, so operators
+      and technicians get sourced answers in their own role.
+  - id: procurement
+    title: Procurement, inventory and supplier coordination
+    source: RFQs, quotations, BOMs, stock status, spare parts, lead times, vendor communications and delivery commitments often require manual cross-checking and follow-up.
+    keywords: [procurement, rfq, quotation, bom, stock, inventory, spare, supplier, vendor, purchase, lead time, delivery]
+    explanation: >-
+      Buying the right material at the right time means comparing quotations, checking BOMs and stock, chasing
+      vendors and keeping delivery promises in view. Much of this is done by hand across email, spreadsheets and the
+      ERP.
+    why: Supplier information arrives in many formats and the data needed for a decision sits in several systems.
+    root_causes: [Quotations compared manually, Stock and spare-part status not visible to everyone who needs it, Vendor follow-ups tracked in personal inboxes]
+    operational_impact: Late materials, emergency purchases and production plans changed at short notice.
+    business_impact: Higher buying and expediting effort, inventory carried for safety, and missed delivery commitments.
+    example: A planner checks three spreadsheets and two email threads to confirm whether a spare part will arrive before a scheduled repair.
+    roles: [Procurement, Stores, Production planning, Finance]
+    services: [enterprise, eci]
+    solution_areas: ["Bill of materials & procurement", Production planning]
+    eci: [Connected ERP and inventory context, RFQ comparison drafts, Supplier follow-up workflows with approval]
+    phases: [0, 1, 2, 4, 5]
+    narration: >-
+      Second, procurement and supplier coordination. Quotations, bills of materials, stock and lead times are
+      cross-checked by hand, and vendor follow-ups live in inboxes, so materials and delivery promises are easy to
+      miss.
+    solution:
+      offer: Enterprise Transformation with ECI, alongside NEBULA's BOM and procurement solution area.
+      how: ECI brings BOMs, stock, quotations and supplier messages into one context, prepares RFQ comparisons and runs supplier follow-ups that a buyer approves.
+      implementation: Connect the ERP or inventory source and the purchasing mailbox, agree approval thresholds, then automate comparison drafts, reminders and exception alerts.
+      value: Less manual cross-checking, earlier warning of late materials and clearer ownership of each purchase.
+      dependencies: Read access to ERP or inventory data; agreed purchasing rules and approval limits.
+    solution_narration: >-
+      For procurement, ECI prepares quotation comparisons and supplier follow-ups from your connected records, and a
+      buyer approves every commitment.
+  - id: change
+    title: Engineering change, project and site execution visibility
+    source: Drawing revisions, approvals, contractor updates, site progress, dependencies, safety documentation and project status can be spread across spreadsheets, email and specialist systems.
+    keywords: [drawing, revision, change, approval, contractor, site, project, progress, epc, safety, dependency]
+    explanation: >-
+      Projects and engineering changes involve many hands: designers, approvers, contractors and site teams. When
+      revisions, approvals and progress updates are spread out, people work from old information and blockers are
+      found late.
+    why: Each party keeps its own tracker, and approvals travel by email or phone.
+    root_causes: [No single record of the current drawing revision and its approval, Site progress reported in different formats, Dependencies between contractors not visible in one place]
+    operational_impact: Rework from outdated drawings, slow approvals and late discovery of site blockers.
+    business_impact: Schedule slippage, disputes over what was approved, and safety documentation gaps.
+    example: A site team installs to a superseded drawing because the approved revision was shared in an email thread they did not see.
+    roles: [Design engineers, Project managers, Site engineers, Contractors]
+    services: [enterprise, eci]
+    solution_areas: [EPC project control]
+    eci: [Revision-aware project knowledge, Change-request routing with approvals, Project action tracking]
+    phases: [1, 2, 4, 5]
+    narration: >-
+      Third, engineering change and site visibility. Drawing revisions, approvals and contractor updates travel
+      through email and spreadsheets, so teams can work from old information and blockers surface late.
+    solution:
+      offer: Enterprise Transformation with ECI, alongside NEBULA's EPC project control solution area.
+      how: ECI keeps the current revision and its approval in one governed project space, routes change requests to the right approvers and tracks every open action.
+      implementation: Connect the drawing repository and project tracker, set project-level permissions, then run change routing and action tracking with approval gates.
+      value: Fewer surprises from outdated drawings, faster approvals and a clear view of what is blocking progress.
+      dependencies: Access to drawing and project systems; named approvers for each type of change.
+    solution_narration: >-
+      For engineering change, ECI keeps one approved revision, routes changes to the right approvers and tracks
+      every open project action.
+  - id: performance
+    title: Operational performance and capacity decisions
+    source: Leaders may lack a joined-up view of downtime, quality trends, production constraints, energy use, resource availability and schedule risks.
+    keywords: [downtime, oee, capacity, performance, energy, schedule, kpi, report, trend, utilisation, bottleneck]
+    explanation: >-
+      Decisions about capacity, schedules and improvement need a joined-up picture. Often that picture is assembled
+      by hand from separate reports on downtime, quality, energy and orders, and it is out of date when it arrives.
+    why: Data sits in different systems and nobody owns the combined view.
+    root_causes: [Manual consolidation of reports, Different definitions of the same measure, No link between issues raised and actions closed]
+    operational_impact: Slow reaction to emerging bottlenecks and improvement work that is hard to prioritise.
+    business_impact: Capacity and schedule risks spotted late, and investment decisions made with partial information.
+    example: The weekly review starts with an hour of reconciling spreadsheets before anyone discusses what to change.
+    roles: [Plant heads, Operations managers, Planning, Leadership]
+    services: [phase_zero, enterprise, eci]
+    solution_areas: [Production planning, Maintenance]
+    eci: [Operations view of owners, queues and exceptions, Management summaries from authorised data, Scenario exploration where models exist]
+    phases: [0, 5, 6]
+    narration: >-
+      And fourth, performance and capacity decisions. Downtime, quality, energy and schedule data sit in separate
+      reports, so leaders assemble the picture by hand and see risks late.
+    solution:
+      offer: Phase Zero to set the baseline, then Enterprise Transformation through Operations and, where data allows, Simulation.
+      how: Phase Zero agrees the measures that matter; ECI's operations view then joins owners, exceptions and authorised data, and later phases explore what-if scenarios.
+      implementation: Agree definitions and sources in Phase Zero, connect them in the foundation, then build the operations view and management summaries.
+      value: A shared, current picture of performance and earlier warning of capacity and schedule risks.
+      dependencies: Reliable source data and agreed definitions; simulation only with suitable data and validated models.
+    solution_narration: >-
+      For performance decisions, Phase Zero sets the baseline, and ECI's operations view joins owners, exceptions and
+      authorised data in one place.
+
+phases:
+  0: {example: "Select one plant workflow, such as machine-alarm handling, and map operators, technicians, systems, safety rules and the baseline downtime measure.", narration: "Phase Zero, Goals and Immersion. Before anything is built, NEBULA sits with your team and maps one real workflow, such as handling a machine alarm: its roles, steps, systems, safety constraints and baseline measures. The result: an agreed problem and a clear definition of success."}
+  1: {example: "Set up a secure plant workspace with role-based access to the ERP, maintenance, quality and document systems that are available.", narration: "Phase One, Foundation. Next, a secure plant or project workspace is set up. Role-based access, document controls and governed connectors reach systems such as ERP, maintenance and quality where they exist. Everything later runs on this trusted, auditable foundation."}
+  2: {example: "Bring approved SOPs, machine manuals, drawings, BOMs and maintenance records into version-aware, searchable knowledge.", narration: "Phase Two, Knowledge. Approved SOPs, machine manuals, drawings, bills of materials and maintenance records become version-aware, searchable knowledge. Each answer can point back to its source, and people only see what their role allows."}
+  3: {example: "A maintenance technician asks how to clear a specific alarm and receives the approved steps with the manual page cited.", narration: "Phase Three, Assistants. Operators, technicians, quality teams and project managers each get an assistant for their role. For example, a technician asks how to clear an alarm and receives the approved steps, with the manual page cited."}
+  4: {example: "An agent collects evidence for a non-conformance report, drafts the RFQ comparison for a spare part and routes both for approval.", narration: "Phase Four, Agents. Assistants become governed workflows. An agent can take a maintenance request, gather the evidence for a non-conformance report or draft a quotation comparison, check permissions and stop for a person to approve before anything is committed. Every step is logged."}
+  5: {example: "Work orders, quality actions, procurement exceptions and overdue approvals appear in one operations view with owners and deadlines.", narration: "Phase Five, Operations. Work orders, quality actions, purchase exceptions and overdue approvals come together in one operations view, with an owner, a deadline and an audit trail for each. Hand-offs between teams stop getting lost."}
+  6: {example: "Where machine and process data and validated models exist, compare capacity, downtime or schedule scenarios before changing the line.", narration: "Phase Six, Simulation. Where machine and process data and validated models exist, the plant can compare capacity, downtime or schedule scenarios before changing anything on the line. ECI provides the intelligence and the workflow; it does not control the machinery, and people make the decision."}
+
+practical_example:
+  title: Resolving a machine alarm, end to end
+  pain_point: knowledge
+  current: [Technician searches folders and calls a senior colleague, Fix is applied from memory, Spare part is requested by phone, Nobody sees the open issue until the daily meeting]
+  service: Enterprise Transformation with ECI, using NEBULA's maintenance solution area
+  contributions:
+    0: Map the alarm-handling workflow and the downtime baseline
+    1: Connect the maintenance and document systems with roles
+    2: Make manuals and maintenance history searchable
+    3: Guide the technician through the documented checks
+    4: Create and route the work request and spare-part check for approval
+    5: Track the request and the part dependency in the operations view
+  improved: [Technician asks ECI and gets the approved procedure with the manual cited, Documented checks are followed step by step, A work request and spare-part check are routed for approval, The operations view shows owner, status and the part dependency]
+  integrations: [Maintenance or CMMS records, Document repository, Inventory for spare parts]
+  approvals: [Maintenance supervisor approves the work request, Stores or procurement confirms the spare part]
+  value: Faster, more consistent alarm handling and a visible, owned path from fault to fix.
+  narration: >-
+    Here is how it comes together. A technician asks how to resolve a machine alarm. ECI retrieves the approved manual
+    and the relevant maintenance history, guides the documented checks, creates a work request if needed, routes it for
+    approval, tracks the spare part and updates the operations view. This is an illustrative example.
+
+subsectors:
+  textiles:
+    name: Textiles, garments, footwear & protective clothing
+    world: textile
+    profile: Spinning, weaving, knitting, processing and garment or footwear making, driven by buyer orders, specifications, compliance requirements and tight delivery windows.
+    workflows: [Buyer order and tech pack, Yarn and fabric sourcing, Production and finishing, Quality and compliance checks, Dispatch]
+    examples: {knowledge: "A finishing line works from an outdated buyer specification because the latest tech pack sits in an email thread.", procurement: "Yarn availability and dye-lot status are confirmed by phone before an order can be committed.", performance: "Order status across several units is compiled by hand for each buyer review."}
+  machining:
+    name: Precision engineering, machining & components
+    world: machining
+    profile: CNC machining, gears, tools and components made to drawings and tolerances, with first-article and in-process inspection and frequent engineering changes.
+    workflows: [Drawing and quote, Process planning, CNC machining, Inspection and documentation, Dispatch]
+    examples: {knowledge: "An operator needs the latest drawing revision and inspection plan for a repeat order, but they are stored separately.", change: "A customer revision reaches the shop floor late and parts are machined to the previous drawing."}
+  machinery:
+    name: Industrial machinery & equipment
+    world: machining
+    profile: Design, build and service of machines and equipment, combining engineering, assembly, installation and after-sales support.
+    workflows: [Enquiry and specification, Engineering and BOM, Assembly and testing, Installation, Service and spares]
+    examples: {knowledge: "A service engineer at a customer site needs the exact configuration and manual for an older machine.", procurement: "Spares for an installed machine are hard to identify from the original BOM."}
+  plastics_packaging:
+    name: Plastics, rubber, paper & packaging
+    world: machining
+    profile: Moulding, extrusion, converting and packaging production with material specifications, process settings and quality checks for every batch.
+    workflows: [Order and specification, Material planning, Moulding, extrusion or converting, Batch quality checks, Dispatch]
+    examples: {knowledge: "Process settings that worked for a material grade are known only to one shift supervisor.", procurement: "Resin or paper stock levels are checked manually before each production plan."}
+  construction:
+    name: Construction, EPC & building products
+    world: construction
+    profile: Projects and building products delivered through drawings, approvals, contractors, material deliveries and site progress, with safety documentation throughout.
+    workflows: [Design and approvals, Procurement and materials, Site execution, Inspection and safety, Handover]
+    examples: {change: "A contractor works from a superseded drawing because the approved revision was not shared with the site.", procurement: "Material deliveries for a site are tracked in a spreadsheet that the site team cannot see."}
+  electrical:
+    name: Electrical & electronics
+    world: electrical
+    profile: Electrical products, components, wires and electronics made to specifications and standards, with testing, traceability and certification records.
+    workflows: [Design and specification, Component sourcing, Assembly and testing, Certification records, Dispatch]
+    examples: {knowledge: "Test procedures and certification records for a product variant are held in different folders.", procurement: "Component lead times change and the production plan is updated by hand."}
+  automation:
+    name: Industrial automation & robotics
+    world: machining
+    profile: Automation systems, robots and control solutions designed, integrated and commissioned at customer sites, then supported over their lifetime.
+    workflows: [Requirement study, Design and integration, Commissioning, Documentation, Support]
+    examples: {knowledge: "A commissioning engineer needs the programme notes and wiring documents from a previous project.", change: "Customer change requests during commissioning are tracked in personal notes."}
+  engineering_design:
+    name: Engineering design & services
+    world: machining
+    profile: Design, analysis, inspection and consulting engineering delivered as projects, built on drawings, models, standards and review cycles.
+    workflows: [Brief and scope, Design and analysis, Review and approval, Deliverables, Revisions]
+    examples: {change: "Review comments from several stakeholders arrive in different formats and revisions are hard to reconcile.", knowledge: "Reusable calculations and standards from past projects are difficult to find."}
+  foundry:
+    name: Foundry & castings
+    world: foundry
+    profile: Melting, moulding, casting and finishing to customer drawings, with metallurgy, process parameters and inspection records for each heat and batch.
+    workflows: [Pattern and method, Melting, Moulding and pouring, Fettling and finishing, Inspection and dispatch]
+    examples: {knowledge: "Defect causes and corrective actions from past heats are recorded but hard to search.", performance: "Rejection and rework figures are compiled by hand for the monthly review."}
+  pumps:
+    name: Pumps & motors
+    world: fluid
+    profile: Pumps, motors and related systems designed, built and tested to specifications, sold through dealers and supported in the field.
+    workflows: [Specification and selection, Manufacturing and assembly, Performance testing, Dealer and customer orders, Service]
+    examples: {knowledge: "A service engineer needs the test record and parts list for a specific pump model in the field.", procurement: "Castings and motor components are followed up with several suppliers by phone."}
+  metals:
+    name: Metals & fabrication
+    world: foundry
+    profile: Fabrication, structures and metal products made from drawings, with cutting, welding, finishing, inspection and site delivery.
+    workflows: [Drawing and estimate, Material and cutting, Welding and fabrication, Inspection, Delivery and erection]
+    examples: {change: "A fabrication shop builds to an earlier revision because the change did not reach the shop floor.", knowledge: "Welding procedures and inspection records for a job are kept in separate files."}
+  other_manufacturing:
+    name: Other manufacturing
+    world: machining
+    profile: Specialised manufacturers combining production, quality and customer orders, often with a small team covering many roles.
+    workflows: [Order, Planning, Production, Quality, Dispatch]
+    examples: {knowledge: "Know-how for a specialised process is held by a few people.", procurement: "Material follow-ups depend on personal reminders."}
+  renewable:
+    name: Renewable energy & energy storage
+    world: electrical
+    profile: Solar, charging, storage and renewable projects and products, combining engineering, installation, monitoring and service.
+    workflows: [Site assessment, Design and approvals, Procurement, Installation, Monitoring and service]
+    examples: {change: "Site approvals and installation progress for several projects are tracked in separate spreadsheets.", knowledge: "Service teams need the installed configuration and warranty documents for a site."}
+  textile_machinery:
+    name: Textile machinery, components & instruments
+    world: textile
+    profile: Machinery, components and instruments for textile mills, sold to mills and supported with installation, spares and technical service.
+    workflows: [Customer requirement, Manufacturing, Installation, Spares, Technical service]
+    examples: {knowledge: "Service engineers need mill-specific settings and manuals for installed equipment.", procurement: "Spare-part enquiries from mills are answered by searching old orders."}
+  automotive_components:
+    name: Automotive, aerospace & defence components
+    world: machining
+    profile: Components made to demanding customer and industry requirements, with strict documentation, traceability and change control.
+    workflows: [Customer requirement, Process approval, Production, Inspection and traceability, Delivery]
+    examples: {change: "Customer engineering changes must be traced through to the shop floor and inspection records.", knowledge: "Traceability records for a lot are spread across production and quality files."}
+  chemicals:
+    name: Chemicals & surface treatment
+    world: machining
+    profile: Chemical products and surface treatments made to formulations and process conditions, with safety data, batch records and quality testing.
+    workflows: [Formulation and order, Raw materials, Batch processing, Testing, Dispatch and documentation]
+    examples: {knowledge: "Safety data sheets and batch instructions must be the approved versions at every step.", procurement: "Raw-material availability is confirmed manually before each batch."}
+  printing:
+    name: Printing & publishing
+    world: agency
+    profile: Print and publishing work driven by customer files, proofs, approvals and production schedules.
+    workflows: [Job intake, Pre-press and proofing, Approval, Printing, Delivery]
+    examples: {change: "Proof approvals arrive by email and the latest approved file is hard to confirm.", performance: "Job status across machines is gathered by walking the floor."}
+
+discovery_question: Which of these is closest to what slows your plant or projects down?

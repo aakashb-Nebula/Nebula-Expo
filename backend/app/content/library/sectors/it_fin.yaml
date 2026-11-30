@@ -1,0 +1,164 @@
+# Source: [ECI] page 5. Sector-level content only.
+id: it-saas
+name: Financial Services, FinTech & IT
+group: existing
+site_domain: it-saas
+world: software
+references: [dsci, sidbi]
+coverage: IT services and software; finance, tax and wealth management; ERP, CAD and Tally resellers.
+problem: >-
+  Client delivery and internal operations depend on knowledge, tickets, project records, communications and sensitive
+  data spread across tools. Repeated information gathering, support hand-offs, compliance checks and delivery
+  reporting consume skilled staff time.
+
+industry:
+  what: >-
+    IT, software and financial-services firms deliver projects, products, support and advice to clients, often under
+    service levels and regulatory expectations. Their work is knowledge-heavy and runs across many tools.
+  operations: [Client onboarding, Project and product delivery, Service desk and support, Release and change management, Compliance and reporting]
+  workflows:
+    - {name: Client onboarding, detail: Requirements, access and contracts}
+    - {name: Delivery, detail: Projects, sprints and documentation}
+    - {name: Service desk, detail: Tickets, triage and SLAs}
+    - {name: Release and change, detail: Testing evidence and readiness}
+    - {name: Compliance, detail: Permissions, audit trails and reporting}
+  requirements: [Controlled access to sensitive data, Audit trails for actions, Fast access to project and client context, Reliable service levels]
+  narration: >-
+    IT, software and financial-services firms deliver projects, products, support and advice, often under service
+    levels and strict data rules. The knowledge they need lives in tickets, documents, code, client history and many
+    different tools.
+
+pain_points:
+  - id: knowledge
+    title: Fragmented client, project and technical knowledge
+    source: Project documents, architecture decisions, tickets, code and product documentation, client history, service playbooks and internal policies may be scattered across systems.
+    keywords: [documentation, project, client, knowledge, architecture, playbook, runbook, policy, history, onboarding]
+    explanation: >-
+      The context for a client or system is spread across documents, tickets, chat, code repositories and people's
+      memories. Engineers and account teams spend time reassembling it before they can act.
+    why: Each tool keeps its own records and decisions are rarely written up in one place.
+    root_causes: [Architecture decisions buried in chats and tickets, Runbooks not kept current, Client history split across CRM and email]
+    operational_impact: Slow onboarding, repeated questions and inconsistent answers to clients.
+    business_impact: Skilled time spent searching rather than delivering, and knowledge lost when people move on.
+    example: A new engineer needs a week of questions to understand a client's deployment history.
+    roles: [Engineers, Project managers, Account teams, Support]
+    services: [enterprise, eci, upskill]
+    solution_areas: [Sprint & delivery tracking, Hiring & onboarding]
+    eci: [Permission-aware knowledge across tickets, documents and policies, Role-based copilots with sources]
+    phases: [0, 1, 2, 3]
+    narration: >-
+      First, client, project and technical knowledge is fragmented. Decisions, tickets, documentation and client
+      history sit in different tools, so skilled people spend time reassembling context before they can act.
+    solution:
+      offer: Enterprise Transformation with ECI, alongside NEBULA's delivery-tracking and onboarding solution areas.
+      how: Approved runbooks, tickets, project records, documentation and policies are indexed with permissions, and role-based copilots answer with sources.
+      implementation: Choose the first journey, connect the knowledge and workflow systems with tenant and role boundaries, then roll out copilots to the teams involved.
+      value: Faster onboarding and answers, and knowledge that stays with the organisation.
+      dependencies: Data classification and access rules; owners for runbooks and policies.
+    solution_narration: >-
+      For fragmented knowledge, ECI indexes approved runbooks, tickets and project records with permissions, and
+      copilots answer with sources.
+  - id: service
+    title: Service desk, delivery and workflow friction
+    source: Ticket triage, issue enrichment, client updates, requirements hand-offs, testing evidence, release preparation and SLA follow-up can require repetitive coordination.
+    keywords: [ticket, triage, sla, support, incident, release, testing, client update, service desk, escalation, handoff]
+    explanation: >-
+      Tickets must be classified, enriched, routed and updated; releases need evidence; clients expect regular
+      updates. Much of this coordination is repetitive and done by hand.
+    why: Information needed to route or close work is not attached when the work arrives.
+    root_causes: [Manual triage and duplicate tickets, Release checklists assembled by hand, Client updates written from scratch]
+    operational_impact: Slower resolution, SLA breaches and release delays.
+    business_impact: Client satisfaction risk and support cost that grows with volume.
+    example: An incident bounces between two teams because the first ticket lacked the environment details.
+    roles: [Service desk, Engineers, Release managers, Account managers]
+    services: [enterprise, eci]
+    solution_areas: [Customer support desk, Sprint & delivery tracking]
+    eci: [Governed ticket classification and enrichment, Duplicate detection, Release-checklist workflows, SLA tracking]
+    phases: [3, 4, 5]
+    narration: >-
+      Second, service-desk and delivery friction. Triage, enrichment, client updates and release preparation are
+      repetitive, and missing context sends work bouncing between teams.
+    solution:
+      offer: Enterprise Transformation with ECI, alongside NEBULA's support-desk solution area.
+      how: ECI classifies and enriches tickets, detects duplicates, creates tasks and drafts status updates, with approval required for consequential actions.
+      implementation: Connect the ticketing and repository tools, define routing rules and approval points, then run the workflows and an SLA view.
+      value: Faster triage, fewer bounced tickets and better SLA visibility.
+      dependencies: Ticketing system access and agreed routing and escalation rules.
+    solution_narration: >-
+      For service-desk friction, ECI classifies and enriches tickets, routes them correctly and tracks every SLA,
+      with approval for consequential steps.
+  - id: security
+    title: Security, compliance and controlled access
+    source: Financial and technology organisations must protect sensitive customer and business information, enforce permissions, preserve audit trails and govern actions taken through connected systems.
+    keywords: [security, compliance, audit, permission, access, privacy, data protection, regulation, risk, governance]
+    explanation: >-
+      Introducing AI into financial and technology work raises real questions: who can see what, which actions are
+      allowed, and how everything is recorded. Without answers, adoption stalls or happens without control.
+    why: Tools are adopted one by one without a shared access and governance model.
+    root_causes: [Inconsistent permissions across tools, Actions taken without an audit trail, Unclear rules for AI use with client data]
+    operational_impact: Delayed adoption and manual compliance checks.
+    business_impact: Regulatory and reputational risk, and lost productivity from blocked tools.
+    example: A team avoids using an assistant on client documents because no one can confirm what it is allowed to access.
+    roles: [Security and compliance, IT administrators, Leadership, Authorised finance users]
+    services: [enterprise, eci]
+    solution_areas: []
+    eci: [Identity and role or context permissions, Tenant boundaries, Audit logging, Tool-access policies and approval gates]
+    phases: [1, 4, 5]
+    narration: >-
+      And third, security and controlled access. Sensitive client and business data must be protected, actions
+      governed and every step recorded, otherwise AI adoption either stalls or happens without control.
+    solution:
+      offer: Enterprise Transformation, starting with the Foundation phase, with ECI.
+      how: ECI's identity, role and context permissions, tenant boundaries, audit logging and tool-access policies apply to every assistant and agent action.
+      implementation: Classify data and define access in Phase Zero and Foundation, then require approval for consequential actions and review the audit trail.
+      value: Controlled, auditable AI adoption that security teams can support.
+      dependencies: Data classification, identity provider integration and named approvers.
+    solution_narration: >-
+      For security, ECI applies identity, permissions, audit logging and approval gates to every action, so
+      adoption stays under control.
+
+phases:
+  0: {example: "Choose one journey, such as IT support, and map users, data classification, systems, failure points, controls and success measures.", narration: "Phase Zero, Goals and Immersion. NEBULA chooses one real journey with your team, such as IT support, client onboarding or release readiness, and maps the users, data classification, systems, failure points and controls. Success measures are agreed first."}
+  1: {example: "Connect approved knowledge and workflow systems with identity, role permissions, tenant boundaries and audit logging.", narration: "Phase One, Foundation. Approved knowledge and workflow systems are connected with identity, role and context permissions, tenant boundaries, audit logging and tool-access policies. Sensitive data stays inside agreed limits."}
+  2: {example: "Index approved runbooks, tickets, project records, product documentation and policies with permissions.", narration: "Phase Two, Knowledge. Approved runbooks, tickets, project records, product documentation and policies are indexed with permissions, so answers come from the right sources, for the right people."}
+  3: {example: "A service desk engineer asks for the troubleshooting steps for an error and receives the runbook section and similar past incidents.", narration: "Phase Three, Assistants. Engineers, service desk teams, project managers and account teams get role-based copilots. For example, an engineer asks about an error and receives the runbook steps and similar past incidents, with sources."}
+  4: {example: "An agent classifies a ticket, enriches it with context, detects duplicates and creates the routed task, asking approval for consequential actions.", narration: "Phase Four, Agents. Governed workflows classify tickets, enrich them with context, detect duplicates, create tasks and prepare release checklists. Consequential actions always wait for human approval."}
+  5: {example: "Queues, SLAs, escalations and project dependencies appear in one service-health view.", narration: "Phase Five, Operations. Queues, SLAs, escalations, approvals and project dependencies come together in one service-health view, so every team sees what needs attention and who owns it."}
+  6: {example: "Model ticket demand and staffing scenarios from reliable historical data.", narration: "Phase Six, Simulation. With reliable history, the organisation can model ticket demand, staffing, release capacity or service-level scenarios. It does not imply autonomous cyber defence or regulated decisions."}
+
+practical_example:
+  title: A production issue, from report to incident summary
+  pain_point: service
+  current: [Employee emails or calls about the issue, Engineer searches runbooks and old tickets, Ticket is routed and re-routed by hand, Summary is written afterwards from memory]
+  service: Enterprise Transformation with ECI, using NEBULA's support-desk solution area
+  contributions:
+    0: Map the incident journey and SLA measures
+    1: Connect ticketing and knowledge sources with permissions
+    2: Index runbooks and past incidents
+    3: Summarise likely troubleshooting steps with sources
+    4: Create and route the ticket; prepare the summary for review
+    5: Track owner and SLA in the service view
+  improved: [Employee reports the issue to ECI, Related runbooks and prior incidents are retrieved with sources, A correctly routed ticket is created, Owner and SLA are tracked and an incident summary is prepared for review]
+  integrations: [Ticketing system, Runbook and documentation repository]
+  approvals: [Engineer confirms routing for high-impact incidents, Manager reviews the incident summary]
+  value: Faster, better-routed incidents and a consistent record of what happened.
+  narration: >-
+    Here is how it comes together. An employee reports a production issue. ECI retrieves related runbooks and prior
+    incidents, summarises likely troubleshooting steps with sources, creates a correctly routed ticket, tracks the owner
+    and SLA, and prepares an incident summary for review. This is an illustrative example.
+
+subsectors:
+  it_software:
+    name: IT, software & cloud services
+    world: software
+    profile: Software products, IT services, cloud, ERP and CAD implementation and resale, delivered through projects, releases and support.
+    workflows: [Requirements, Build and configure, Test and release, Support, Client reporting]
+    examples: {knowledge: "Implementation notes from earlier projects are hard to find when a similar client signs up.", service: "Support tickets arrive by email and are routed by whoever sees them first."}
+  finance_wealth:
+    name: Financial services & wealth management
+    world: enterprise
+    profile: Investment, finance, tax and wealth advisory firms serving clients under regulatory expectations, with document-heavy onboarding and reviews.
+    workflows: [Client onboarding, Document collection, Research and advice, Review and approval, Reporting]
+    examples: {security: "Client documents must be handled under strict access rules and every action recorded.", knowledge: "Research notes and client history are spread across inboxes and folders."}
+
+discovery_question: Which of these matches the friction your teams feel most?

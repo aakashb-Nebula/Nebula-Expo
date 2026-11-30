@@ -155,9 +155,14 @@ async def test_storyline_apex_coco_agro_processing():
     analysis = await intelligence_orchestrator.run_analysis(req)
     storyline = company_storyline_generator.generate_storyline(analysis)
 
-    assert "Apex" in storyline.company_name
-    scen = storyline.company_specific_scenarios[0]
-    assert any(k in scen.title.lower() for k in ["coconut", "pyrolysis", "sorting", "kiln", "oil"])
+    # Stored identity: display name "Coco Mama", legal name "Apex Coconuts" (coconut beverages, milk and oil).
+    assert storyline.company_name == "Coco Mama"
+    assert "Apex" in (analysis.company or {}).get("legal_name", "")
+    # The storyline must be grounded in the researched coconut products/operations (not a pyrolysis template).
+    grounded = " ".join([storyline.central_challenge.title, storyline.company_specific_scenarios[0].resolution_metric]
+                        + [p.company_specific_context for p in storyline.aligned_phases]).lower()
+    assert "coconut" in grounded
+    assert "pyrolysis" not in grounded
 
 
 # ---------------------------------------------------------------------------

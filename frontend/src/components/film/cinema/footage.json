@@ -1,0 +1,3109 @@
+{
+ "note": "Built by scripts/build_footage.py. Real photographs and films under CC0, public domain or CC BY.",
+ "shots": [
+  {
+   "id": "cnc_turning",
+   "kind": "video",
+   "worlds": [
+    "machining",
+    "fluid",
+    "foundry",
+    "electrical"
+   ],
+   "tags": [
+    "cnc",
+    "precision",
+    "machining",
+    "automotive",
+    "component"
+   ],
+   "use": "process",
+   "dur": 8.4,
+   "credit": "Vandurit inserti",
+   "licence": "CC BY 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:CNC_lathe.webm",
+   "title": "CNC lathe",
+   "sig": "7ff154bae1",
+   "only": false
+  },
+  {
+   "id": "drilling_steel",
+   "kind": "video",
+   "worlds": [
+    "machining",
+    "fluid",
+    "foundry"
+   ],
+   "tags": [
+    "machining",
+    "drilling",
+    "gear"
+   ],
+   "use": "detail",
+   "dur": 8.0,
+   "credit": "Musicaloris",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Drilling_a_gear_wheel_on_a_turning_machine.WebM",
+   "title": "Drilling a gear wheel on a turning machine",
+   "sig": "0835895e23",
+   "only": false
+  },
+  {
+   "id": "assembly_line",
+   "kind": "video",
+   "worlds": [
+    "machining",
+    "foundry"
+   ],
+   "tags": [
+    "assembly",
+    "automotive",
+    "vehicle",
+    "tractor"
+   ],
+   "use": "establish",
+   "dur": 6.6,
+   "credit": "Automotive garage",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Assembly_line.webm",
+   "title": "Assembly line",
+   "sig": "b32b388d88",
+   "only": true
+  },
+  {
+   "id": "machine_operator",
+   "kind": "photo",
+   "worlds": [
+    "machining",
+    "fluid",
+    "electrical"
+   ],
+   "tags": [
+    "machining",
+    "factory",
+    "operator"
+   ],
+   "use": "people",
+   "dur": 9.0,
+   "credit": "Shixart1985",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Worker_operates_machine_in_factory.jpg",
+   "title": "Worker operates machine in factory",
+   "sig": "ffbd402aa1",
+   "only": false
+  },
+  {
+   "id": "profile_machining",
+   "kind": "photo",
+   "worlds": [
+    "machining",
+    "construction"
+   ],
+   "tags": [
+    "aluminium",
+    "profile",
+    "upvc",
+    "window",
+    "precision"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "Shixart1985",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Worker_operates_a_machine_to_shape_materials_in_a_factory.jpg",
+   "title": "Worker operates a machine to shape materials in a factory",
+   "sig": "3f5476da75",
+   "only": false
+  },
+  {
+   "id": "shopfloor_focus",
+   "kind": "photo",
+   "worlds": [
+    "machining",
+    "fluid",
+    "foundry"
+   ],
+   "tags": [
+    "factory",
+    "machine"
+   ],
+   "use": "process",
+   "dur": 9.0,
+   "credit": "Shixart1985",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Worker_operating_a_machine_in_a_workshop.jpg",
+   "title": "Worker operating a machine in a workshop",
+   "sig": "f0e54bf0d7",
+   "only": false
+  },
+  {
+   "id": "production_frame",
+   "kind": "photo",
+   "worlds": [
+    "machining",
+    "electrical"
+   ],
+   "tags": [
+    "frame",
+    "assembly"
+   ],
+   "use": "process",
+   "dur": 9.0,
+   "credit": "Shixart1985",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Worker_operates_a_machine_in_a_production_area.jpg",
+   "title": "Worker operates a machine in a production area",
+   "sig": "f9d10dedf4",
+   "only": false
+  },
+  {
+   "id": "hybrid_laser",
+   "kind": "photo",
+   "worlds": [
+    "machining"
+   ],
+   "tags": [
+    "additive",
+    "laser",
+    "3d",
+    "automation"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "Oak Ridge National Laboratory",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Hybrid_Manufacturing_at_MDF_(53474579969).jpg",
+   "title": "Hybrid Manufacturing at MDF (53474579969)",
+   "sig": "695b3e16b4",
+   "only": true
+  },
+  {
+   "id": "robot_gripper",
+   "kind": "photo",
+   "worlds": [
+    "machining",
+    "electrical"
+   ],
+   "tags": [
+    "robot",
+    "robotic",
+    "automation"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "National Institute of Standards and Technology",
+   "licence": "Public domain",
+   "licence_url": "",
+   "page": "https://commons.wikimedia.org/wiki/File:NIST_Dexterous_Manipulation_Testbed_(9502902636).jpg",
+   "title": "NIST Dexterous Manipulation Testbed (9502902636)",
+   "sig": "409a168a0e",
+   "only": false
+  },
+  {
+   "id": "machine_hall",
+   "kind": "photo",
+   "worlds": [
+    "machining"
+   ],
+   "tags": [
+    "lathe",
+    "workshop",
+    "machine"
+   ],
+   "use": "establish",
+   "dur": 9.0,
+   "credit": "Hilda Raphael",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Mechanical_engineering_workshop_at_Arusha_Technical_College,_Tanzania.jpg",
+   "title": "Mechanical engineering workshop at Arusha Technical College, Tanzania",
+   "sig": "cf1a04565f",
+   "only": false
+  },
+  {
+   "id": "steel_tapping",
+   "kind": "video",
+   "worlds": [
+    "foundry"
+   ],
+   "tags": [
+    "foundry",
+    "casting",
+    "molten",
+    "steel"
+   ],
+   "use": "establish",
+   "dur": 4.2,
+   "credit": "Damien-VICART",
+   "licence": "CC BY 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Vicart_-_Aci%C3%A9rie.webm",
+   "title": "Vicart - Aciérie",
+   "sig": "88b29f2d9a",
+   "only": false
+  },
+  {
+   "id": "melt_glow",
+   "kind": "video",
+   "worlds": [
+    "foundry"
+   ],
+   "tags": [
+    "foundry",
+    "molten",
+    "furnace"
+   ],
+   "use": "detail",
+   "dur": 4.4,
+   "credit": "Damien-VICART",
+   "licence": "CC BY 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Vicart_-_Aci%C3%A9rie.webm",
+   "title": "Vicart - Aciérie",
+   "sig": "c7efed0ddc",
+   "only": false
+  },
+  {
+   "id": "melt_crane",
+   "kind": "video",
+   "worlds": [
+    "foundry"
+   ],
+   "tags": [
+    "ladle",
+    "furnace",
+    "molten"
+   ],
+   "use": "process",
+   "dur": 4.0,
+   "credit": "Damien-VICART",
+   "licence": "CC BY 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Vicart_-_Aci%C3%A9rie.webm",
+   "title": "Vicart - Aciérie",
+   "sig": "148d33907a",
+   "only": false
+  },
+  {
+   "id": "arc_weld",
+   "kind": "video",
+   "worlds": [
+    "foundry",
+    "machining",
+    "construction"
+   ],
+   "tags": [
+    "welding",
+    "fabrication",
+    "pressure",
+    "vessel",
+    "metal",
+    "steel"
+   ],
+   "use": "detail",
+   "dur": 4.4,
+   "credit": "Rupertmaesglas",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Gof_a_Gweithiwr_Metrel_Ray_Burrell_Metal_Fabricator_and_Blacksmith.webm",
+   "title": "Gof a Gweithiwr Metrel Ray Burrell Metal Fabricator and Blacksmith",
+   "sig": "25ff7d246a",
+   "only": true
+  },
+  {
+   "id": "steelworks_ladle",
+   "kind": "photo",
+   "worlds": [
+    "foundry"
+   ],
+   "tags": [
+    "steel",
+    "foundry",
+    "ladle"
+   ],
+   "use": "establish",
+   "dur": 9.0,
+   "credit": "Ant Rozetsky rozetsky",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Busy_day_at_the_steelworks_(Unsplash).jpg",
+   "title": "Busy day at the steelworks (Unsplash)",
+   "sig": "38c63b7258",
+   "only": false
+  },
+  {
+   "id": "slab_caster",
+   "kind": "photo",
+   "worlds": [
+    "foundry"
+   ],
+   "tags": [
+    "steel",
+    "casting",
+    "rolling"
+   ],
+   "use": "process",
+   "dur": 9.0,
+   "credit": "DDEKK",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:%D0%9F%D1%80%D0%BE%D0%B8%D0%B7%D0%B2%D0%BE%D0%B4%D1%81%D1%82%D0%B2%D0%BE_%D1%81%D0%BB%D1%8F%D0%B1%D0%BE%D0%B2_%D0%BD%D0%B0_%D0%9C%D0%9D%D0%9B%D0%97-1.jpg",
+   "title": "Производство слябов на МНЛЗ-1",
+   "sig": "841856814c",
+   "only": false
+  },
+  {
+   "id": "workshop_welder",
+   "kind": "photo",
+   "worlds": [
+    "foundry",
+    "machining",
+    "construction"
+   ],
+   "tags": [
+    "welding",
+    "fabrication",
+    "metal",
+    "steel"
+   ],
+   "use": "people",
+   "dur": 9.0,
+   "credit": "Uğur Gürcüoğlu sharkdesignstudio",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Welder_in_a_workshop_(Unsplash).jpg",
+   "title": "Welder in a workshop (Unsplash)",
+   "sig": "d50fe68109",
+   "only": true
+  },
+  {
+   "id": "heavy_industry",
+   "kind": "photo",
+   "worlds": [
+    "foundry",
+    "fluid"
+   ],
+   "tags": [
+    "heavy",
+    "industry",
+    "plant"
+   ],
+   "use": "establish",
+   "dur": 9.0,
+   "credit": "Ant Rozetsky rozetsky",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Heavy_industry_(Unsplash).jpg",
+   "title": "Heavy industry (Unsplash)",
+   "sig": "2dd8206ce9",
+   "only": false
+  },
+  {
+   "id": "wire_coils",
+   "kind": "photo",
+   "worlds": [
+    "foundry",
+    "electrical"
+   ],
+   "tags": [
+    "wire",
+    "coil",
+    "metal"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "Mark Fergus, CSIRO",
+   "licence": "CC BY 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_937_Coiled_magnesium_sheets_and_magnesium_ingots.jpg",
+   "title": "CSIRO ScienceImage 937 Coiled magnesium sheets and magnesium ingots",
+   "sig": "f7ee83e243",
+   "only": false
+  },
+  {
+   "id": "pipe_gallery",
+   "kind": "video",
+   "worlds": [
+    "fluid"
+   ],
+   "tags": [
+    "pump",
+    "pipe",
+    "water",
+    "treatment",
+    "valve"
+   ],
+   "use": "process",
+   "dur": 4.4,
+   "credit": "waterschap Hollandse Delta",
+   "licence": "CC BY 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Rioolwaterzuivering_Dokhaven.webm",
+   "title": "Rioolwaterzuivering Dokhaven",
+   "sig": "125d14a6ec",
+   "only": false
+  },
+  {
+   "id": "pipe_bends",
+   "kind": "video",
+   "worlds": [
+    "fluid"
+   ],
+   "tags": [
+    "pump",
+    "pipe",
+    "valve",
+    "industrial"
+   ],
+   "use": "detail",
+   "dur": 3.6,
+   "credit": "waterschap Hollandse Delta",
+   "licence": "CC BY 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Rioolwaterzuivering_Dokhaven.webm",
+   "title": "Rioolwaterzuivering Dokhaven",
+   "sig": "9863fe8cc9",
+   "only": false
+  },
+  {
+   "id": "green_field",
+   "kind": "video",
+   "worlds": [
+    "fluid",
+    "agri"
+   ],
+   "tags": [
+    "agricultural",
+    "irrigation",
+    "paddy",
+    "field",
+    "solar"
+   ],
+   "use": "hero",
+   "dur": 5.2,
+   "credit": "Megha Engineering and Infrastructures Ltd",
+   "licence": "CC BY 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Lakshmi_Pumphouse_of_KLIP_video_by_MEIL.webm",
+   "title": "Lakshmi Pumphouse of KLIP video by MEIL",
+   "sig": "88546a0b63",
+   "only": false
+  },
+  {
+   "id": "weir_flow",
+   "kind": "video",
+   "worlds": [
+    "fluid"
+   ],
+   "tags": [
+    "water",
+    "flow",
+    "dam"
+   ],
+   "use": "establish",
+   "dur": 8.0,
+   "credit": "Estormiz",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Merikoski_Dam_Oulu_20201031.webm",
+   "title": "Merikoski Dam Oulu 20201031",
+   "sig": "ed17e450ee",
+   "only": false
+  },
+  {
+   "id": "turbine_runner",
+   "kind": "photo",
+   "worlds": [
+    "fluid",
+    "machining"
+   ],
+   "tags": [
+    "turbine",
+    "impeller",
+    "pump",
+    "submersible"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "Florean Fortescue",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Weserkraftwerk_Turbine_5.JPG",
+   "title": "Weserkraftwerk Turbine 5",
+   "sig": "ddfa4f22a9",
+   "only": false
+  },
+  {
+   "id": "water_plant",
+   "kind": "photo",
+   "worlds": [
+    "fluid"
+   ],
+   "tags": [
+    "water",
+    "treatment",
+    "ro",
+    "purification"
+   ],
+   "use": "process",
+   "dur": 9.0,
+   "credit": "Brooks Hubbard IV",
+   "licence": "Public domain",
+   "licence_url": "",
+   "page": "https://commons.wikimedia.org/wiki/File:Fort_Irwin_water_treatment_plant_reaches_construction_milestone_150920-A-AB280-012.jpg",
+   "title": "Fort Irwin water treatment plant reaches construction milestone 150920-A-AB280-012",
+   "sig": "ff8e1aa46a",
+   "only": false
+  },
+  {
+   "id": "field_sprinkler",
+   "kind": "photo",
+   "worlds": [
+    "fluid",
+    "agri"
+   ],
+   "tags": [
+    "irrigation",
+    "agricultural",
+    "sprinkler",
+    "farm",
+    "lawn"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "USDAgov",
+   "licence": "Public domain",
+   "licence_url": "",
+   "page": "https://commons.wikimedia.org/wiki/File:NRCS-EQIP_Water_Wise_Irrigation_at_Schirmer_Farms_(20200728-NRCS-LSC-0151).jpg",
+   "title": "NRCS-EQIP Water Wise Irrigation at Schirmer Farms (20200728-NRCS-LSC-0151)",
+   "sig": "9fa691050b",
+   "only": true
+  },
+  {
+   "id": "drip_filters",
+   "kind": "photo",
+   "worlds": [
+    "fluid",
+    "agri"
+   ],
+   "tags": [
+    "irrigation",
+    "drip",
+    "filter",
+    "agricultural",
+    "farm"
+   ],
+   "use": "process",
+   "dur": 9.0,
+   "credit": "USDAgov",
+   "licence": "Public domain",
+   "licence_url": "",
+   "page": "https://commons.wikimedia.org/wiki/File:Irrigation_and_Water_(20150415-NRCS-LSC-0434).jpg",
+   "title": "Irrigation and Water (20150415-NRCS-LSC-0434)",
+   "sig": "68378b6d52",
+   "only": true
+  },
+  {
+   "id": "row_sprinkler",
+   "kind": "photo",
+   "worlds": [
+    "fluid",
+    "agri"
+   ],
+   "tags": [
+    "irrigation",
+    "agricultural",
+    "farm"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "https://pixabay.com/en/users/music4life-19559/",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Agricultural_Sprinklers.jpg",
+   "title": "Agricultural Sprinklers",
+   "sig": "b753798e67",
+   "only": true
+  },
+  {
+   "id": "generator_hall",
+   "kind": "photo",
+   "worlds": [
+    "fluid",
+    "electrical"
+   ],
+   "tags": [
+    "turbine",
+    "power",
+    "hall",
+    "pump",
+    "motor"
+   ],
+   "use": "establish",
+   "dur": 9.0,
+   "credit": "Olivier Cleynen",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Coo-Trois-Ponts,_Turbine_hall_02.jpg",
+   "title": "Coo-Trois-Ponts, Turbine hall 02",
+   "sig": "ba36e6615a",
+   "only": false
+  },
+  {
+   "id": "weaving_line",
+   "kind": "photo",
+   "worlds": [
+    "textile"
+   ],
+   "tags": [
+    "weaving",
+    "loom",
+    "fabric"
+   ],
+   "use": "process",
+   "dur": 9.0,
+   "credit": "Textile and Fibre Technology, CSIRO",
+   "licence": "CC BY 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_2988_Weaving_Machinery.jpg",
+   "title": "CSIRO ScienceImage 2988 Weaving Machinery",
+   "sig": "5335ed6815",
+   "only": false
+  },
+  {
+   "id": "warp_threads",
+   "kind": "photo",
+   "worlds": [
+    "textile"
+   ],
+   "tags": [
+    "weaving",
+    "warp",
+    "yarn"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "Textile and Fibre Technology, CSIRO",
+   "licence": "CC BY 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_2989_A_Weaving_Machine.jpg",
+   "title": "CSIRO ScienceImage 2989 A Weaving Machine",
+   "sig": "7b43013da4",
+   "only": false
+  },
+  {
+   "id": "carding",
+   "kind": "photo",
+   "worlds": [
+    "textile"
+   ],
+   "tags": [
+    "spinning",
+    "carding",
+    "cotton",
+    "wool"
+   ],
+   "use": "process",
+   "dur": 9.0,
+   "credit": "Textile and Fibre Technology, CSIRO",
+   "licence": "CC BY 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_3002_A_Wool_Carding_Machine.jpg",
+   "title": "CSIRO ScienceImage 3002 A Wool Carding Machine",
+   "sig": "410e6f30cd",
+   "only": false
+  },
+  {
+   "id": "thread_cops",
+   "kind": "photo",
+   "worlds": [
+    "textile"
+   ],
+   "tags": [
+    "yarn",
+    "thread",
+    "spinning"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "Terri Bleeker terri_bleeker",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Pile_of_thread_(Unsplash).jpg",
+   "title": "Pile of thread (Unsplash)",
+   "sig": "9ac215930a",
+   "only": false
+  },
+  {
+   "id": "spools_wall",
+   "kind": "photo",
+   "worlds": [
+    "textile"
+   ],
+   "tags": [
+    "yarn",
+    "spools",
+    "thread"
+   ],
+   "use": "establish",
+   "dur": 9.0,
+   "credit": "Janko Ferlič thepootphotographer",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:White_Cotton_Threads_Spools_(Unsplash).jpg",
+   "title": "White Cotton Threads Spools (Unsplash)",
+   "sig": "ce13a0ea4e",
+   "only": false
+  },
+  {
+   "id": "loom_hands",
+   "kind": "photo",
+   "worlds": [
+    "textile"
+   ],
+   "tags": [
+    "weaving",
+    "handloom",
+    "saree"
+   ],
+   "use": "people",
+   "dur": 9.0,
+   "credit": "Igor Ovsyannykov igorovsyannykov",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Factory_Worker_Making_Clothes_(Unsplash).jpg",
+   "title": "Factory Worker Making Clothes (Unsplash)",
+   "sig": "319c7ecfde",
+   "only": true
+  },
+  {
+   "id": "garment_floor",
+   "kind": "photo",
+   "worlds": [
+    "textile"
+   ],
+   "tags": [
+    "garment",
+    "sewing",
+    "apparel",
+    "hosiery"
+   ],
+   "use": "establish",
+   "dur": 9.0,
+   "credit": "USAID U.S. Agency for International Development",
+   "licence": "Public domain",
+   "licence_url": "",
+   "page": "https://commons.wikimedia.org/wiki/File:Garment_trainees_(5765881236).jpg",
+   "title": "Garment trainees (5765881236)",
+   "sig": "a02b45df3b",
+   "only": false
+  },
+  {
+   "id": "needle",
+   "kind": "photo",
+   "worlds": [
+    "textile"
+   ],
+   "tags": [
+    "sewing",
+    "garment",
+    "stitch"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "Théotime theotix",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Sewing_machine_(Unsplash).jpg",
+   "title": "Sewing machine (Unsplash)",
+   "sig": "23fb7c2e51",
+   "only": false
+  },
+  {
+   "id": "silk_loom",
+   "kind": "photo",
+   "worlds": [
+    "textile"
+   ],
+   "tags": [
+    "silk",
+    "saree",
+    "handloom"
+   ],
+   "use": "process",
+   "dur": 9.0,
+   "credit": "McKay Savage",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Complicated_hand-loom_for_silk_weaving,_Kanchipuram,_Tamil_Nadu.jpg",
+   "title": "Complicated hand-loom for silk weaving, Kanchipuram, Tamil Nadu",
+   "sig": "7a845e22f8",
+   "only": true
+  },
+  {
+   "id": "pcb_macro",
+   "kind": "photo",
+   "worlds": [
+    "electrical"
+   ],
+   "tags": [
+    "electronics",
+    "pcb",
+    "circuit"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "Slick",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Fritz!Box_SL_2012-10-28-0854.jpg",
+   "title": "Fritz!Box SL 2012-10-28-0854",
+   "sig": "0b8f3497c0",
+   "only": false
+  },
+  {
+   "id": "analog_board",
+   "kind": "photo",
+   "worlds": [
+    "electrical"
+   ],
+   "tags": [
+    "electronics",
+    "board",
+    "component"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "Retired electrician",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Revox_B215_-_IO_board_-_as-is_-_head_amp_section.jpg",
+   "title": "Revox B215 - IO board - as-is - head amp section",
+   "sig": "424bb0d953",
+   "only": false
+  },
+  {
+   "id": "substation",
+   "kind": "photo",
+   "worlds": [
+    "electrical"
+   ],
+   "tags": [
+    "substation",
+    "power",
+    "electrical",
+    "transformer",
+    "switch"
+   ],
+   "use": "establish",
+   "dur": 9.0,
+   "credit": "Novoklimov",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Switchyard_of_electric_substation_750kV.png",
+   "title": "Switchyard of electric substation 750kV",
+   "sig": "55bf86b2da",
+   "only": true
+  },
+  {
+   "id": "transformer_yard",
+   "kind": "photo",
+   "worlds": [
+    "electrical"
+   ],
+   "tags": [
+    "transformer",
+    "switchgear",
+    "electrical"
+   ],
+   "use": "process",
+   "dur": 9.0,
+   "credit": "Rsparks3",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Distribution_substation_switchgear.jpg",
+   "title": "Distribution substation switchgear",
+   "sig": "8178b24248",
+   "only": true
+  },
+  {
+   "id": "lines_sunset",
+   "kind": "photo",
+   "worlds": [
+    "electrical"
+   ],
+   "tags": [
+    "power",
+    "transmission",
+    "energy",
+    "electrical",
+    "transformer"
+   ],
+   "use": "hero",
+   "dur": 9.0,
+   "credit": "Kkiefuik This photo was taken with Canon EOS 90D",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Transmission_Lines_at_Sunset.jpg",
+   "title": "Transmission Lines at Sunset",
+   "sig": "838adcbe1b",
+   "only": true
+  },
+  {
+   "id": "cable_drum",
+   "kind": "photo",
+   "worlds": [
+    "electrical"
+   ],
+   "tags": [
+    "cable",
+    "wire",
+    "electrical"
+   ],
+   "use": "process",
+   "dur": 9.0,
+   "credit": "Olaf",
+   "licence": "CC BY 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Cable_Drum_(259330823).jpeg",
+   "title": "Cable Drum (259330823)",
+   "sig": "651569fbe8",
+   "only": true
+  },
+  {
+   "id": "switchgear",
+   "kind": "photo",
+   "worlds": [
+    "electrical",
+    "fluid"
+   ],
+   "tags": [
+    "switchgear",
+    "panel",
+    "control"
+   ],
+   "use": "data",
+   "dur": 9.0,
+   "credit": "U.S. Fish & Wildlife Service - Pacific Region's",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Makah_National_Fish_Hatchery_(5837249863).jpg",
+   "title": "Makah National Fish Hatchery (5837249863)",
+   "sig": "c9eccb1a38",
+   "only": false
+  },
+  {
+   "id": "care_corridor",
+   "kind": "photo",
+   "worlds": [
+    "healthcare"
+   ],
+   "tags": [
+    "hospital",
+    "corridor"
+   ],
+   "use": "establish",
+   "dur": 9.0,
+   "credit": "W.carter",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Corridor_on_the_second_level_-_N%C3%84L_hospital_1.jpg",
+   "title": "Corridor on the second level - NÄL hospital 1",
+   "sig": "d963796448",
+   "only": false
+  },
+  {
+   "id": "operating_room",
+   "kind": "photo",
+   "worlds": [
+    "healthcare"
+   ],
+   "tags": [
+    "hospital",
+    "operating",
+    "surgery",
+    "theatre"
+   ],
+   "use": "process",
+   "dur": 9.0,
+   "credit": "연세건우병원",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Operating-room_1.jpg",
+   "title": "Operating-room 1",
+   "sig": "d63c9c63d0",
+   "only": false
+  },
+  {
+   "id": "imaging_suite",
+   "kind": "photo",
+   "worlds": [
+    "healthcare"
+   ],
+   "tags": [
+    "imaging",
+    "hospital",
+    "diagnostic"
+   ],
+   "use": "data",
+   "dur": 9.0,
+   "credit": "Carol M. Highsmith",
+   "licence": "Public domain",
+   "licence_url": "",
+   "page": "https://commons.wikimedia.org/wiki/File:Hospital_operating_or_image_examination_room_LCCN2011635602.tif",
+   "title": "Hospital operating or image examination room LCCN2011635602",
+   "sig": "9e516e3929",
+   "only": false
+  },
+  {
+   "id": "surgical_team",
+   "kind": "photo",
+   "worlds": [
+    "healthcare"
+   ],
+   "tags": [
+    "surgery",
+    "surgeon",
+    "hospital"
+   ],
+   "use": "people",
+   "dur": 9.0,
+   "credit": "Richard Balikian MD",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Facial_Plastic_Surgeon_in_Operating_Room.jpg",
+   "title": "Facial Plastic Surgeon in Operating Room",
+   "sig": "f855f2bbd1",
+   "only": false
+  },
+  {
+   "id": "lab_microscope",
+   "kind": "photo",
+   "worlds": [
+    "healthcare"
+   ],
+   "tags": [
+    "laboratory",
+    "diagnostic",
+    "pharma"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "Shixart1985",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Close-up_of_a_lab_technitian_adjusting_a_microscope_glass_slide.jpg",
+   "title": "Close-up of a lab technitian adjusting a microscope glass slide",
+   "sig": "58eab23df6",
+   "only": false
+  },
+  {
+   "id": "lab_samples",
+   "kind": "photo",
+   "worlds": [
+    "healthcare"
+   ],
+   "tags": [
+    "laboratory",
+    "diagnostic",
+    "pharma"
+   ],
+   "use": "process",
+   "dur": 9.0,
+   "credit": "Nenad Stojkovic",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Doctor_looking_in_the_microscope.jpg",
+   "title": "Doctor looking in the microscope",
+   "sig": "c785db524a",
+   "only": false
+  },
+  {
+   "id": "bandage_care",
+   "kind": "photo",
+   "worlds": [
+    "healthcare"
+   ],
+   "tags": [
+    "nurse",
+    "patient",
+    "care",
+    "clinic"
+   ],
+   "use": "people",
+   "dur": 9.0,
+   "credit": "Shixart1985",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Nurse_puts_bandage_on_childs_arm_in_a_hospital_setting.jpg",
+   "title": "Nurse puts bandage on childs arm in a hospital setting",
+   "sig": "bd515df24d",
+   "only": false
+  },
+  {
+   "id": "treatment_room",
+   "kind": "photo",
+   "worlds": [
+    "healthcare"
+   ],
+   "tags": [
+    "clinic",
+    "therapy",
+    "wellness",
+    "treatment"
+   ],
+   "use": "process",
+   "dur": 9.0,
+   "credit": "Shixart1985",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Device_and_chair_set_up_in_a_medical_room_for_treatment_during_the_day.jpg",
+   "title": "Device and chair set up in a medical room for treatment during the day",
+   "sig": "31f2395877",
+   "only": false
+  },
+  {
+   "id": "hospital_aerial",
+   "kind": "photo",
+   "worlds": [
+    "healthcare"
+   ],
+   "tags": [
+    "hospital",
+    "campus"
+   ],
+   "use": "hero",
+   "dur": 9.0,
+   "credit": "Tim Sheerman-Chase",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:New_72_Bed_Ward_and_New_Multistory_North_Car_Park.jpg",
+   "title": "New 72 Bed Ward and New Multistory North Car Park",
+   "sig": "2d555147b4",
+   "only": false
+  },
+  {
+   "id": "server_aisle",
+   "kind": "photo",
+   "worlds": [
+    "software",
+    "electrical"
+   ],
+   "tags": [
+    "server",
+    "data",
+    "cloud"
+   ],
+   "use": "establish",
+   "dur": 9.0,
+   "credit": "Carl Lender from Sunrise, USA",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Datacenter_Server_Racks_(22370909788).jpg",
+   "title": "Datacenter Server Racks (22370909788)",
+   "sig": "ae64b4099a",
+   "only": false
+  },
+  {
+   "id": "code_monitor",
+   "kind": "photo",
+   "worlds": [
+    "software"
+   ],
+   "tags": [
+    "code",
+    "software"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "Markus Spiske markusspiske",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Code_on_computer_monitor_(Unsplash).jpg",
+   "title": "Code on computer monitor (Unsplash)",
+   "sig": "9e5d38a87b",
+   "only": false
+  },
+  {
+   "id": "code_lines",
+   "kind": "photo",
+   "worlds": [
+    "software"
+   ],
+   "tags": [
+    "code",
+    "development"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "Ilya Pavlov ilyapavlov",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Colorful_lines_of_code_(Unsplash).jpg",
+   "title": "Colorful lines of code (Unsplash)",
+   "sig": "8cc3f4378a",
+   "only": false
+  },
+  {
+   "id": "two_screens",
+   "kind": "photo",
+   "worlds": [
+    "software",
+    "agency"
+   ],
+   "tags": [
+    "design",
+    "studio",
+    "office",
+    "development"
+   ],
+   "use": "establish",
+   "dur": 9.0,
+   "credit": "Lee Campbell leecampbell",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Designer%27s_two-screen_setup_(Unsplash).jpg",
+   "title": "Designer's two-screen setup (Unsplash)",
+   "sig": "ff59311bba",
+   "only": false
+  },
+  {
+   "id": "laptop_coding",
+   "kind": "photo",
+   "worlds": [
+    "software"
+   ],
+   "tags": [
+    "developer",
+    "software",
+    "coding"
+   ],
+   "use": "people",
+   "dur": 9.0,
+   "credit": "Tirza van Dijk tirzavandijk",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Laptop_coding_programs_(Unsplash).jpg",
+   "title": "Laptop coding programs (Unsplash)",
+   "sig": "a6d2fa6890",
+   "only": false
+  },
+  {
+   "id": "keyboard_hands",
+   "kind": "photo",
+   "worlds": [
+    "software",
+    "agency",
+    "enterprise"
+   ],
+   "tags": [
+    "work",
+    "office"
+   ],
+   "use": "people",
+   "dur": 9.0,
+   "credit": "Thomas Lefebvre imthebear",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Typing_on_a_mac_(Unsplash).jpg",
+   "title": "Typing on a mac (Unsplash)",
+   "sig": "11fe1dd0d2",
+   "only": false
+  },
+  {
+   "id": "hardware_rack",
+   "kind": "photo",
+   "worlds": [
+    "software",
+    "electrical"
+   ],
+   "tags": [
+    "infrastructure",
+    "hardware",
+    "data"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "Thomas Kvistholt freeche",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Beautiful_technology_(Unsplash).jpg",
+   "title": "Beautiful technology (Unsplash)",
+   "sig": "e944dee58a",
+   "only": false
+  },
+  {
+   "id": "port_approach",
+   "kind": "video",
+   "worlds": [
+    "logistics"
+   ],
+   "tags": [
+    "port",
+    "shipping",
+    "cargo"
+   ],
+   "use": "establish",
+   "dur": 8.48,
+   "credit": "USDAgov",
+   "licence": "Public domain",
+   "licence_url": "",
+   "page": "https://commons.wikimedia.org/wiki/File:20201119-TFAA-LSC-0044-CLIPX2_5.webm",
+   "title": "20201119-TFAA-LSC-0044-CLIPX2 5",
+   "sig": "8297878a09",
+   "only": false
+  },
+  {
+   "id": "container_yard",
+   "kind": "photo",
+   "worlds": [
+    "logistics"
+   ],
+   "tags": [
+    "container",
+    "freight",
+    "cargo"
+   ],
+   "use": "process",
+   "dur": 9.0,
+   "credit": "Igor Ovsyannykov igorovsyannykov",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Shipping_containers_in_a_port_(Unsplash).jpg",
+   "title": "Shipping containers in a port (Unsplash)",
+   "sig": "119cd21346",
+   "only": false
+  },
+  {
+   "id": "terminal_above",
+   "kind": "photo",
+   "worlds": [
+    "logistics"
+   ],
+   "tags": [
+    "container",
+    "terminal",
+    "freight"
+   ],
+   "use": "establish",
+   "dur": 9.0,
+   "credit": "chuttersnap chuttersnap",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Container_terminal_from_above_(Unsplash).jpg",
+   "title": "Container terminal from above (Unsplash)",
+   "sig": "fee5ac3bff",
+   "only": false
+  },
+  {
+   "id": "warehouse_racks",
+   "kind": "photo",
+   "worlds": [
+    "logistics",
+    "retail"
+   ],
+   "tags": [
+    "warehouse",
+    "storage",
+    "distribution"
+   ],
+   "use": "process",
+   "dur": 9.0,
+   "credit": "U.S. Department of Agriculture",
+   "licence": "Public domain",
+   "licence_url": "",
+   "page": "https://commons.wikimedia.org/wiki/File:20170922-OSEC-LSC-0197_(36625258914).jpg",
+   "title": "20170922-OSEC-LSC-0197 (36625258914)",
+   "sig": "262acdb793",
+   "only": false
+  },
+  {
+   "id": "warehouse_aisle",
+   "kind": "photo",
+   "worlds": [
+    "logistics",
+    "retail"
+   ],
+   "tags": [
+    "warehouse",
+    "inventory"
+   ],
+   "use": "data",
+   "dur": 9.0,
+   "credit": "U.S. Department of Agriculture",
+   "licence": "Public domain",
+   "licence_url": "",
+   "page": "https://commons.wikimedia.org/wiki/File:20170922-OSEC-LSC-0277_(37334490871).jpg",
+   "title": "20170922-OSEC-LSC-0277 (37334490871)",
+   "sig": "554d334a1a",
+   "only": false
+  },
+  {
+   "id": "forklift",
+   "kind": "photo",
+   "worlds": [
+    "logistics"
+   ],
+   "tags": [
+    "warehouse",
+    "loading",
+    "forklift",
+    "dispatch"
+   ],
+   "use": "process",
+   "dur": 9.0,
+   "credit": "Patsy Lynch",
+   "licence": "Public domain",
+   "licence_url": "",
+   "page": "https://commons.wikimedia.org/wiki/File:FEMA_-_37931_-_Meals_Ready_to_Eat_being_moved_by_fork_lift_in_a_Texas_warehouse.jpg",
+   "title": "FEMA - 37931 - Meals Ready to Eat being moved by fork lift in a Texas warehouse",
+   "sig": "19cf797760",
+   "only": false
+  },
+  {
+   "id": "freight_train",
+   "kind": "photo",
+   "worlds": [
+    "logistics"
+   ],
+   "tags": [
+    "rail",
+    "freight"
+   ],
+   "use": "hero",
+   "dur": 9.0,
+   "credit": "1807060460JCM",
+   "licence": "Public domain",
+   "licence_url": "",
+   "page": "https://commons.wikimedia.org/wiki/File:Freight_Train_in_Hershey,_Nebraska.JPG",
+   "title": "Freight Train in Hershey, Nebraska",
+   "sig": "3d19c8743e",
+   "only": false
+  },
+  {
+   "id": "airport_hall",
+   "kind": "photo",
+   "worlds": [
+    "logistics",
+    "hospitality"
+   ],
+   "tags": [
+    "travel",
+    "airport",
+    "tour",
+    "passenger"
+   ],
+   "use": "establish",
+   "dur": 9.0,
+   "credit": "This Photo was taken by Supanut Arunoprayote . Feel free to use any of my images",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Suvarnabhumi_Airport_Terminal_C_interior_(I).jpg",
+   "title": "Suvarnabhumi Airport Terminal C interior (I)",
+   "sig": "d01cb26639",
+   "only": true
+  },
+  {
+   "id": "airport_walk",
+   "kind": "photo",
+   "worlds": [
+    "logistics",
+    "hospitality"
+   ],
+   "tags": [
+    "travel",
+    "airport",
+    "tour",
+    "passenger"
+   ],
+   "use": "hero",
+   "dur": 9.0,
+   "credit": "This Photo was taken by Supanut Arunoprayote . Feel free to use any of my images",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Suvarnabhumi_Airport_Terminal_E_interior_(II).jpg",
+   "title": "Suvarnabhumi Airport Terminal E interior (II)",
+   "sig": "f92f41a5ca",
+   "only": true
+  },
+  {
+   "id": "coach",
+   "kind": "photo",
+   "worlds": [
+    "logistics"
+   ],
+   "tags": [
+    "travel",
+    "coach",
+    "bus",
+    "tour",
+    "passenger"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "High Contrast",
+   "licence": "CC BY 3.0 de",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0/de/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Setra_S416GT-HD_bus_from_Slovakia.JPG",
+   "title": "Setra S416GT-HD bus from Slovakia",
+   "sig": "648609e44b",
+   "only": true
+  },
+  {
+   "id": "ore_yard",
+   "kind": "photo",
+   "worlds": [
+    "logistics"
+   ],
+   "tags": [
+    "mining",
+    "ore",
+    "mine"
+   ],
+   "use": "establish",
+   "dur": 9.0,
+   "credit": "Peter Craven",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Washing_Iron_Ore_in_Orissa_India.jpg",
+   "title": "Washing Iron Ore in Orissa India",
+   "sig": "b7c0af6512",
+   "only": true
+  },
+  {
+   "id": "quarry_plant",
+   "kind": "photo",
+   "worlds": [
+    "logistics",
+    "construction"
+   ],
+   "tags": [
+    "mining",
+    "quarry",
+    "crusher"
+   ],
+   "use": "process",
+   "dur": 9.0,
+   "credit": "muffinn from Worcester, UK",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Portugal_-_Algarve_-_quarry_machinery_(25817738465).jpg",
+   "title": "Portugal - Algarve - quarry machinery (25817738465)",
+   "sig": "3fbf4a5db7",
+   "only": true
+  },
+  {
+   "id": "tipper",
+   "kind": "photo",
+   "worlds": [
+    "logistics",
+    "construction"
+   ],
+   "tags": [
+    "mining",
+    "tipper",
+    "haul",
+    "earthmoving"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "SSGT. Paul Griffin",
+   "licence": "Public domain",
+   "licence_url": "",
+   "page": "https://commons.wikimedia.org/wiki/File:Dump_truck_in_St._Louis,_Missouri.JPEG",
+   "title": "Dump truck in St. Louis, Missouri",
+   "sig": "8281679ed6",
+   "only": true
+  },
+  {
+   "id": "cotton_harvest",
+   "kind": "video",
+   "worlds": [
+    "agri",
+    "textile"
+   ],
+   "tags": [
+    "harvest",
+    "cotton",
+    "farm"
+   ],
+   "use": "establish",
+   "dur": 8.48,
+   "credit": "USDAgov",
+   "licence": "Public domain",
+   "licence_url": "",
+   "page": "https://commons.wikimedia.org/wiki/File:Harvest_(20200822-NRCS-LSC-1142).webm",
+   "title": "Harvest (20200822-NRCS-LSC-1142)",
+   "sig": "5e488034c4",
+   "only": true
+  },
+  {
+   "id": "grain_harvest",
+   "kind": "video",
+   "worlds": [
+    "agri"
+   ],
+   "tags": [
+    "harvest",
+    "grain",
+    "farm"
+   ],
+   "use": "process",
+   "dur": 8.48,
+   "credit": "USDAgov",
+   "licence": "Public domain",
+   "licence_url": "",
+   "page": "https://commons.wikimedia.org/wiki/File:Harvest_(20180715-FPAC-KLS-00005).webm",
+   "title": "Harvest (20180715-FPAC-KLS-00005)",
+   "sig": "bb73d1a19f",
+   "only": false
+  },
+  {
+   "id": "crop_sorting",
+   "kind": "video",
+   "worlds": [
+    "agri"
+   ],
+   "tags": [
+    "vegetable",
+    "sorting",
+    "potato",
+    "agro"
+   ],
+   "use": "process",
+   "dur": 7.0,
+   "credit": "USDAgov",
+   "licence": "Public domain",
+   "licence_url": "",
+   "page": "https://commons.wikimedia.org/wiki/File:Harvest_(20181008-FPAC-KLS-0004).webm",
+   "title": "Harvest (20181008-FPAC-KLS-0004)",
+   "sig": "8b71333334",
+   "only": true
+  },
+  {
+   "id": "field_dawn",
+   "kind": "video",
+   "worlds": [
+    "agri"
+   ],
+   "tags": [
+    "cotton",
+    "field",
+    "farm"
+   ],
+   "use": "hero",
+   "dur": 8.48,
+   "credit": "USDAgov",
+   "licence": "Public domain",
+   "licence_url": "",
+   "page": "https://commons.wikimedia.org/wiki/File:Harvest_(20200823-NRCS-LSC-1123).webm",
+   "title": "Harvest (20200823-NRCS-LSC-1123)",
+   "sig": "235bf95992",
+   "only": true
+  },
+  {
+   "id": "coconut_farm",
+   "kind": "photo",
+   "worlds": [
+    "agri"
+   ],
+   "tags": [
+    "coconut",
+    "plantation",
+    "palm"
+   ],
+   "use": "establish",
+   "dur": 9.0,
+   "credit": "Challiyan at Malayalam Wikipedia",
+   "licence": "CC BY 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Coconut_farm.jpg",
+   "title": "Coconut farm",
+   "sig": "cd8ee15f1d",
+   "only": true
+  },
+  {
+   "id": "coconut_husking",
+   "kind": "photo",
+   "worlds": [
+    "agri"
+   ],
+   "tags": [
+    "coconut",
+    "harvest"
+   ],
+   "use": "people",
+   "dur": 9.0,
+   "credit": "Eddie Kopp fiveohfilms",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Harvesting_Coconuts_(Unsplash).jpg",
+   "title": "Harvesting Coconuts (Unsplash)",
+   "sig": "286d4231a8",
+   "only": true
+  },
+  {
+   "id": "coconut_open",
+   "kind": "photo",
+   "worlds": [
+    "agri"
+   ],
+   "tags": [
+    "coconut",
+    "food"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "Hans Braxmeier",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Coconut-60397_-_Hans_Braxmeier.jpg",
+   "title": "Coconut-60397 - Hans Braxmeier",
+   "sig": "544749bd2b",
+   "only": true
+  },
+  {
+   "id": "palm_light",
+   "kind": "photo",
+   "worlds": [
+    "agri"
+   ],
+   "tags": [
+    "coconut",
+    "palm"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "Syd Sujuaan sydsujuaan",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Coconut_palm._(Unsplash).jpg",
+   "title": "Coconut palm. (Unsplash)",
+   "sig": "31e4d82005",
+   "only": false
+  },
+  {
+   "id": "paddy",
+   "kind": "photo",
+   "worlds": [
+    "agri"
+   ],
+   "tags": [
+    "paddy",
+    "rice",
+    "field"
+   ],
+   "use": "people",
+   "dur": 9.0,
+   "credit": "Ricardo.martins",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Paddy_Fields_Thanjavur.jpg",
+   "title": "Paddy Fields Thanjavur",
+   "sig": "f78b157003",
+   "only": false
+  },
+  {
+   "id": "nilgiri_tea",
+   "kind": "photo",
+   "worlds": [
+    "agri"
+   ],
+   "tags": [
+    "tea",
+    "plantation",
+    "nilgiri"
+   ],
+   "use": "hero",
+   "dur": 9.0,
+   "credit": "N. Vivekananthamoorthy",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Nilgiris-Tea-Plantations-Tamil-Nadu-India.jpg",
+   "title": "Nilgiris-Tea-Plantations-Tamil-Nadu-India",
+   "sig": "9a53cc76d5",
+   "only": true
+  },
+  {
+   "id": "tea_picker",
+   "kind": "photo",
+   "worlds": [
+    "agri"
+   ],
+   "tags": [
+    "tea",
+    "plantation"
+   ],
+   "use": "people",
+   "dur": 9.0,
+   "credit": "Germain92",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Gusarura_Icyayi.jpg",
+   "title": "Gusarura Icyayi",
+   "sig": "dc1bd106eb",
+   "only": true
+  },
+  {
+   "id": "spice_sacks",
+   "kind": "photo",
+   "worlds": [
+    "agri",
+    "retail"
+   ],
+   "tags": [
+    "spice",
+    "masala"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "sara marlowe",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Indian_spices_for_sale_at_the_Anjuna_flea-market,_Anjuna_Beach,_Goa.jpg",
+   "title": "Indian spices for sale at the Anjuna flea-market, Anjuna Beach, Goa",
+   "sig": "1461ebdb2a",
+   "only": true
+  },
+  {
+   "id": "site_above",
+   "kind": "photo",
+   "worlds": [
+    "construction"
+   ],
+   "tags": [
+    "construction",
+    "site"
+   ],
+   "use": "establish",
+   "dur": 9.0,
+   "credit": "chuttersnap chuttersnap",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:View_Above_Construction_Site_(Unsplash).jpg",
+   "title": "View Above Construction Site (Unsplash)",
+   "sig": "adf7070bcf",
+   "only": false
+  },
+  {
+   "id": "rebar_hands",
+   "kind": "photo",
+   "worlds": [
+    "construction"
+   ],
+   "tags": [
+    "construction",
+    "rebar",
+    "concrete"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "Bill Dowell",
+   "licence": "Public domain",
+   "licence_url": "",
+   "page": "https://commons.wikimedia.org/wiki/File:A_worker_ties_together_reinforcing_bar,_or_rebar,_to_strengthen_concrete_floors_for_a_facility_that_will_house_372_students_as_part_of_the_Herat_University_Women%27s_Dormitory_Project_in_Herat_province_140311-A-DT641-242.jpg",
+   "title": "A worker ties together reinforcing bar, or rebar, to strengthen concrete floors for a facility that will house 372 students as part of the Herat University Women's Dormitory Project in Herat province 140311-A-DT641-242",
+   "sig": "d2b2b773c8",
+   "only": false
+  },
+  {
+   "id": "scaffold_team",
+   "kind": "photo",
+   "worlds": [
+    "construction"
+   ],
+   "tags": [
+    "construction",
+    "engineer",
+    "site"
+   ],
+   "use": "people",
+   "dur": 9.0,
+   "credit": "Scottish Government",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Scaffolding_and_John_Swinney_at_the_Royal_Edinburgh_Hospital_(23786549485).jpg",
+   "title": "Scaffolding and John Swinney at the Royal Edinburgh Hospital (23786549485)",
+   "sig": "f47aeb0970",
+   "only": false
+  },
+  {
+   "id": "tower_build",
+   "kind": "photo",
+   "worlds": [
+    "construction"
+   ],
+   "tags": [
+    "construction",
+    "building",
+    "high-rise"
+   ],
+   "use": "process",
+   "dur": 9.0,
+   "credit": "Spinarak",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Skyscraper_Construction_in_Frankfurt,_Germany.jpg",
+   "title": "Skyscraper Construction in Frankfurt, Germany",
+   "sig": "244bbf27c0",
+   "only": false
+  },
+  {
+   "id": "crane_dusk",
+   "kind": "photo",
+   "worlds": [
+    "construction"
+   ],
+   "tags": [
+    "construction",
+    "crane"
+   ],
+   "use": "hero",
+   "dur": 9.0,
+   "credit": "Behrooz Rezvani",
+   "licence": "CC BY 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:No_Comments_-_panoramio.jpg",
+   "title": "No Comments - panoramio",
+   "sig": "332a4cb400",
+   "only": false
+  },
+  {
+   "id": "survey_frame",
+   "kind": "photo",
+   "worlds": [
+    "construction"
+   ],
+   "tags": [
+    "construction",
+    "structure",
+    "survey"
+   ],
+   "use": "process",
+   "dur": 9.0,
+   "credit": "Cvstr",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Surveying_a_multistorey_building_under_construction.jpg",
+   "title": "Surveying a multistorey building under construction",
+   "sig": "d6d872e6f5",
+   "only": false
+  },
+  {
+   "id": "dam_site",
+   "kind": "photo",
+   "worlds": [
+    "construction",
+    "fluid"
+   ],
+   "tags": [
+    "infrastructure",
+    "dam",
+    "epc"
+   ],
+   "use": "establish",
+   "dur": 9.0,
+   "credit": "Alex Bagirov alexfox",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Construction_site_on_a_dam_(Unsplash).jpg",
+   "title": "Construction site on a dam (Unsplash)",
+   "sig": "ec24bd90ea",
+   "only": true
+  },
+  {
+   "id": "atrium",
+   "kind": "photo",
+   "worlds": [
+    "construction",
+    "hospitality"
+   ],
+   "tags": [
+    "architecture",
+    "interior",
+    "building"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "Dale Cruse",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Hyatt_Regency_Embarcadero_Atrium,_San_Francisco,_US.jpg",
+   "title": "Hyatt Regency Embarcadero Atrium, San Francisco, US",
+   "sig": "b57eac3186",
+   "only": false
+  },
+  {
+   "id": "boutique",
+   "kind": "photo",
+   "worlds": [
+    "retail"
+   ],
+   "tags": [
+    "store",
+    "fashion",
+    "clothing",
+    "boutique",
+    "garment",
+    "apparel",
+    "retail"
+   ],
+   "use": "establish",
+   "dur": 9.0,
+   "credit": "Clark Street Mercantile mercantile",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Store_Organization_(Unsplash).jpg",
+   "title": "Store Organization (Unsplash)",
+   "sig": "5e476987c2",
+   "only": true
+  },
+  {
+   "id": "garment_rail",
+   "kind": "photo",
+   "worlds": [
+    "retail",
+    "textile"
+   ],
+   "tags": [
+    "clothing",
+    "garment",
+    "fashion",
+    "retail",
+    "store",
+    "workwear",
+    "apparel"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "Hannah Morgan hannahmorgan7",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Women%27s_clothes_store_(Unsplash).jpg",
+   "title": "Women's clothes store (Unsplash)",
+   "sig": "3d8fbd375d",
+   "only": true
+  },
+  {
+   "id": "jewel_window",
+   "kind": "photo",
+   "worlds": [
+    "retail"
+   ],
+   "tags": [
+    "jewellery",
+    "jewelry",
+    "necklace",
+    "diamond"
+   ],
+   "use": "establish",
+   "dur": 9.0,
+   "credit": "Maatkare",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Jewelry_ring_necklaces.jpg",
+   "title": "Jewelry ring necklaces",
+   "sig": "a4f59600d5",
+   "only": true
+  },
+  {
+   "id": "jewel_bench",
+   "kind": "photo",
+   "worlds": [
+    "retail"
+   ],
+   "tags": [
+    "jewellery",
+    "workshop",
+    "bench"
+   ],
+   "use": "process",
+   "dur": 9.0,
+   "credit": "NeONBRAND neonbrand",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Jeff_White_Custom_Jewelry_(Unsplash).jpg",
+   "title": "Jeff White Custom Jewelry (Unsplash)",
+   "sig": "aa21a9fcfb",
+   "only": true
+  },
+  {
+   "id": "ring_macro",
+   "kind": "photo",
+   "worlds": [
+    "retail"
+   ],
+   "tags": [
+    "jewellery",
+    "ring",
+    "gold",
+    "diamond"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "W.carter",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Gold_ring_with_different_gemstones_set_in_a_rainbow_and_topped_with_diamonds_1.jpg",
+   "title": "Gold ring with different gemstones set in a rainbow and topped with diamonds 1",
+   "sig": "f494e2b2ea",
+   "only": true
+  },
+  {
+   "id": "market_night",
+   "kind": "photo",
+   "worlds": [
+    "retail"
+   ],
+   "tags": [
+    "store",
+    "market",
+    "shopping"
+   ],
+   "use": "hero",
+   "dur": 9.0,
+   "credit": "Pete Owen petegowen",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Night_shopping_(Unsplash).jpg",
+   "title": "Night shopping (Unsplash)",
+   "sig": "4504d86e68",
+   "only": false
+  },
+  {
+   "id": "fitting",
+   "kind": "photo",
+   "worlds": [
+    "retail"
+   ],
+   "tags": [
+    "store",
+    "clothing",
+    "customer",
+    "retail",
+    "fashion"
+   ],
+   "use": "people",
+   "dur": 9.0,
+   "credit": "Shixart1985",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Man_examines_clothing_in_a_boutique_while_shopping_for_fashionable_attire_in_a_trendy_store_setting.jpg",
+   "title": "Man examines clothing in a boutique while shopping for fashionable attire in a trendy store setting",
+   "sig": "0217a41768",
+   "only": true
+  },
+  {
+   "id": "kitchen_pass",
+   "kind": "photo",
+   "worlds": [
+    "hospitality"
+   ],
+   "tags": [
+    "restaurant",
+    "kitchen",
+    "catering",
+    "chef",
+    "food",
+    "cafe",
+    "bakery",
+    "hotel"
+   ],
+   "use": "process",
+   "dur": 9.0,
+   "credit": "Michael Browning michaelwb",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Chefs_at_Work_(Unsplash).jpg",
+   "title": "Chefs at Work (Unsplash)",
+   "sig": "5391f44768",
+   "only": true
+  },
+  {
+   "id": "plating",
+   "kind": "photo",
+   "worlds": [
+    "hospitality"
+   ],
+   "tags": [
+    "restaurant",
+    "chef",
+    "food",
+    "hotel"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "Fabrizio Magoni fabmag",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Gourmet_Chef_(Unsplash).jpg",
+   "title": "Gourmet Chef (Unsplash)",
+   "sig": "d9a038ccbe",
+   "only": true
+  },
+  {
+   "id": "restaurant_dusk",
+   "kind": "photo",
+   "worlds": [
+    "hospitality"
+   ],
+   "tags": [
+    "restaurant",
+    "dining",
+    "food",
+    "cafe",
+    "bakery",
+    "hotel"
+   ],
+   "use": "establish",
+   "dur": 9.0,
+   "credit": "Patryk Sobczak patryksobczak",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Restaurant_at_dusk_(Unsplash).jpg",
+   "title": "Restaurant at dusk (Unsplash)",
+   "sig": "5d2ec1a95c",
+   "only": true
+  },
+  {
+   "id": "hotel_lobby",
+   "kind": "photo",
+   "worlds": [
+    "hospitality"
+   ],
+   "tags": [
+    "hotel",
+    "lobby"
+   ],
+   "use": "establish",
+   "dur": 9.0,
+   "credit": "slgckgc",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Lobby_of_the_Roosevelt_Hotel,_New_Orleans_2022.jpg",
+   "title": "Lobby of the Roosevelt Hotel, New Orleans 2022",
+   "sig": "51cd2f0c49",
+   "only": true
+  },
+  {
+   "id": "hotel_room",
+   "kind": "photo",
+   "worlds": [
+    "hospitality"
+   ],
+   "tags": [
+    "hotel",
+    "room",
+    "resort"
+   ],
+   "use": "process",
+   "dur": 9.0,
+   "credit": "Kurt Kaiser",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Bed_in_hotel_room_2.jpg",
+   "title": "Bed in hotel room 2",
+   "sig": "1525cfb34e",
+   "only": true
+  },
+  {
+   "id": "barista",
+   "kind": "photo",
+   "worlds": [
+    "hospitality",
+    "retail"
+   ],
+   "tags": [
+    "cafe",
+    "coffee",
+    "bakery"
+   ],
+   "use": "people",
+   "dur": 9.0,
+   "credit": "Shixart1985",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Barista_prepares_espresso_at_coffee_shop.jpg",
+   "title": "Barista prepares espresso at coffee shop",
+   "sig": "0f6d52e558",
+   "only": true
+  },
+  {
+   "id": "pool_night",
+   "kind": "photo",
+   "worlds": [
+    "hospitality"
+   ],
+   "tags": [
+    "resort",
+    "hotel",
+    "pool"
+   ],
+   "use": "hero",
+   "dur": 9.0,
+   "credit": "Pixabay user keikiwai",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:The_Peninsula_Bangkok_Pool.jpg",
+   "title": "The Peninsula Bangkok Pool",
+   "sig": "45cf3dbef9",
+   "only": true
+  },
+  {
+   "id": "lecture_hall",
+   "kind": "photo",
+   "worlds": [
+    "education"
+   ],
+   "tags": [
+    "college",
+    "lecture"
+   ],
+   "use": "establish",
+   "dur": 9.0,
+   "credit": "Garden Sprite",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Ohio_University_Lecture_Hall.jpg",
+   "title": "Ohio University Lecture Hall",
+   "sig": "8226caf7ac",
+   "only": false
+  },
+  {
+   "id": "library_hall",
+   "kind": "photo",
+   "worlds": [
+    "education"
+   ],
+   "tags": [
+    "library",
+    "college"
+   ],
+   "use": "hero",
+   "dur": 9.0,
+   "credit": "Guywelch2000",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Suzzallo_Reading_Room_University_of_Washington_restoration_Seattle_Washington_2026.jpg",
+   "title": "Suzzallo Reading Room University of Washington restoration Seattle Washington 2026",
+   "sig": "89f2749a22",
+   "only": false
+  },
+  {
+   "id": "library_shelf",
+   "kind": "photo",
+   "worlds": [
+    "education",
+    "agency",
+    "enterprise"
+   ],
+   "tags": [
+    "library",
+    "books",
+    "knowledge"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "Jamie Taylor jamiehowardtaylor",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Library_collection_(Unsplash).jpg",
+   "title": "Library collection (Unsplash)",
+   "sig": "8d114dfd85",
+   "only": false
+  },
+  {
+   "id": "students_table",
+   "kind": "photo",
+   "worlds": [
+    "education"
+   ],
+   "tags": [
+    "students",
+    "learning"
+   ],
+   "use": "people",
+   "dur": 9.0,
+   "credit": "Alexis Brown alexisrbrown",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Students_learning_together_(Unsplash).jpg",
+   "title": "Students learning together (Unsplash)",
+   "sig": "cdeabb5028",
+   "only": false
+  },
+  {
+   "id": "computer_lab",
+   "kind": "photo",
+   "worlds": [
+    "education"
+   ],
+   "tags": [
+    "students",
+    "computer",
+    "lab",
+    "training"
+   ],
+   "use": "process",
+   "dur": 9.0,
+   "credit": "Yesaswi92",
+   "licence": "Public domain",
+   "licence_url": "",
+   "page": "https://commons.wikimedia.org/wiki/File:Blitzkreig_Reloaded.JPG",
+   "title": "Blitzkreig Reloaded",
+   "sig": "2a3cbfa6c6",
+   "only": true
+  },
+  {
+   "id": "students_laptops",
+   "kind": "photo",
+   "worlds": [
+    "education"
+   ],
+   "tags": [
+    "students",
+    "college",
+    "laptop"
+   ],
+   "use": "people",
+   "dur": 9.0,
+   "credit": "Gkm563",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:10_Students_Collaborating_On_Laptop_Hands_On.jpg",
+   "title": "10 Students Collaborating On Laptop Hands On",
+   "sig": "1ebe1b65c7",
+   "only": true
+  },
+  {
+   "id": "classroom",
+   "kind": "photo",
+   "worlds": [
+    "education"
+   ],
+   "tags": [
+    "school",
+    "classroom"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "Pixabay",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Pexels-pixabay-256395.jpg",
+   "title": "Pexels-pixabay-256395",
+   "sig": "60bffbb456",
+   "only": false
+  },
+  {
+   "id": "meeting_table",
+   "kind": "photo",
+   "worlds": [
+    "agency",
+    "enterprise",
+    "software"
+   ],
+   "tags": [
+    "client",
+    "meeting",
+    "consulting"
+   ],
+   "use": "people",
+   "dur": 9.0,
+   "credit": "Alejandro Escamilla alejandroescamilla",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Two_people_meeting_with_iphone_and_ipad_(Unsplash).jpg",
+   "title": "Two people meeting with iphone and ipad (Unsplash)",
+   "sig": "e80391d1e4",
+   "only": false
+  },
+  {
+   "id": "design_hand",
+   "kind": "photo",
+   "worlds": [
+    "agency"
+   ],
+   "tags": [
+    "design",
+    "creative",
+    "branding"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "Kelly Sikkema kelsikkema",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Design_work_(Unsplash).jpg",
+   "title": "Design work (Unsplash)",
+   "sig": "4b11734367",
+   "only": false
+  },
+  {
+   "id": "strategy_talk",
+   "kind": "photo",
+   "worlds": [
+    "agency",
+    "enterprise",
+    "software"
+   ],
+   "tags": [
+    "consulting",
+    "strategy",
+    "client"
+   ],
+   "use": "process",
+   "dur": 9.0,
+   "credit": "rawpixel.com rawpixel",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Discussing_business_strategy_(Unsplash).jpg",
+   "title": "Discussing business strategy (Unsplash)",
+   "sig": "b73694f411",
+   "only": false
+  },
+  {
+   "id": "note_taking",
+   "kind": "photo",
+   "worlds": [
+    "agency",
+    "enterprise",
+    "software"
+   ],
+   "tags": [
+    "business",
+    "work"
+   ],
+   "use": "people",
+   "dur": 9.0,
+   "credit": "Shixart1985",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Business_professional_engages_in_note-taking_during_a_meeting_at_a_modern_office_desk.jpg",
+   "title": "Business professional engages in note-taking during a meeting at a modern office desk",
+   "sig": "1d7a18c5dc",
+   "only": false
+  },
+  {
+   "id": "lounge_office",
+   "kind": "photo",
+   "worlds": [
+    "agency",
+    "enterprise"
+   ],
+   "tags": [
+    "office",
+    "agency"
+   ],
+   "use": "establish",
+   "dur": 9.0,
+   "credit": "Dan Gold danielcgold",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Casual_Meeting_Room_(Unsplash).jpg",
+   "title": "Casual Meeting Room (Unsplash)",
+   "sig": "2eea88ad11",
+   "only": false
+  },
+  {
+   "id": "meeting_room",
+   "kind": "photo",
+   "worlds": [
+    "agency",
+    "enterprise",
+    "education"
+   ],
+   "tags": [
+    "meeting",
+    "office"
+   ],
+   "use": "establish",
+   "dur": 9.0,
+   "credit": "Breather breather",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Large_meeting_room_(Unsplash).jpg",
+   "title": "Large meeting room (Unsplash)",
+   "sig": "0842319c5e",
+   "only": false
+  },
+  {
+   "id": "city_above",
+   "kind": "photo",
+   "worlds": [
+    "enterprise",
+    "agency"
+   ],
+   "tags": [
+    "city",
+    "business"
+   ],
+   "use": "establish",
+   "dur": 9.0,
+   "credit": "Alexander Pidgeon is400o",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Skyscrapers_and_traffic_in_city_(Unsplash).jpg",
+   "title": "Skyscrapers and traffic in city (Unsplash)",
+   "sig": "04bf50a161",
+   "only": false
+  },
+  {
+   "id": "city_night",
+   "kind": "photo",
+   "worlds": [
+    "enterprise",
+    "software"
+   ],
+   "tags": [
+    "city",
+    "network"
+   ],
+   "use": "hero",
+   "dur": 9.0,
+   "credit": "Dan Gold danielcgold",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Skyscraper_Metropolis_(Unsplash).jpg",
+   "title": "Skyscraper Metropolis (Unsplash)",
+   "sig": "bad9efef62",
+   "only": false
+  },
+  {
+   "id": "tower_facade",
+   "kind": "photo",
+   "worlds": [
+    "enterprise",
+    "construction"
+   ],
+   "tags": [
+    "office",
+    "tower"
+   ],
+   "use": "detail",
+   "dur": 9.0,
+   "credit": "Mike Wilson mkwlsn",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Gray_skyscraper_facade_(Unsplash).jpg",
+   "title": "Gray skyscraper facade (Unsplash)",
+   "sig": "d164588446",
+   "only": false
+  },
+  {
+   "id": "conference",
+   "kind": "photo",
+   "worlds": [
+    "enterprise"
+   ],
+   "tags": [
+    "meeting",
+    "board"
+   ],
+   "use": "process",
+   "dur": 9.0,
+   "credit": "U. S. Fish and Wildlife Service - Northeast Region",
+   "licence": "Public domain",
+   "licence_url": "",
+   "page": "https://commons.wikimedia.org/wiki/File:Canaan_Valley_National_Wildlife_Refuge_Conference_table_in_conference_room_installed_(49560706078).jpg",
+   "title": "Canaan Valley National Wildlife Refuge Conference table in conference room installed (49560706078)",
+   "sig": "ff0ed05013",
+   "only": false
+  },
+  {
+   "id": "control_desk",
+   "kind": "photo",
+   "worlds": [
+    "enterprise",
+    "logistics",
+    "software"
+   ],
+   "tags": [
+    "control",
+    "operations",
+    "erp",
+    "sap",
+    "support"
+   ],
+   "use": "data",
+   "dur": 9.0,
+   "credit": "Larry D. Moore",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Engine_Control_Room_Harmony_of_the_Seas_2026.jpg",
+   "title": "Engine Control Room Harmony of the Seas 2026",
+   "sig": "8c51e5170d",
+   "only": false
+  },
+  {
+   "id": "twin_machining",
+   "kind": "twin",
+   "worlds": [
+    "machining"
+   ],
+   "tags": [
+    "lathe",
+    "workshop",
+    "machine"
+   ],
+   "use": "twin",
+   "dur": 9.0,
+   "credit": "Hilda Raphael",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Mechanical_engineering_workshop_at_Arusha_Technical_College,_Tanzania.jpg",
+   "title": "Mechanical engineering workshop at Arusha Technical College, Tanzania",
+   "sig": "0dcb7bf009",
+   "only": false
+  },
+  {
+   "id": "twin_foundry",
+   "kind": "twin",
+   "worlds": [
+    "foundry"
+   ],
+   "tags": [
+    "heavy",
+    "industry",
+    "plant"
+   ],
+   "use": "twin",
+   "dur": 9.0,
+   "credit": "Ant Rozetsky rozetsky",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Heavy_industry_(Unsplash).jpg",
+   "title": "Heavy industry (Unsplash)",
+   "sig": "22824d8e1a",
+   "only": false
+  },
+  {
+   "id": "twin_fluid",
+   "kind": "twin",
+   "worlds": [
+    "fluid"
+   ],
+   "tags": [
+    "water",
+    "treatment",
+    "ro",
+    "purification"
+   ],
+   "use": "twin",
+   "dur": 9.0,
+   "credit": "Brooks Hubbard IV",
+   "licence": "Public domain",
+   "licence_url": "",
+   "page": "https://commons.wikimedia.org/wiki/File:Fort_Irwin_water_treatment_plant_reaches_construction_milestone_150920-A-AB280-012.jpg",
+   "title": "Fort Irwin water treatment plant reaches construction milestone 150920-A-AB280-012",
+   "sig": "69293af447",
+   "only": false
+  },
+  {
+   "id": "twin_textile",
+   "kind": "twin",
+   "worlds": [
+    "textile"
+   ],
+   "tags": [
+    "garment",
+    "sewing",
+    "apparel",
+    "hosiery"
+   ],
+   "use": "twin",
+   "dur": 9.0,
+   "credit": "USAID U.S. Agency for International Development",
+   "licence": "Public domain",
+   "licence_url": "",
+   "page": "https://commons.wikimedia.org/wiki/File:Garment_trainees_(5765881236).jpg",
+   "title": "Garment trainees (5765881236)",
+   "sig": "e7b0375071",
+   "only": false
+  },
+  {
+   "id": "twin_electrical",
+   "kind": "twin",
+   "worlds": [
+    "electrical"
+   ],
+   "tags": [
+    "transformer",
+    "switchgear",
+    "electrical"
+   ],
+   "use": "twin",
+   "dur": 9.0,
+   "credit": "Rsparks3",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Distribution_substation_switchgear.jpg",
+   "title": "Distribution substation switchgear",
+   "sig": "0a4c0651af",
+   "only": false
+  },
+  {
+   "id": "twin_healthcare",
+   "kind": "twin",
+   "worlds": [
+    "healthcare"
+   ],
+   "tags": [
+    "hospital",
+    "operating",
+    "surgery",
+    "theatre"
+   ],
+   "use": "twin",
+   "dur": 9.0,
+   "credit": "연세건우병원",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Operating-room_1.jpg",
+   "title": "Operating-room 1",
+   "sig": "ab37ce9a4f",
+   "only": false
+  },
+  {
+   "id": "twin_software",
+   "kind": "twin",
+   "worlds": [
+    "software"
+   ],
+   "tags": [
+    "server",
+    "data",
+    "cloud"
+   ],
+   "use": "twin",
+   "dur": 9.0,
+   "credit": "Carl Lender from Sunrise, USA",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Datacenter_Server_Racks_(22370909788).jpg",
+   "title": "Datacenter Server Racks (22370909788)",
+   "sig": "3a82abb247",
+   "only": false
+  },
+  {
+   "id": "twin_logistics",
+   "kind": "twin",
+   "worlds": [
+    "logistics"
+   ],
+   "tags": [
+    "warehouse",
+    "storage",
+    "distribution"
+   ],
+   "use": "twin",
+   "dur": 9.0,
+   "credit": "U.S. Department of Agriculture",
+   "licence": "Public domain",
+   "licence_url": "",
+   "page": "https://commons.wikimedia.org/wiki/File:20170922-OSEC-LSC-0197_(36625258914).jpg",
+   "title": "20170922-OSEC-LSC-0197 (36625258914)",
+   "sig": "c8f278793e",
+   "only": false
+  },
+  {
+   "id": "twin_travel",
+   "kind": "twin",
+   "worlds": [
+    "logistics"
+   ],
+   "tags": [
+    "travel",
+    "airport",
+    "tour",
+    "passenger"
+   ],
+   "use": "twin",
+   "dur": 9.0,
+   "credit": "This Photo was taken by Supanut Arunoprayote . Feel free to use any of my images",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Suvarnabhumi_Airport_Terminal_C_interior_(I).jpg",
+   "title": "Suvarnabhumi Airport Terminal C interior (I)",
+   "sig": "f8533df6a3",
+   "only": true
+  },
+  {
+   "id": "twin_agri",
+   "kind": "twin",
+   "worlds": [
+    "agri"
+   ],
+   "tags": [
+    "coconut",
+    "plantation",
+    "palm"
+   ],
+   "use": "twin",
+   "dur": 9.0,
+   "credit": "Challiyan at Malayalam Wikipedia",
+   "licence": "CC BY 3.0",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Coconut_farm.jpg",
+   "title": "Coconut farm",
+   "sig": "619d890d0b",
+   "only": false
+  },
+  {
+   "id": "twin_construction",
+   "kind": "twin",
+   "worlds": [
+    "construction"
+   ],
+   "tags": [
+    "construction",
+    "building",
+    "high-rise"
+   ],
+   "use": "twin",
+   "dur": 9.0,
+   "credit": "Spinarak",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Skyscraper_Construction_in_Frankfurt,_Germany.jpg",
+   "title": "Skyscraper Construction in Frankfurt, Germany",
+   "sig": "e658589704",
+   "only": false
+  },
+  {
+   "id": "twin_retail",
+   "kind": "twin",
+   "worlds": [
+    "retail"
+   ],
+   "tags": [
+    "store",
+    "fashion",
+    "clothing",
+    "boutique"
+   ],
+   "use": "twin",
+   "dur": 9.0,
+   "credit": "Clark Street Mercantile mercantile",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Store_Organization_(Unsplash).jpg",
+   "title": "Store Organization (Unsplash)",
+   "sig": "c8fbddaaf2",
+   "only": false
+  },
+  {
+   "id": "twin_hospitality",
+   "kind": "twin",
+   "worlds": [
+    "hospitality"
+   ],
+   "tags": [
+    "restaurant",
+    "dining"
+   ],
+   "use": "twin",
+   "dur": 9.0,
+   "credit": "Patryk Sobczak patryksobczak",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Restaurant_at_dusk_(Unsplash).jpg",
+   "title": "Restaurant at dusk (Unsplash)",
+   "sig": "11c6944b5c",
+   "only": false
+  },
+  {
+   "id": "twin_education",
+   "kind": "twin",
+   "worlds": [
+    "education"
+   ],
+   "tags": [
+    "library",
+    "college"
+   ],
+   "use": "twin",
+   "dur": 9.0,
+   "credit": "Guywelch2000",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Suzzallo_Reading_Room_University_of_Washington_restoration_Seattle_Washington_2026.jpg",
+   "title": "Suzzallo Reading Room University of Washington restoration Seattle Washington 2026",
+   "sig": "e134991dd7",
+   "only": false
+  },
+  {
+   "id": "twin_agency",
+   "kind": "twin",
+   "worlds": [
+    "agency"
+   ],
+   "tags": [
+    "office",
+    "agency"
+   ],
+   "use": "twin",
+   "dur": 9.0,
+   "credit": "Dan Gold danielcgold",
+   "licence": "CC0",
+   "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "page": "https://commons.wikimedia.org/wiki/File:Casual_Meeting_Room_(Unsplash).jpg",
+   "title": "Casual Meeting Room (Unsplash)",
+   "sig": "529923ff6e",
+   "only": false
+  },
+  {
+   "id": "twin_enterprise",
+   "kind": "twin",
+   "worlds": [
+    "enterprise"
+   ],
+   "tags": [
+    "meeting",
+    "board"
+   ],
+   "use": "twin",
+   "dur": 9.0,
+   "credit": "U. S. Fish and Wildlife Service - Northeast Region",
+   "licence": "Public domain",
+   "licence_url": "",
+   "page": "https://commons.wikimedia.org/wiki/File:Canaan_Valley_National_Wildlife_Refuge_Conference_table_in_conference_room_installed_(49560706078).jpg",
+   "title": "Canaan Valley National Wildlife Refuge Conference table in conference room installed (49560706078)",
+   "sig": "c1fcc3b3ea",
+   "only": false
+  },
+  {
+   "id": "twin_mining",
+   "kind": "twin",
+   "worlds": [
+    "logistics",
+    "construction"
+   ],
+   "tags": [
+    "mining",
+    "mine",
+    "quarry",
+    "ore",
+    "crusher",
+    "earthmoving"
+   ],
+   "use": "twin",
+   "only": true,
+   "dur": 9.0,
+   "credit": "muffinn from Worcester, UK",
+   "licence": "CC BY 2.0",
+   "licence_url": "https://creativecommons.org/licenses/by/2.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Portugal_-_Algarve_-_quarry_machinery_(25817738465).jpg",
+   "title": "Portugal - Algarve - quarry machinery (25817738465)",
+   "sig": "c3e99138a7"
+  }
+ ]
+}

@@ -352,7 +352,7 @@ export function composeCinematicScenes(presentation: CustomerPresentationContent
   };
 
   const eciRole = storyline?.eci_role || {
-    name: 'Nebula ECI (Enterprise Contextual Intelligence) Layer',
+    name: 'Nebula ECI (Enterprise Chat Interface) Layer',
     layer_type: 'Continuous Real-Time Operational Context & Decision Intelligence',
     core_focus: `Eliminating latency and operational friction in ${centralChallenge.operational_domain.toLowerCase()}`,
     contextual_data_sources: [
@@ -473,9 +473,8 @@ export function composeCinematicScenes(presentation: CustomerPresentationContent
   // SCENE D: ECI Emergence (The Contextual Intelligence Layer)
   // =========================================================================
   const sceneDNarration = b4?.narration_text || (
-    `This is where Nebula introduces ECI: Enterprise Contextual Intelligence. ` +
-    `ECI is neither an off-the-shelf software package nor a generic chat interface. ` +
-    `It is an active, continuous intelligence layer engineered to eliminate friction in ${centralChallenge.operational_domain.toLowerCase()}. ` +
+    `This is where Nebula introduces ECI: Enterprise Chat Interface. ` +
+    `ECI is an organisation-internal AI workbench engineered to eliminate friction in ${centralChallenge.operational_domain.toLowerCase()}. ` +
     `Crucially: human supervisors retain final approval authority; agents operate in transparent assist mode.`
   );
 
@@ -484,7 +483,7 @@ export function composeCinematicScenes(presentation: CustomerPresentationContent
     stageKey: 'scene_eci_emergence',
     chapterNumber: 4,
     chapterTitle: 'ECI Emergence',
-    title: b4?.title || 'Introducing ECI: Enterprise Contextual Intelligence',
+    title: b4?.title || 'Introducing ECI: Enterprise Chat Interface',
     subtitle: eciRole.layer_type,
     narrationText: sceneDNarration,
     environment: envTheme,

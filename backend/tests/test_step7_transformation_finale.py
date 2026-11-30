@@ -85,7 +85,12 @@ async def test_step7_mining_heavy_operations_transformation_finale():
     storyline = company_storyline_generator.generate_storyline(analysis)
 
     scen = storyline.company_specific_scenarios[0]
-    assert "downtime" in scen.resolution_metric.lower() or "maintenance" in scen.resolution_metric.lower()
+    # Outcome comes from Thriveni's researched primary opportunity (HEMM rebuild / emissions initiative),
+    # measured against a Phase 0 baseline - no fabricated downtime figures.
+    res = scen.resolution_metric.lower()
+    assert "hemm" in res or "maintenance" in res or "downtime" in res
+    assert "phase 0" in res
+    assert "%" not in res
 
     b7 = next((b for b in storyline.narrative_progression if b.beat_number == 7), None)
     assert b7 is not None
@@ -104,7 +109,12 @@ async def test_step7_agro_biomass_transformation_finale():
     storyline = company_storyline_generator.generate_storyline(analysis)
 
     scen = storyline.company_specific_scenarios[0]
-    assert "purity" in scen.resolution_metric.lower() or "yield" in scen.resolution_metric.lower()
+    # Resolution is grounded in the company's researched opportunity and states a Phase 0 baseline
+    # instead of a fabricated metric (previously "22% increase in ... yield").
+    res = scen.resolution_metric.lower()
+    assert "coconut" in res
+    assert "phase 0" in res
+    assert "%" not in res
 
     b8 = next((b for b in storyline.narrative_progression if b.beat_number == 8), None)
     assert b8 is not None
@@ -123,7 +133,12 @@ async def test_step7_fluid_systems_transformation_finale():
     storyline = company_storyline_generator.generate_storyline(analysis)
 
     scen = storyline.company_specific_scenarios[0]
-    assert any(term in scen.resolution_metric.lower() for term in ["iso", "testing", "curve", "warranty", "passed"])
+    # Outcome is grounded in CRI's researched primary opportunity (persisted ENR-* opportunities),
+    # with a Phase 0 baseline instead of an invented metric.
+    assert any(o.opportunity_id.startswith("ENR-") for o in analysis.opportunities)
+    res = scen.resolution_metric.lower()
+    assert "phase 0" in res
+    assert "%" not in res
 
 
 @pytest.mark.asyncio
