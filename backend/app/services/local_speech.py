@@ -98,8 +98,19 @@ class LocalSpeech:
                 pass
 
 
+# Speech that names nothing: greetings, fillers, and what recognisers produce from background noise or silence
+# ("Thanks for watching!", "you"). Heard as a company name, these would be searched for (and offered as "Continue as
+# 'Thank You'"); they are reported as unclear instead, and the visitor is asked to say the name again.
+_FILLER = re.compile(
+    r"(?:(?:hi|hello|hey|okay|ok|hmm+|um+|uh+|ah+|er+|oh|so|well|yes|yeah|no|sorry|what|pardon|excuse me|you|the|a|"
+    r"thank you|thanks|thank you so much|thanks for watching|thank you for watching|please subscribe|bye|good morning|"
+    r"good afternoon|good evening|one moment|wait|test|testing|check|mic check|nothing|i don'?t know|"
+    r"can you hear me|is it working|let me see|let me think)\s*)+"
+)
+
+
 def interpret(text: str) -> Dict[str, Any]:
-    """What the visitor meant: {intent: next|back|replay|pause|confirm|reject|home|company|none, query}."""
+    """What the visitor meant: {intent: next|back|replay|pause|confirm|reject|home|company|unclear|none, query}."""
     t = re.sub(r"[^a-z0-9&' ]+", " ", (text or "").lower()).strip()
     t = re.sub(r"\s+", " ", t)
     if not t:
@@ -107,9 +118,13 @@ def interpret(text: str) -> Dict[str, Any]:
     for intent, pat in _NAV:
         if re.fullmatch(pat + r"(?: please)?", t):
             return dict(intent=intent, query="")
+    if _FILLER.fullmatch(t):
+        return dict(intent="unclear", query="")
     m = _ASK.match(t)
     q = (m.group(1) if m else t).strip()
     q = re.sub(r"^(the|a)\s+", "", q)
+    if not q or _FILLER.fullmatch(q) or len(re.sub(r"[^a-z0-9]", "", q)) < 2:
+        return dict(intent="unclear", query="")
     return dict(intent="company", query=q)
 
 

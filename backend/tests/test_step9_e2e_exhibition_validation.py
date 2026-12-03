@@ -145,9 +145,9 @@ def test_step9_unregistered_enterprise_registration_flow():
     # Register brand new novel company
     reg_resp = client.post("/api/v1/visitor/company/new", json={
         "session_id": session_id,
-        "company_name": "Quantum Precision Tech",
+        "company_name": "Zyvorra Optiq Fictional Test Co",
         "industry_domain": "Precision Electronics & Optics",
-        "website_url": "https://quantumprecision.example.com",
+        "website_url": "https://zyvorra-optiq.example.com",
         "overview": "Specialized sub-micron optical alignment and cleanroom sensor assembly.",
     })
     assert reg_resp.status_code == 200
@@ -165,7 +165,7 @@ def test_step9_unregistered_enterprise_registration_flow():
     pres_resp = client.get(f"/api/v1/visitor/presentation/{session_id}")
     assert pres_resp.status_code == 200
     pres = pres_resp.json()
-    assert pres["company_name"] == "Quantum Precision Tech"
+    assert pres["company_name"] == "Zyvorra Optiq Fictional Test Co"
     assert pres["company_id"].startswith("unverified")
 
 

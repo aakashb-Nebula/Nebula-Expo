@@ -75,20 +75,44 @@ export function vn(x: number, seed = 0): number {
 
 // ------------------------------------------------------------------ colour
 
+const _hex = new Map<string, [number, number, number]>();
 export function hexRgb(hex: string): [number, number, number] {
+  const hit = _hex.get(hex);
+  if (hit) return hit;
   const h = hex.replace('#', '');
   const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h.slice(0, 6), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const v: [number, number, number] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  if (_hex.size > 2000) _hex.clear();
+  _hex.set(hex, v);
+  return v;
 }
+// alpha in 1/500 steps: invisible differences, but a small set of strings reused frame after frame
+const _rgba = new Map<string, string>();
 export function rgba(hex: string, a: number): string {
-  const [r, g, b] = hexRgb(hex);
-  return `rgba(${r},${g},${b},${clamp(a)})`;
+  const q = Math.round(clamp(a) * 500);
+  const k = hex + '|' + q;
+  let v = _rgba.get(k);
+  if (v === undefined) {
+    const [r, g, b] = hexRgb(hex);
+    v = `rgba(${r},${g},${b},${q / 500})`;
+    if (_rgba.size > 20000) _rgba.clear();
+    _rgba.set(k, v);
+  }
+  return v;
 }
+const _mix = new Map<string, string>();
 export function mix(h1: string, h2: string, x: number): string {
-  const a = hexRgb(h1);
-  const b = hexRgb(h2);
-  const c = a.map((v, i) => Math.round(lerp(v, b[i], x)));
-  return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+  const k = h1 + '|' + h2 + '|' + Math.round(x * 1000);
+  let v = _mix.get(k);
+  if (v === undefined) {
+    const a = hexRgb(h1);
+    const b = hexRgb(h2);
+    const c = a.map((u, i) => Math.round(lerp(u, b[i], x)));
+    v = '#' + c.map((u) => u.toString(16).padStart(2, '0')).join('');
+    if (_mix.size > 20000) _mix.clear();
+    _mix.set(k, v);
+  }
+  return v;
 }
 export function luminance(hex: string): number {
   const [r, g, b] = hexRgb(hex).map((v) => {
@@ -184,9 +208,10 @@ export function label(
   ctx.fillStyle = fill;
   ctx.textBaseline = 'alphabetic';
   let cx = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  const fch = font(FONT.mono, size, 500);
   for (const ch of up) {
     ctx.fillText(ch, cx, y);
-    cx += ctx.measureText(ch).width + sp;
+    cx += mw(ctx, ch, fch) + sp;
   }
   ctx.restore();
 }
@@ -238,7 +263,17 @@ export function wrap(ctx: CanvasRenderingContext2D, s: string, f: string, maxW: 
  * Wrap a paragraph without cutting it: the font shrinks (down to `min`) until the whole text fits in maxLines.
  * Returns the lines, the font and the line height to draw them with.
  */
+const _fit = new Map<string, { lines: string[]; f: string; size: number; lh: number }>();
 export function fitWrap(ctx: CanvasRenderingContext2D, s: string, family: string, weight: number, size: number, maxW: number, maxLines: number, min = 18, lh = 1.36) {
+  const key = `${s}|${family}|${weight}|${size}|${Math.round(maxW)}|${maxLines}|${min}|${lh}`;
+  const hit = _fit.get(key);
+  if (hit) return hit;
+  const r = fitWrapRaw(ctx, s, family, weight, size, maxW, maxLines, min, lh);
+  if (_fit.size > 3000) _fit.clear();
+  _fit.set(key, r);
+  return r;
+}
+function fitWrapRaw(ctx: CanvasRenderingContext2D, s: string, family: string, weight: number, size: number, maxW: number, maxLines: number, min = 18, lh = 1.36) {
   let z = size;
   let lines = wrap(ctx, s, font(family, z, weight), maxW, 99);
   while (lines.length > maxLines && z > min) {
@@ -318,6 +353,24 @@ export function typed(s: string, t: number, t0: number, cps = 38): string {
 
 // ------------------------------------------------------------------ shapes
 
+/**
+ * Layout audit (development only): records where a solid object (document, panel, card, mascot, window) is drawn, in
+ * canvas pixels and in drawing order, so a checker can find text that a later object covers. It does nothing unless
+ * the film-lab audit sets `globalThis.__FILM_LAYOUT__` (the audit also records every fillText in the same order).
+ */
+export function mark(ctx: CanvasRenderingContext2D, kind: string, x: number, y: number, w: number, h: number, a = 1) {
+  const L = (globalThis as any).__FILM_LAYOUT__;
+  if (!L || a <= 0.01) return;
+  const m = ctx.getTransform();
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (const [px, py] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) {
+    xs.push(m.a * px + m.c * py + m.e);
+    ys.push(m.b * px + m.d * py + m.f);
+  }
+  L.items.push({ type: 'obj', kind, x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys), a: ctx.globalAlpha * a, n: L.n++, c: ctx.canvas });
+}
+
 export function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   const rad = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
@@ -368,9 +421,13 @@ export function neon(ctx: CanvasRenderingContext2D, path: () => void, col: strin
 
 export type Pt = [number, number];
 
+const _len = new WeakMap<Pt[], number>();
 export function polyLen(pts: Pt[]): number {
+  const hit = _len.get(pts);
+  if (hit !== undefined) return hit;
   let L = 0;
   for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  _len.set(pts, L);
   return L;
 }
 
@@ -462,6 +519,7 @@ export function chip(
   if (o.fill) {
     ctx.fillStyle = o.fill;
     ctx.fill();
+    mark(ctx, 'chip', x0, y - h / 2, w, h);
   }
   if (o.stroke) {
     ctx.strokeStyle = o.stroke;
@@ -483,9 +541,11 @@ export function chip(
 
 // ------------------------------------------------------------------ icons (line icons, 24-unit grid)
 
-export function icon(ctx: CanvasRenderingContext2D, name: string, x: number, y: number, size: number, col: string, lw = 1.8) {
+export function icon(ctx: CanvasRenderingContext2D, name: string, x: number, y: number, size: number, col: string, lw = 1.8, alpha = 1) {
+  if (alpha <= 0.001) return;
   const s = size / 24;
   ctx.save();
+  ctx.globalAlpha *= alpha;
   ctx.translate(x - size / 2, y - size / 2);
   ctx.scale(s, s);
   ctx.strokeStyle = col;
@@ -582,6 +642,109 @@ export function icon(ctx: CanvasRenderingContext2D, name: string, x: number, y: 
       break;
     case 'building':
       P('M4 21V5l8-2v18M12 8h8v13M7 8h2M7 12h2M7 16h2M15 12h2M15 16h2M2 21h20');
+      break;
+    // industry glyphs (Round 10): the same 24-unit grid and stroke as the set above
+    case 'calendar':
+      P('M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h3M13 14h3M8 17h3');
+      break;
+    case 'record':
+      P('M6 3h9l3 3v15H6zM15 3v3h3M12 9v6M9 12h6M9 18h6');
+      break;
+    case 'bed':
+      P('M3 19V7M3 14h18v5M21 14a3 3 0 0 0-3-3h-8v3M6.5 11.5a1.5 1.5 0 1 0 0-.1');
+      break;
+    case 'ecg':
+      P('M2 12h4l2-5 3 10 3-8 2 3h6');
+      break;
+    case 'pill':
+      P('M10.5 20.5a4.95 4.95 0 0 1-7-7l6-6a4.95 4.95 0 0 1 7 7zM7 10l7 7');
+      break;
+    case 'stethoscope':
+      P('M6 3v5a4 4 0 0 0 8 0V3M10 12v3a5 5 0 0 0 10 0v-2M20 11a2 2 0 1 0 0-.1');
+      break;
+    case 'invoice':
+      P('M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3');
+      break;
+    case 'bank':
+      P('M3 9l9-5 9 5M5 9v9M9 9v9M15 9v9M19 9v9M3 20h18');
+      break;
+    case 'card':
+      P('M3 6h18v12H3zM3 10h18M6 15h4');
+      break;
+    case 'scale':
+      P('M12 4v16M8 20h8M5 7h14M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z');
+      break;
+    case 'briefcase':
+      P('M3 8h18v12H3zM9 8V5h6v3M3 13h18');
+      break;
+    case 'folder':
+      P('M3 6h6l2 2h10v11H3z');
+      break;
+    case 'clipboard':
+      P('M8 4h8v3H8zM6 5H5v16h14V5h-1M9 12l2 2 4-4M9 17h6');
+      break;
+    case 'stamp':
+      P('M9 4h6l-1 7h-4zM5 14h14v3H5zM6 20h12');
+      break;
+    case 'route':
+      P('M6 19a2 2 0 1 0 0-.1M18 7a2 2 0 1 0 0-.1M6 17V9a3 3 0 0 1 3-3h4M18 9v6a3 3 0 0 1-3 3h-7');
+      break;
+    case 'pin':
+      P('M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11zM12 8a2 2 0 1 0 0 4a2 2 0 0 0 0-4z');
+      break;
+    case 'pallet':
+      P('M3 17h18M5 17v3M12 17v3M19 17v3M5 9h6v8H5zM13 6h6v11h-6z');
+      break;
+    case 'container':
+      P('M2 8h20v10H2zM6 8v10M10 8v10M14 8v10M18 8v10');
+      break;
+    case 'lathe':
+      P('M3 18h18M5 18v-8h5v8M10 12h6l2 2-2 2h-6M18 14h3M6 10V6h3v4');
+      break;
+    case 'conveyor':
+      P('M3 15h18M5 18a2 2 0 1 0 0-.1M12 18a2 2 0 1 0 0-.1M19 18a2 2 0 1 0 0-.1M6 15v-5h5v5M13 15V8h5v7');
+      break;
+    case 'sensor':
+      P('M12 12a1.5 1.5 0 1 0 0-.1M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.5 5.5a9 9 0 0 0 0 13M18.5 5.5a9 9 0 0 1 0 13');
+      break;
+    case 'crane':
+      P('M4 21V4h12l4 4M4 4l6 6M10 4v6M16 4v8M14 12h4v3h-4zM2 21h8');
+      break;
+    case 'excavator':
+      P('M2 18h11v-4H6l-2 4M13 14l3-7 4 3-2 4M18 14l2 4h-4M5 21a1.5 1.5 0 1 0 0-.1M10 21a1.5 1.5 0 1 0 0-.1');
+      break;
+    case 'helmet':
+      P('M4 16h16M5 16a7 7 0 0 1 14 0M12 9V6M9 7l1 3M15 7l-1 3');
+      break;
+    case 'turbine':
+      P('M12 12V3M12 12l7.8 4.5M12 12l-7.8 4.5M12 12v9M10 21h4');
+      break;
+    case 'robot':
+      P('M7 8h10v9H7zM12 4v4M9.5 12a1 1 0 1 0 0-.1M14.5 12a1 1 0 1 0 0-.1M10 15h4M4 11v4M20 11v4');
+      break;
+    case 'recycle':
+      P('M8 7l4-4 4 4M12 3v8M5 13l-2 5h6M3 18l4-1M19 13l2 5h-6M21 18l-4-1');
+      break;
+    case 'tractor':
+      P('M6 18a3 3 0 1 0 0-.1M18 19a2 2 0 1 0 0-.1M9 18h7M8 12V6h5l2 6h4v5M3 15v-3h12');
+      break;
+    case 'cap':
+      P('M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5M22 9v5');
+      break;
+    case 'key':
+      P('M8 14a4 4 0 1 0 0-.1M11 12l9-9M17 6l3 3M15 8l2 2');
+      break;
+    case 'fork':
+      P('M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 2-2 7 0 8v10');
+      break;
+    case 'home':
+      P('M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6');
+      break;
+    case 'bag':
+      P('M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0');
+      break;
+    case 'search':
+      P('M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM16 16l5 5');
       break;
     default:
       P('M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16z');

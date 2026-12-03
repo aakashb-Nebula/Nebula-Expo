@@ -1,13 +1,38 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import ReactDOM from 'react-dom/client';
-import { App } from './App';
+
+// each device loads only its own application (a phone never downloads the film engine, a display PC never the admin)
+const App = lazy(() => import('./App').then((m) => ({ default: m.App })));
+const DisplayScreen = lazy(() => import('./multiscreen/DisplayScreen').then((m) => ({ default: m.DisplayScreen })));
+const EmployeeApp = lazy(() => import('./multiscreen/EmployeeApp').then((m) => ({ default: m.EmployeeApp })));
+const AdminApp = lazy(() => import('./multiscreen/AdminApp').then((m) => ({ default: m.AdminApp })));
 import '@fontsource-variable/plus-jakarta-sans';
 import '@fontsource/dm-mono/400.css';
 import '@fontsource/dm-mono/500.css';
 import './index.css';
 
+// Exhibition (one laptop, six display PCs, employee phones):
+//   /                       the visitor application on the laptop: identification, Welcome, Phase 0, then back to
+//                           identification (Phases 1-6 and the contact form continue on the display PCs)
+//   /controller             the admin application (monitoring and overrides only; it never identifies visitors)
+//   /employee               employees' phones
+//   /display/phase-1 ... 6  the six display PCs (PC k = Phase k)
+//   /kiosk                  the original single-screen kiosk (whole film and feedback on one screen), unchanged
+const path = window.location.pathname.replace(/\/+$/, '');
+const display = path.match(/^\/display\/([\w-]+)$/);
+
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
-    <App />
+    <Suspense fallback={<div style={{ position: 'fixed', inset: 0, background: '#0d0b0d' }} />}>
+    {display ? (
+      <DisplayScreen screen={display[1]} />
+    ) : path === '/employee' ? (
+      <EmployeeApp />
+    ) : path === '/controller' || path.startsWith('/controller/') ? (
+      <AdminApp />
+    ) : (
+      <App multiScreen={path !== '/kiosk'} />
+    )}
+    </Suspense>
   </React.StrictMode>
 );

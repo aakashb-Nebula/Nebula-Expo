@@ -8,7 +8,8 @@
  *    reactions to app events never call runAction.
  *  - Each action calls a real app handler or a real API, and reports what it actually did. If the call fails,
  *    Neb says so; it never plays a success animation for work that did not happen.
- *  - No action edits or deletes company data. The only writes are the visitor's own feedback (explicit rating)
+ *  - No action edits or deletes company data. The only write was the visitor's own feedback (explicit rating); ratings
+ *    are no longer collected (the contact form after the film replaces them)
  *    and confirming the organisation the visitor named (the same call as the Confirm button).
  */
 import { visitorApi } from '../services/api';
@@ -53,21 +54,34 @@ const bridge = () => {
   return b;
 };
 
+/**
+ * Industry words, matched as whole words (a key may cover a word's own endings: "manufactur" -> manufacturer,
+ * manufacturing). Substring matching sent "hospitality" to Healthcare ("hospital" is inside it) and "agritech" to IT
+ * ("tech"); a word now belongs to one industry only.
+ */
 export const INDUSTRIES: { id: string; name: string; keys: string[] }[] = [
-  { id: 'manufacturing', name: 'Manufacturing, Engineering & EPC', keys: ['manufactur', 'engineering', 'epc', 'factory', 'industrial'] },
-  { id: 'it-saas', name: 'Financial Services, FinTech & IT', keys: ['finance', 'fintech', 'bank', ' it ', 'software', 'saas', 'tech'] },
-  { id: 'healthcare', name: 'Healthcare & Medtech', keys: ['health', 'hospital', 'medic', 'medtech', 'pharma'] },
-  { id: 'agri', name: 'Agriculture and Agri-tech', keys: ['agri', 'farm', 'food'] },
-  { id: 'logistics', name: 'Logistics, Supply Chain & Fleet', keys: ['logistic', 'supply', 'fleet', 'transport', 'shipping'] },
-  { id: 'hospitality', name: 'Hospitality, F&B & Retail', keys: ['hospitality', 'hotel', 'retail', 'restaurant', 'f&b'] },
-  { id: 'agencies', name: 'Sales Agencies, Traders & Enterprise Sales', keys: ['sales', 'trader', 'trading', 'agenc'] },
-  { id: 'education', name: 'Education and Research Institutions', keys: ['educat', 'school', 'college', 'universit', 'research'] },
-  { id: 'marketing', name: 'Marketing Communications and Digital Media Agencies', keys: ['marketing', 'media', 'advertis'] },
+  { id: 'manufacturing', name: 'Manufacturing, Engineering & EPC', keys: ['manufactur\\w*', 'engineering', 'epc', 'factor(y|ies)', 'industrial'] },
+  { id: 'it-saas', name: 'Financial Services, FinTech & IT', keys: ['finance', 'financial', 'fintech', 'banks?', 'banking', 'it', 'software', 'saas', 'tech', 'technology'] },
+  { id: 'healthcare', name: 'Healthcare & Medtech', keys: ['health', 'healthcare', 'hospitals?', 'medical', 'medicine', 'medtech', 'pharma\\w*', 'clinics?'] },
+  { id: 'agri', name: 'Agriculture and Agri-tech', keys: ['agri\\w*', 'farm\\w*', 'food'] },
+  { id: 'logistics', name: 'Logistics, Supply Chain & Fleet', keys: ['logistics?', 'supply chain', 'fleet', 'transport\\w*', 'shipping'] },
+  { id: 'hospitality', name: 'Hospitality, F&B & Retail', keys: ['hospitality', 'hotels?', 'retail', 'restaurants?', 'f&b'] },
+  { id: 'agencies', name: 'Sales Agencies, Traders & Enterprise Sales', keys: ['sales', 'traders?', 'trading', 'agenc(y|ies)'] },
+  { id: 'education', name: 'Education and Research Institutions', keys: ['education\\w*', 'schools?', 'colleges?', 'universit(y|ies)', 'research'] },
+  { id: 'marketing', name: 'Marketing Communications and Digital Media Agencies', keys: ['marketing', 'media', 'advertis\\w*'] },
 ];
 
+const INDUSTRY_RE = INDUSTRIES.map((d) => ({ d, re: new RegExp(`(^|[^a-z&])(${d.keys.join('|')})(?![a-z])`) }));
+
+/** The industry a sentence names, or null; when several are named, the first one said wins (never a guess). */
 export function matchIndustry(text: string) {
-  const q = ` ${text.toLowerCase()} `;
-  return INDUSTRIES.find((d) => d.keys.some((k) => q.includes(k))) || null;
+  const q = text.toLowerCase();
+  let best: { d: (typeof INDUSTRIES)[number]; at: number } | null = null;
+  for (const { d, re } of INDUSTRY_RE) {
+    const m = re.exec(q);
+    if (m && (!best || m.index < best.at)) best = { d, at: m.index };
+  }
+  return best ? best.d : null;
 }
 
 const nav = (id: string, label: string, step: JourneyStep, say: string): ActionDef => ({
@@ -85,7 +99,7 @@ const film = () => assistantBus.getFilm();
 
 const ACTIONS: ActionDef[] = [
   nav('navigate.home', 'Home', 'WELCOME', 'Back to the start.'),
-  nav('navigate.about', 'About NEBULA', 'ABOUT_NEBULA', "Here's NEBULA KnowLab, in nine short chapters."),
+  nav('navigate.about', 'About NEBULA', 'ABOUT_NEBULA', "Here's NEBULA KnowLab, who we are, what we do, and how we can help you."),
   nav('navigate.eci', 'Discover ECI', 'DISCOVER_ECI', "This is ECI. The film plays first, then you can look around the workbench."),
   nav('navigate.industries', 'Explore industries', 'EXPLORE_INDUSTRIES', 'Pick any of the industries to watch its film.'),
   nav('navigate.search', 'Company search', 'COMPANY_SEARCH', 'Type your organisation’s name and choose it from the list.'),
@@ -301,15 +315,9 @@ const ACTIONS: ActionDef[] = [
     permission: 'submit',
     allowedOn: 'any',
     needs: 'session',
-    async run({ rating, notes }) {
-      const r = Math.round(Number(rating));
-      if (!(r >= 1 && r <= 5)) return { ok: false, say: 'Pick a rating from one to five.', state: 'listening' };
-      try {
-        await visitorApi.submitFeedback({ session_id: bridge().getContext().sessionId, rating: r, feedback_notes: notes ? String(notes).slice(0, 500) : undefined });
-        return { ok: true, say: 'Thank you. Your feedback is saved.', state: 'success', did: `Saved feedback ${r}/5 (POST /feedback)` };
-      } catch {
-        return { ok: false, say: 'I couldn’t save that just now. Please tell the team at the stand.', state: 'error', did: 'POST /feedback failed' };
-      }
+    // star ratings are no longer collected: the visitor leaves their details in the contact form after the film
+    async run() {
+      return { ok: true, say: 'Thank you. After the presentation you can leave your details in the contact form, and our team will follow up.', state: 'explaining', did: 'Pointed to the contact form (ratings are not collected)' };
     },
   },
 ];

@@ -1247,6 +1247,128 @@ function workspace(ctx: Ctx, o: WorldOpts): Pt[] {
   return nodes.slice(0, 6).map(([nx, ny]) => [nx, ny - 90] as Pt);
 }
 
+// ===================================================================== mining
+
+/** an open pit cut in benches, a haul road down its wall with a truck on it, an excavator at the face, and on the
+ *  right the crusher, the conveyor up to the stockpile and the head frame */
+function mining(ctx: Ctx, o: WorldOpts): Pt[] {
+  const { t, pal } = o;
+  const b = o.build;
+  const earth = (k: number) => mix(pal.bg, '#9a7a58', 0.16 + k * 0.07);
+  const cx = 720;
+  const top = 650;
+  // the benches: each ring narrower and lower, built from the rim down
+  const rings = 5;
+  for (let i = 0; i < rings; i++) {
+    const a = tw(b, 0.05 + i * 0.08, 0.35, E.outCubic);
+    if (a <= 0) break;
+    const w = 640 - i * 108;
+    const y = top + i * 46;
+    vol(ctx, o, () => {
+      ctx.beginPath();
+      ctx.ellipse(cx, y, w, 70 - i * 8, 0, 0, Math.PI * 2);
+    }, earth(rings - i), rgba(pal.primary, 0.25), a);
+  }
+  // the haul road, spiralling down the benches
+  const road: Pt[] = [];
+  for (let k = 0; k <= 60; k++) {
+    const u = k / 60;
+    const i = u * (rings - 1);
+    const w = 640 - i * 108 - 30;
+    const ang = Math.PI * (0.15 + u * 1.7);
+    road.push([cx + Math.cos(ang) * w, top + i * 46 + Math.sin(ang) * (62 - i * 8)]);
+  }
+  ctx.save();
+  ctx.globalAlpha *= tw(b, 0.4, 0.4);
+  ctx.strokeStyle = rgba(mix(pal.primary, '#ffffff', 0.2), lit(o, 0.5));
+  ctx.setLineDash([10, 8]);
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  road.forEach((p, k) => (k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+  ctx.stroke();
+  ctx.restore();
+  // a haul truck climbing the road with its load
+  const ph = 1 - ((t * 0.05) % 1);
+  const tp = road[Math.min(road.length - 1, Math.floor(ph * (road.length - 1)))];
+  ctx.save();
+  ctx.globalAlpha *= tw(b, 0.6, 0.4);
+  vol(ctx, o, () => rr(ctx, tp[0] - 34, tp[1] - 30, 54, 22, 4), mix(pal.bg, '#e5a23b', 0.7), rgba(pal.ink, 0.4));
+  vol(ctx, o, () => rr(ctx, tp[0] + 20, tp[1] - 36, 18, 28, 3), mix(pal.bg, '#e5a23b', 0.55), rgba(pal.ink, 0.4));
+  for (const dx of [-22, 4, 28]) {
+    circ(ctx, tp[0] + dx, tp[1] - 6, 8);
+    ctx.fillStyle = rgba('#111111', lit(o, 0.9));
+    ctx.fill();
+  }
+  ctx.restore();
+  // the excavator at the face, at the bottom of the pit
+  const ex = cx - 80;
+  const ey = top + (rings - 1) * 46;
+  const sw = Math.sin(t * 0.8) * 0.25;
+  ctx.save();
+  ctx.globalAlpha *= tw(b, 0.5, 0.4);
+  vol(ctx, o, () => rr(ctx, ex - 40, ey - 44, 80, 34, 5), mix(pal.bg, '#e5a23b', 0.6), rgba(pal.ink, 0.4));
+  vol(ctx, o, () => rr(ctx, ex - 46, ey - 12, 92, 14, 6), mix(pal.bg, '#333333', 0.6));
+  ctx.strokeStyle = rgba(mix(pal.bg, '#e5a23b', 0.7), lit(o, 1));
+  ctx.lineWidth = 9;
+  ctx.lineCap = 'round';
+  const j1: Pt = [ex + 30 + Math.cos(-0.9 + sw) * 90, ey - 40 + Math.sin(-0.9 + sw) * 90];
+  const j2: Pt = [j1[0] + Math.cos(0.9 + sw) * 70, j1[1] + Math.sin(0.9 + sw) * 70];
+  ctx.beginPath();
+  ctx.moveTo(ex + 30, ey - 40);
+  ctx.lineTo(j1[0], j1[1]);
+  ctx.lineTo(j2[0], j2[1]);
+  ctx.stroke();
+  ctx.restore();
+  // the plant: crusher, conveyor up to the stockpile, head frame
+  const px = 1470;
+  ctx.save();
+  ctx.globalAlpha *= tw(b, 0.3, 0.4);
+  vol(ctx, o, () => {
+    ctx.beginPath();
+    ctx.moveTo(px - 90, 860);
+    ctx.lineTo(px - 90, 640);
+    ctx.lineTo(px - 120, 600);
+    ctx.lineTo(px + 40, 600);
+    ctx.lineTo(px + 10, 640);
+    ctx.lineTo(px + 10, 860);
+    ctx.closePath();
+  }, metal(ctx, o, px - 120, 600, px + 40, 860), rgba(pal.primary, 0.4));
+  ctx.strokeStyle = rgba(pal.primary, lit(o, 0.7));
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(px + 10, 760);
+  ctx.lineTo(px + 300, 560);
+  ctx.stroke();
+  for (let k = 0; k < 6; k++) {
+    const u = (t * 0.12 + k / 6) % 1;
+    glow(ctx, lerp(px + 10, px + 300, u), lerp(752, 552, u), 8, mix(pal.primary, '#ffd36a', 0.5), lit(o, 0.8));
+  }
+  vol(ctx, o, () => {
+    ctx.beginPath();
+    ctx.moveTo(px + 180, 860);
+    ctx.lineTo(px + 300, 580);
+    ctx.lineTo(px + 420, 860);
+    ctx.closePath();
+  }, earth(3), rgba(pal.primary, 0.3));
+  // the head frame (lattice tower)
+  ctx.strokeStyle = rgba(pal.ink, lit(o, 0.45));
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(px - 300, 860);
+  ctx.lineTo(px - 260, 520);
+  ctx.lineTo(px - 220, 860);
+  for (let y = 820; y > 540; y -= 40) {
+    ctx.moveTo(px - 300 + (860 - y) * 0.118, y);
+    ctx.lineTo(px - 220 - (860 - y) * 0.118, y - 40);
+  }
+  ctx.stroke();
+  circ(ctx, px - 260, 520, 14);
+  ctx.stroke();
+  ctx.restore();
+  glow(ctx, cx, top + 120, 360, pal.primary, lit(o, 0.12) * tw(b, 0.2, 0.6));
+  return [[cx - 300, top - 40], [ex, ey - 90], [cx + 340, top - 30], [px - 40, 580], [px + 300, 540], [px - 260, 500]];
+}
+
 // ===================================================================== dispatch
 
 export function drawWorld(ctx: Ctx, world: string, o: WorldOpts): Pt[] {
@@ -1276,6 +1398,9 @@ export function drawWorld(ctx: Ctx, world: string, o: WorldOpts): Pt[] {
       break;
     case 'logistics':
       anchors = logistics(ctx, o);
+      break;
+    case 'mining':
+      anchors = mining(ctx, o);
       break;
     case 'agri':
       anchors = agri(ctx, o);

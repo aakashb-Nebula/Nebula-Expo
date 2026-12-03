@@ -15,6 +15,7 @@ from app.schemas.visitor import (
     VisitorFeedbackResponse,
     VisitorLeadRequest,
     VisitorLeadResponse,
+    VisitorContactRequest,
 )
 
 logger = get_logger("services.lead_service")
@@ -107,6 +108,60 @@ class LeadService:
                 follow_up_scheduled=False,
                 message=f"Failed to record lead: {str(exc)}",
             )
+
+
+    # ------------------------------------------------------------------ the visitor contact form
+
+    @staticmethod
+    def contact_id(session_id: str) -> str:
+        """One contact record per visitor session: a stable id, so a repeated submission never duplicates it."""
+        return str(uuid.uuid5(uuid.NAMESPACE_URL, f"nebula-exhibition-contact:{session_id}"))
+
+    def record_contact(self, request: VisitorContactRequest, company_id: Optional[str] = None) -> tuple:
+        """Save the 'Let's Stay Connected' form locally (visitor_leads/contact-<id>.json, alongside the existing
+        leads, with the existing lead fields filled too). Returns (record, created). Raises when it cannot be saved:
+        the caller must then not complete the visitor."""
+        cid = self.contact_id(request.session_id)
+        fpath = os.path.join(self.leads_dir, f"contact-{cid}.json")
+        if os.path.exists(fpath):
+            with open(fpath, "r", encoding="utf-8") as fh:
+                return json.load(fh), False
+        now = datetime.now(timezone.utc).isoformat()
+        data = dict(
+            id=cid, lead_id=cid, kind="exhibition_contact", session_id=request.session_id, visitor_id=request.session_id,
+            company_id=company_id, full_name=request.full_name, company_name=request.company_name,
+            designation=request.designation, work_email=request.work_email, mobile_number=request.mobile_number,
+            area_of_interest=request.area_of_interest, additional_requirements=request.additional_requirements,
+            consent_given=True, submitted_at=now, created_at=now,
+            # the existing lead fields, so existing lead tooling reads it too
+            visitor_name=request.full_name, email=request.work_email, phone=request.mobile_number,
+            interested_services=[request.area_of_interest], primary_interest_note=request.additional_requirements,
+            follow_up_requested=True, captured_at=now,
+        )
+        os.makedirs(self.leads_dir, exist_ok=True)
+        tmp = fpath + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, indent=2)
+        os.replace(tmp, fpath)
+        logger.info("Recorded visitor contact %s for session %s", cid, request.session_id)
+        return data, True
+
+    def contacts_for(self, session_ids: set) -> Dict[str, Dict[str, Any]]:
+        """The contact records of these visitor sessions (admin history only)."""
+        out: Dict[str, Dict[str, Any]] = {}
+        if not os.path.isdir(self.leads_dir):
+            return out
+        for name in os.listdir(self.leads_dir):
+            if not name.startswith("contact-") or not name.endswith(".json"):
+                continue
+            try:
+                with open(os.path.join(self.leads_dir, name), "r", encoding="utf-8") as fh:
+                    rec = json.load(fh)
+            except Exception:  # noqa: BLE001
+                continue
+            if rec.get("session_id") in session_ids:
+                out[rec["session_id"]] = rec
+        return out
 
 
 # Singleton instance

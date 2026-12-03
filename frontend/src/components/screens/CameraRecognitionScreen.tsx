@@ -18,15 +18,16 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { visitorApi } from '../../services/api';
-import { LogoCandidateItem, CompanySearchItem } from '../../types/visitor';
+import { LogoCandidateItem, CompanySearchItem, IdentifiedBy, SPOKEN_MATCH } from '../../types/visitor';
 import { voiceService } from '../../services/voiceService';
 import { assistantBus } from '../../assistant/assistantBus';
 import { useSpeechRecognition } from '../../hooks/useSpeechRecognition';
 
 interface CameraRecognitionScreenProps {
-  onCompanySelected: (company: { id: string; name: string }) => void;
+  onCompanySelected: (company: { id: string; name: string }, by?: IdentifiedBy) => void;
   onBackToSearch: () => void;
-  onRegisterNew: () => void;
+  /** not listed: continue with sector -> sub-sector -> name, the name pre-filled with what was said or typed */
+  onRegisterNew: (name?: string) => void;
   /** the exhibition hub (About NEBULA, Discover ECI, Explore industries) */
   onOpenHub?: () => void;
   onAboutNebula?: () => void;
@@ -75,6 +76,11 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
   const [autoConfirmed, setAutoConfirmed] = useState<LogoCandidateItem | null>(null);
 
   // Unified Text Search State
+  // the last spoken name that matched no listed company (offered as a new company)
+  const [unmatched, setUnmatched] = useState('');
+  // Round 12: a company name read on the badge that is not in the directory (only lines that carry a company word,
+  // so a person's name is never offered); the visitor may continue with it into the sector choice
+  const [badgeNames, setBadgeNames] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [searchResults, setSearchResults] = useState<CompanySearchItem[]>([]);
   const [isSearchingText, setIsSearchingText] = useState<boolean>(false);
@@ -93,7 +99,7 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
 
   // Unified company selection with complete lifecycle teardown
   const selectCompany = useCallback(
-    (comp: { id: string; name: string }, source: 'camera' | 'voice' | 'text') => {
+    (comp: { id: string; name: string }, source: 'camera' | 'voice' | 'text' | 'tap', heard?: string) => {
       if (autoAdvanceTimerRef.current) {
         clearTimeout(autoAdvanceTimerRef.current);
         autoAdvanceTimerRef.current = null;
@@ -112,7 +118,12 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
       console.log(`[UnifiedDiscovery] Company selected via ${source}: ${comp.name} (${comp.id})`);
 
       autoAdvanceTimerRef.current = setTimeout(() => {
-        onCompanySelected(comp);
+        // what identified it travels with it: the confirmation screen shows it and asks for a clear confirmation
+        onCompanySelected(comp, {
+          source: source === 'text' ? 'search' : source,
+          heard,
+          certain: source === 'text' || source === 'tap',
+        });
       }, 500);
     },
     [onCompanySelected, stopListening]
@@ -181,8 +192,16 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
       console.warn('Camera stream error:', err);
       setHasCamera(false);
       assistantBus.emit({ type: 'camera', status: 'unavailable', detail: err?.message });
+      // a plain reason and the fallbacks, never the browser's raw error text
+      const name = err?.name || '';
       setCameraError(
-        err.message || 'Unable to access camera. Please allow camera permissions or use speech / search.'
+        name === 'NotAllowedError' || name === 'SecurityError'
+          ? 'Camera access is blocked. Say your company name or type it below.'
+          : name === 'NotFoundError' || name === 'OverconstrainedError'
+            ? 'No camera found. Say your company name or type it below.'
+            : name === 'NotReadableError'
+              ? 'The camera is in use by another program. Say your company name or type it below.'
+              : 'The camera could not start. Say your company name or type it below.',
       );
     }
   };
@@ -220,6 +239,11 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
 
         const candidateList = resp.candidates || [];
         setCandidates(candidateList);
+        // a name read on the badge is offered unless the camera is sure of a listed company (>= 0.85 selects it) or
+        // the read name is that same company
+        const sure = candidateList.length > 0 && candidateList[0].confidence >= 0.85;
+        const norm = (x: string) => x.toLowerCase().replace(/\b(pvt|private|ltd|limited|llp|inc|co)\b/g, '').replace(/[^a-z0-9]/g, '');
+        setBadgeNames(sure ? [] : companyLines(resp.detected_text || []).filter((nm) => !candidateList.some((c) => norm(c.display_name).includes(norm(nm)) || norm(nm).includes(norm(c.display_name)))));
         setRecognitionMessage(resp.message);
         if (candidateList.length) {
           assistantBus.emit({ type: 'camera', status: 'candidates', count: candidateList.length, top: candidateList[0].display_name });
@@ -235,7 +259,8 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
           const topCandidate = candidateList[0];
           selectCompany(
             { id: topCandidate.company_id, name: topCandidate.display_name },
-            'camera'
+            'camera',
+            topCandidate.match_reason, // what the camera read, shown at confirmation
           );
         }
       } catch (err: any) {
@@ -347,25 +372,36 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
   useEffect(() => {
     if (!utterance || utterance.id === voiceSequenceRef.current) return;
 
-    // Voice utterance is explicit user action: supersedes camera frames
-    hasExplicitUserActionRef.current = true;
     const reqSeq = (voiceSequenceRef.current = utterance.id);
     const spokenRaw = utterance.text;
 
-    setVoiceStatus(`Heard: "${spokenRaw}". Searching...`);
+    setVoiceStatus(`Heard: "${spokenRaw}". Looking it up...`);
 
+    // The microphone is open the whole time this screen shows, in a busy hall: only the whole name (or a listed alias)
+    // proposes a company, and even that goes to the confirmation screen. Part of a name, or a name several companies
+    // share, is offered as a choice; greetings and room noise change nothing.
     visitorApi
       .resolveCompany(spokenRaw, 'voice')
       .then(async (res) => {
         if (reqSeq !== voiceSequenceRef.current) return; // Stale voice query superseded
-        if (res.company) {
+        if (res.status === 'unclear') {
+          setVoiceStatus(`Heard "${spokenRaw}", which is not a company name. Say your company name, or type it below.`);
+          return;
+        }
+        hasExplicitUserActionRef.current = true; // a name was said: it supersedes camera frames
+        if (res.company && SPOKEN_MATCH.includes(res.status)) {
           setSearchResults([res.company]);
-          setVoiceStatus(`Identified ${res.company.display_name}!`);
-          selectCompany({ id: res.company.id, name: res.company.display_name }, 'voice');
+          setVoiceStatus(`You said "${spokenRaw}": ${res.company.display_name}. Please confirm on the next screen.`);
+          selectCompany({ id: res.company.id, name: res.company.display_name }, 'voice', spokenRaw);
         } else if (res.candidates.length) {
           setSearchResults(res.candidates);
-          setVoiceStatus(`"${spokenRaw}" fits more than one company. Please choose yours.`);
+          setVoiceStatus(
+            res.status === 'partial'
+              ? `You said "${spokenRaw}", which is only part of a name. Tap yours below, or say the full name.`
+              : `"${spokenRaw}" fits more than one company. Please choose yours.`,
+          );
         } else {
+          setUnmatched(spokenRaw);
           const near = await visitorApi.searchCompanies(spokenRaw, 5);
           if (reqSeq !== voiceSequenceRef.current) return;
           setSearchResults(near);
@@ -466,6 +502,8 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
           if (reqSeq !== searchSequenceRef.current) return;
           if (res.company) selectCompany({ id: res.company.id, name: res.company.display_name }, 'text');
           else if (res.candidates.length) setSearchResults(res.candidates);
+          // Round 12: not in the directory: straight on to the sector choice with the name as typed
+          else onRegisterNew(searchQuery.trim());
         })
         .catch((err) => console.warn('Company search error:', err));
     }
@@ -768,7 +806,7 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
                     onClick={() =>
                       selectCompany(
                         { id: cand.company_id, name: cand.display_name },
-                        'camera'
+                        'tap'
                       )
                     }
                     className="w-full text-left p-2.5 rounded-xl bg-nebula-surface-800 border border-nebula-sage/20 hover:border-nebula-sage hover:bg-nebula-teal-dark/40 transition-all flex items-center justify-between group"
@@ -794,13 +832,33 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
               </div>
             )}
 
-            {/* Bottom Register Shortcut */}
+            {/* Read on the badge but not in the directory: continue with that name (the visitor chooses) */}
+            {badgeNames.length > 0 && (
+              <div className="pt-2 border-t border-nebula-sage/10 flex flex-wrap items-center justify-center gap-2" data-testid="camera-badge-names">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-nebula-coolgrey">Read on your badge</span>
+                {badgeNames.map((nm) => (
+                  <button
+                    key={nm}
+                    onClick={() => onRegisterNew(nm)}
+                    className="px-3 py-1.5 rounded-lg border border-nebula-sage/40 text-[12px] text-white hover:bg-nebula-teal-dark/60 cursor-pointer"
+                    data-testid="camera-badge-name"
+                  >
+                    Continue as “{nm}” →
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Not listed: straight on to industry -> sub-sector, with what was said or typed */}
             <div className="pt-2 border-t border-nebula-sage/10 text-center">
               <button
-                onClick={onRegisterNew}
-                className="text-[11px] text-nebula-sage hover:underline"
+                onClick={() => onRegisterNew((unmatched || searchQuery || '').trim())}
+                className="text-[12px] text-nebula-sage hover:underline"
+                data-testid="camera-add-company"
               >
-                Not listed? Register your enterprise manually →
+                {(unmatched || searchQuery || '').trim()
+                  ? `Not listed? Continue as “${(unmatched || searchQuery).trim()}” (choose its industry next) →`
+                  : 'Not listed? Add your company (industry → sub-sector → name) →'}
               </button>
             </div>
           </div>
@@ -809,3 +867,35 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
     </div>
   );
 };
+
+/** Lines read on a badge that name a company (they carry a company word such as Ltd, Pvt, Industries, Technologies);
+ *  shown as read, title-cased when the badge prints capitals. Never a guess: an empty list when nothing qualifies. */
+const COMPANY_WORD = /\b(ltd|limited|pvt|private|llp|inc|corp|corporation|company|industries|industry|technologies|technology|solutions|systems|group|enterprises|engineering|engineers|exports|international|motors|pumps|foods|textiles|mills|labs|laboratories|hospitals?|pharma|pharmaceuticals|logistics|infra|infrastructure|constructions?|steels?|plastics|electricals?|electronics|agro|software|consultancy|consulting|services)\b/i;
+const NOT_A_NAME = /\b(visitor|delegate|exhibitor|expo|exhibition|badge|pass|hall|stall|booth|day \d|www\.|https?:|@)\b/i;
+export function companyLines(lines: string[]): string[] {
+  const out: string[] = [];
+  for (const raw of lines) {
+    const l = raw.replace(/[^\p{L}\p{N}&.,'() -]/gu, ' ').replace(/\s+/g, ' ').trim();
+    if (l.length < 4 || l.length > 48 || !/[A-Za-z]{3}/.test(l) || !COMPANY_WORD.test(l) || NOT_A_NAME.test(l)) continue;
+    const name = l === l.toUpperCase() ? l.toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase()) : l;
+    // a second, slightly misread reading of the same line ("7entrix ... Ltl") is not offered again
+    if (out.some((o) => nearlySame(o, name))) continue;
+    out.push(name);
+    if (out.length >= 2) break;
+  }
+  return out;
+}
+
+/** two readings of one printed line: equal after dropping case and punctuation, but for a few characters */
+function nearlySame(a: string, b: string): boolean {
+  const x = a.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const y = b.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (Math.abs(x.length - y.length) > 3) return false;
+  let prev = Array.from({ length: y.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= x.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= y.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[y.length] <= Math.max(2, Math.round(Math.min(x.length, y.length) * 0.15));
+}

@@ -156,7 +156,12 @@ class CompanyDirectory:
     # ------------------------------------------------------------------
 
     def resolve(self, text: str, source: str = "search") -> Dict[str, Any]:
-        """{status: exact|alias|unique|ambiguous|none, company, candidates, matched_on}"""
+        """{status: exact|alias|unique|partial|ambiguous|none, company, candidates, matched_on}
+
+        `company` is set only when the whole name (or a controlled alias) was given - or, for typed search and camera
+        readings (which apply their own two-distinctive-word rule in local_recognition), a unique beginning. Spoken text
+        that matches only the beginning of one name is `partial`: the company is offered as a candidate for the visitor
+        to confirm, never selected."""
         raw = norm(text)
         spoken = source == "voice"
         if spoken:
@@ -186,6 +191,10 @@ class CompanyDirectory:
         for q in tries:
             res = self._beginning(q)
             if res:
+                if res["company"] is not None and spoken:
+                    # only the beginning of a name was heard or read ("Cauvery" for "Cauvery Nature Cure Centre", "lime"
+                    # for "Lime Health Studio"): one word is too weak to identify a company - offer it, never pick it
+                    return {"status": "partial", "company": None, "candidates": res["candidates"], "matched_on": res["matched_on"]}
                 return res
         if spoken:
             # the first word is clear, the rest was misheard ("Apex Google"): offer the companies it can be, never pick

@@ -122,6 +122,11 @@ export const CompanySearchScreen: React.FC<CompanySearchScreenProps> = ({
         onCompanySelected({ id: res.company.id, name: res.company.display_name });
         return;
       }
+      // Round 12: not in the directory: straight on to the sector choice with the name as typed (never saved)
+      if (!res.candidates.length && onChooseSector) {
+        onChooseSector(typed);
+        return;
+      }
       setResults(res.candidates.length ? res.candidates : await visitorApi.searchCompanies(typed, 12));
     } catch (err) {
       console.error('Search failure:', err);
@@ -324,11 +329,14 @@ export const CompanySearchScreen: React.FC<CompanySearchScreenProps> = ({
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               {query.trim() && (
                 <button
+                  data-testid="search-continue-new"
                   onClick={() =>
-                    onCompanySelected({
-                      id: `unverified-${Date.now()}`,
-                      name: query.trim(),
-                    })
+                    onChooseSector
+                      ? onChooseSector(query.trim())
+                      : onCompanySelected({
+                          id: `unverified-${Date.now()}`,
+                          name: query.trim(),
+                        })
                   }
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-nebula-teal text-white text-xs font-semibold hover:bg-nebula-slate transition-all shadow-md"
                 >

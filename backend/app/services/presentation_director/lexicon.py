@@ -94,6 +94,17 @@ LEXICON: Dict[str, Dict] = {
         voice_q="Where is the next pickup for {product}?",
         twin="route network", noun="network",
     ),
+    "mining": dict(
+        place="the pit", role="a shift supervisor", role_short="Shift supervisor",
+        roles=["Drilling & blasting", "Load & haul", "Processing plant", "Equipment maintenance", "Dispatch"],
+        records=["Shift reports", "Blast plans", "Equipment logs", "Permits", "Survey data", "Dispatch tickets"],
+        systems=["Fleet management", "Equipment telemetry", "Maintenance (CMMS)", "Weighbridge", "Plant control"],
+        doc=dict(kind="report", title="Shift handover report", sections=["Production this shift", "Equipment status",
+                 "Open work orders", "Safety observations", "Actions for next shift"]),
+        ask="Which equipment issues are open for the next shift on {product}?",
+        voice_q="What's the status of the haul fleet this shift?",
+        twin="pit-to-stockpile chain", noun="site",
+    ),
     "agri": dict(
         place="the field", role="a field supervisor", role_short="Field supervisor",
         roles=["Sourcing / growers", "Field operations", "Processing", "Quality", "Distribution"],

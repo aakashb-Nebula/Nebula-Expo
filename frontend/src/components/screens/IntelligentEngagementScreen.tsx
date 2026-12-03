@@ -32,7 +32,8 @@ import {
   AuthoritativeUpskillCourse,
 } from '../../utils/intelligentEngagement';
 import { NebulaLogo } from '../NebulaLogo';
-import { FeedbackPanel } from './FeedbackPanel';
+import { ContactForm } from './ContactForm';
+import { visitorApi } from '../../services/api';
 
 interface IntelligentEngagementScreenProps {
   sessionId: string;
@@ -77,13 +78,8 @@ export const IntelligentEngagementScreen: React.FC<IntelligentEngagementScreenPr
   return (
     <div className="relative w-full max-w-7xl mx-auto px-2 sm:px-4 py-3 min-h-[calc(100vh-68px)] flex flex-col justify-between overflow-hidden">
       <div className="space-y-4">
-        {/* Visitor feedback comes first: this screen opens by itself when the film has finished */}
-        <FeedbackPanel
-          sessionId={sessionId}
-          companyName={engagementData.companyName}
-          onFollowUp={() => onProceedToLead('contact')}
-          onReturnHome={onReturnHome}
-        />
+        {/* The visitor's contact form comes first: this screen opens by itself when the film has finished */}
+        <ContactForm companyName={engagementData.companyName} onSubmit={(d) => visitorApi.submitContact(sessionId, d)} />
 
         {/* 1. Header Transition Banner */}
         <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-nebula-surface-900 via-nebula-surface-850 to-nebula-surface-900 border border-nebula-teal/30 shadow-xl space-y-3">

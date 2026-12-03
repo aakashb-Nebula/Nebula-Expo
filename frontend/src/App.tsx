@@ -21,20 +21,29 @@ import { SlabWipe } from './components/cinema-ui/CineKit';
 import { visitorApi } from './services/api';
 import { voiceService } from './services/voiceService';
 import { globalAudioManager } from './services/globalAudioManager';
-import { JourneyStep, CustomerPresentationContent, SectorChoice, MasterPrepareResult } from './types/visitor';
+import { JourneyStep, CustomerPresentationContent, SectorChoice, MasterPrepareResult, IdentifiedBy } from './types/visitor';
 import { SectorSelectionScreen } from './components/screens/SectorSelectionScreen';
 import { FeedbackScreen } from './components/screens/FeedbackScreen';
 import { DiscoveryJourneyScreen } from './components/screens/DiscoveryJourneyScreen';
 import type { FilmPlan } from './components/film/cinema/types';
 import { buildIntelligentEngagement } from './utils/intelligentEngagement';
+import { useShowClient } from './multiscreen/showClient';
+import { ControllerFilm } from './multiscreen/ControllerFilm';
+import { ExploreIndustries } from './components/presentation/ExploreIndustries';
 
-export const App: React.FC = () => {
+export const App: React.FC<{ multiScreen?: boolean }> = ({ multiScreen = false }) => {
   // The exhibition opens on the NEBULA homepage; identification starts from its own actions.
   const [currentStep, setCurrentStep] = useState<JourneyStep>('WELCOME');
+  // Exhibition visitor application (/): this laptop identifies visitors and plays each one's introduction (Welcome,
+  // Phase 0); the six display PCs play Phases 1-6, each PC for one visitor at a time, different visitors at once. It shows no admin interface (that is
+  // /controller). Null on the single-screen kiosk (/kiosk), which is unchanged.
+  const show = useShowClient('controller', { enabled: multiScreen });
   const [sessionId, setSessionId] = useState<string>('');
   // a company that is not listed: the name typed before choosing a sector (confirmed on the sector screen)
   const [suggestedName, setSuggestedName] = useState<string>('');
   const [identifiedCompany, setIdentifiedCompany] = useState<any | null>(null);
+  // how that company was identified (what was heard or read, and whether the visitor picked it themselves)
+  const [identifiedBy, setIdentifiedBy] = useState<IdentifiedBy | null>(null);
   const [selectedDomain, setSelectedDomain] = useState<{ id: string; name: string }>({
     id: 'manufacturing',
     name: 'Manufacturing, Engineering & EPC',
@@ -112,8 +121,21 @@ export const App: React.FC = () => {
 
   const handleRestartSession = async () => {
     voiceService.stop();
+    // multi-screen: a New Visitor during this visitor's introduction removes it from the laptop; a visitor already on
+    // the displays (or waiting for them) is never touched from here
+    const mine = show?.session(sessionId);
+    if (show && mine && (mine.state === 'QUEUED' || mine.state === 'INTRO_PLAYING' || (mine.state === 'PAUSED' && mine.segment === 'intro'))) {
+      void show.cancel(mine.session_id, 'new visitor on the laptop').catch(() => {});
+    }
+    await handleNextVisitor();
+  };
+
+  // multi-screen: this visitor's introduction is over (it continues on the displays); the laptop takes the next one
+  const handleNextVisitor = async () => {
+    voiceService.stop();
     setCurrentStep('WELCOME');
     setIdentifiedCompany(null);
+    setIdentifiedBy(null);
     setCompanyConfirmed(false);
     setPresentationContent(null);
     await initSession();
@@ -125,6 +147,8 @@ export const App: React.FC = () => {
   };
 
   // 1. Quick select from welcome screen -> Navigate to Confirmation
+  // the sector screen was opened from the homepage (its Back returns there)
+  const [sectorFromHome, setSectorFromHome] = useState(false);
   const handleQuickSelect = async (companyName: string) => {
     setIsLoading(true);
     try {
@@ -137,6 +161,7 @@ export const App: React.FC = () => {
       const comp = res.company;
       setCompanyConfirmed(false);
       setIdentifiedCompany(comp);
+      setIdentifiedBy({ source: 'tap', certain: true });
       setCurrentStep('COMPANY_CONFIRM');
     } catch (err) {
       console.error(err);
@@ -146,25 +171,24 @@ export const App: React.FC = () => {
   };
 
   // 2. Company selected from Camera or Search -> Navigate to Confirmation
-  const handleCompanySelected = async (comp: { id: string; name: string }) => {
+  const handleCompanySelected = async (comp: { id: string; name: string }, by?: IdentifiedBy) => {
     const compObj = {
       id: comp.id,
       display_name: comp.name,
       verification_status: comp.id.startsWith('unverified') ? 'unverified' : 'verified',
     };
+    const source = isVoiceModalOpen ? 'voice' : currentStep === 'CAMERA_SCAN' ? 'camera' : currentStep === 'COMPANY_SEARCH' ? 'search' : 'Neb';
     setCompanyConfirmed(false);
     setIdentifiedCompany(compObj);
-    assistantBus.emit({
-      type: 'company-selected',
-      name: comp.name,
-      source: isVoiceModalOpen ? 'voice' : currentStep === 'CAMERA_SCAN' ? 'camera' : currentStep === 'COMPANY_SEARCH' ? 'search' : 'Neb',
-    });
+    // without details from the screen: a company picked in search was chosen by the visitor; anything else is a proposal
+    setIdentifiedBy(by || { source: source === 'search' ? 'search' : source === 'camera' ? 'camera' : source === 'voice' ? 'voice' : 'tap', certain: source === 'search' });
+    assistantBus.emit({ type: 'company-selected', name: comp.name, source });
     setCurrentStep('COMPANY_CONFIRM');
   };
 
   // 3. Confirm company -> Initiate background intelligence and navigate to Company Intro (Step 2)
   const confirmingRef = useRef(false);
-  const handleConfirmCompany = async () => {
+  const handleConfirmCompany = async (opts?: { chooseSector?: boolean }) => {
     if (!identifiedCompany || confirmingRef.current) return; // countdown, button and voice can arrive together
     confirmingRef.current = true;
     setIsLoading(true);
@@ -192,6 +216,16 @@ export const App: React.FC = () => {
       }
       setCompanyConfirmed(true);
       setPresentationContent(null);
+
+      // The visitor corrects the sector shown at confirmation: the company stays, its presentation follows their choice
+      if (opts?.chooseSector) {
+        setSectorPrompt({
+          sectors: [],
+          reason: `Choose the sector and sub-sector ${identifiedCompany.display_name} works in. The presentation follows your choice.`,
+        });
+        setCurrentStep('SECTOR_SELECT');
+        return;
+      }
 
       // Master template: the presentation is built at once from the company's classification and the sector
       // library. When the sector is not known, the visitor chooses it first.
@@ -285,17 +319,24 @@ export const App: React.FC = () => {
   };
   /** the visitor starts from a sector, without naming a company */
   const handleStartFromSector = async (typedName?: string) => {
+    setSectorFromHome(currentStep === 'WELCOME');
     setSuggestedName(typedName || '');
     setIdentifiedCompany(null);
+    setIdentifiedBy(null);
     setCompanyConfirmed(false);
     setSectorPrompt(null);
-    try {
-      const sess = await visitorApi.startSession();
-      setSessionId(sess.session_id);
-    } catch {
-      /* the choice screen still loads its sectors */
-    }
+    // the homepage already holds a fresh session for this visitor: reuse it (one visitor, one session)
+    const fresh = currentStep === 'WELCOME' && !!sessionId && !sessionId.startsWith('local-');
+    // the sector choice opens at once (Round 12); this visitor's own session is opened meanwhile
     setCurrentStep('SECTOR_SELECT');
+    if (!fresh) {
+      try {
+        const sess = await visitorApi.startSession();
+        setSessionId(sess.session_id);
+      } catch {
+        /* the choice screen still loads its sectors; a session is opened when the sector is chosen */
+      }
+    }
   };
 
   // 4. Register new unverified enterprise -> Navigate to Confirmation
@@ -367,6 +408,38 @@ export const App: React.FC = () => {
     }
   };
 
+  // multi-screen: while the laptop is on its welcome screen, it takes the visitor whose introduction is running (after a
+  // page reload) or the first visitor waiting for the laptop (registered from the queue page or a phone)
+  const adoptingRef = useRef<string | null>(null);
+  const laptopOwner = show?.snap?.laptop.owner ?? null;
+  const nextIntro = show?.snap?.next_intro ?? null;
+  useEffect(() => {
+    if (!show || currentStep !== 'WELCOME' || isLoading) return;
+    const id = laptopOwner ?? nextIntro;
+    if (!id || id === sessionId || adoptingRef.current === id) return;
+    adoptingRef.current = id;
+    void (async () => {
+      try {
+        const c = await visitorApi.getPresentationContent(id);
+        voiceService.stop();
+        setSessionId(id);
+        setIdentifiedCompany({ id: (c as any).company_id || id, display_name: c.company_name, verification_status: c.verification_status || 'verified' });
+        setCompanyConfirmed(true);
+        const dom = c.selected_domain as any;
+        if (dom && typeof dom === 'object') setSelectedDomain({ id: dom.id || 'other', name: dom.name || '' });
+        setPresentationContent(c);
+        setCurrentStep('PRESENTATION');
+      } catch (err) {
+        console.warn('Could not load the waiting visitor:', err);
+      } finally {
+        window.setTimeout(() => {
+          if (adoptingRef.current === id) adoptingRef.current = null;
+        }, 3000);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [show, currentStep, laptopOwner, nextIntro, sessionId, isLoading]);
+
   // the master-template plan of this session's film (scenes 8-11 come from its follow-up content)
   const masterPlan = ((presentationContent?.film_timeline as { plan?: FilmPlan } | undefined)?.plan?.template === 'master'
     ? (presentationContent!.film_timeline as { plan: FilmPlan }).plan
@@ -410,6 +483,11 @@ export const App: React.FC = () => {
       firstStep.current = false;
       return;
     }
+    // Round 12: from the name (typed, said or read) straight to the sector choice, with no decorative wipe between
+    if (currentStep === 'SECTOR_SELECT') {
+      setWipe(null);
+      return;
+    }
     const journey: JourneyStep[] = ['COMPANY_CONFIRM', 'FILM_PREP', 'PRESENTATION', 'ENGAGEMENT'];
     setWipe({ key: Date.now(), variant: journey.includes(currentStep) ? 'slab' : 'iris' });
     const t = window.setTimeout(() => setWipe(null), 1000);
@@ -448,6 +526,9 @@ export const App: React.FC = () => {
             onStartSearch={() => setCurrentStep('COMPANY_SEARCH')}
             onStartVoice={() => setIsVoiceModalOpen(true)}
             onQuickSelect={handleQuickSelect}
+            onCompanySelected={(c) => handleCompanySelected(c, { source: 'search', certain: true })}
+            onAddCompany={(typed) => void handleStartFromSector(typed)}
+            onExploreByIndustry={() => void handleStartFromSector('')}
           />
         )}
 
@@ -456,6 +537,8 @@ export const App: React.FC = () => {
             onHome={() => setCurrentStep('WELCOME')}
             onDiscoverEci={() => setCurrentStep('DISCOVER_ECI')}
             onExploreOrganisation={() => setCurrentStep('CAMERA_SCAN')}
+            companyName={companyConfirmed ? identifiedCompany?.display_name : undefined}
+            sectorId={companyConfirmed ? selectedDomain.id : undefined}
           />
         )}
 
@@ -466,28 +549,19 @@ export const App: React.FC = () => {
           />
         )}
 
+        {/* Explore Industries (homepage): the shared eight-chapter industry presentation, photo-free. The company
+            journey's own screens (DOMAIN_FILM below) are unchanged. */}
         {currentStep === 'EXPLORE_INDUSTRIES' && (
-          <DomainSelectionScreen
-            standalone
-            companyName="Nebula KnowLab"
-            initialDomainId={industryDomain.id}
-            onWatchDomainVideo={(domainId, domainName) => {
-              setIndustryDomain({ id: domainId, name: domainName });
-              setCurrentStep('INDUSTRY_FILM');
-            }}
-            onProceedToFilm={() => setCurrentStep('WELCOME')}
-          />
+          <ExploreIndustries onHome={() => setCurrentStep('WELCOME')} companyName={companyConfirmed ? identifiedCompany?.display_name : undefined} />
         )}
 
         {currentStep === 'INDUSTRY_FILM' && (
-          <DomainFilmScreen
-            standalone
-            sessionId={sessionId}
-            domainId={industryDomain.id}
-            domainName={industryDomain.name}
-            companyName="Nebula KnowLab"
-            onBackToDomains={() => setCurrentStep('EXPLORE_INDUSTRIES')}
-            onProceedToPresentation={() => setCurrentStep('WELCOME')}
+          <ExploreIndustries
+            key={industryDomain.id}
+            onHome={() => setCurrentStep('WELCOME')}
+            initialDomainId={industryDomain.id}
+            autoStart
+            companyName={companyConfirmed ? identifiedCompany?.display_name : undefined}
           />
         )}
 
@@ -511,7 +585,7 @@ export const App: React.FC = () => {
           <CameraRecognitionScreen
             onCompanySelected={handleCompanySelected}
             onBackToSearch={() => setCurrentStep('COMPANY_SEARCH')}
-            onRegisterNew={() => setCurrentStep('COMPANY_SEARCH')}
+            onRegisterNew={(name) => void handleStartFromSector(name || '')}
             onOpenHub={() => setCurrentStep('WELCOME')}
             onAboutNebula={() => setCurrentStep('ABOUT_NEBULA')}
             onDiscoverEci={() => setCurrentStep('DISCOVER_ECI')}
@@ -533,9 +607,12 @@ export const App: React.FC = () => {
         {currentStep === 'COMPANY_CONFIRM' && identifiedCompany && (
           <CompanyConfirmationScreen
             company={identifiedCompany}
-            onConfirm={handleConfirmCompany}
+            identifiedBy={identifiedBy}
+            onConfirm={() => handleConfirmCompany()}
+            onChangeSector={() => handleConfirmCompany({ chooseSector: true })}
             onBack={() => {
               setIdentifiedCompany(null);
+              setIdentifiedBy(null);
               setCurrentStep('COMPANY_SEARCH');
             }}
             isLoading={isLoading}
@@ -580,7 +657,21 @@ export const App: React.FC = () => {
           />
         )}
 
-        {currentStep === 'PRESENTATION' && (
+        {currentStep === 'PRESENTATION' && show && presentationContent && (
+          <ControllerFilm
+            key={sessionId}
+            client={show}
+            presentation={presentationContent}
+            isMuted={isMuted}
+            onToggleMute={handleToggleMute}
+            onProceedToQA={() => setCurrentStep('QA')}
+            onComplete={() => setCurrentStep((s) => (s === 'PRESENTATION' ? (masterPlan ? 'FEEDBACK' : 'ENGAGEMENT') : s))}
+            onIntroDone={handleNextVisitor}
+            onAbort={handleNextVisitor}
+          />
+        )}
+
+        {currentStep === 'PRESENTATION' && !(show && presentationContent) && (
           <CinematicFilmScreen
             key={sessionId}
             presentation={
@@ -609,7 +700,7 @@ export const App: React.FC = () => {
             reason={sectorPrompt?.reason}
             sectors={sectorPrompt?.sectors}
             onChoose={handleSectorChosen}
-            onBack={() => setCurrentStep(identifiedCompany ? 'COMPANY_CONFIRM' : 'COMPANY_SEARCH')}
+            onBack={() => setCurrentStep(identifiedCompany ? 'COMPANY_CONFIRM' : sectorFromHome ? 'WELCOME' : 'COMPANY_SEARCH')}
           />
         )}
 
@@ -680,6 +771,7 @@ export const App: React.FC = () => {
           />
         )}
       </main>
+
 
       {/* Subtle Footer */}
       <footer className="w-full py-2.5 px-4 text-center border-t border-nebula-sage/10 text-[11px] text-nebula-slate flex flex-col sm:flex-row items-center justify-between gap-2">

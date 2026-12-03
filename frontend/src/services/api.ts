@@ -1,3 +1,4 @@
+import { contactError, type ContactData } from '../components/screens/ContactForm';
 import axios from 'axios';
 import {
   CompanySearchItem,
@@ -7,6 +8,7 @@ import {
   LeadSubmissionData,
   LogoCandidateItem,
   CaptionPhrase,
+  VoiceClip,
   CompanyResolution,
   SectorChoice,
   MasterPrepareResult,
@@ -91,6 +93,16 @@ export const visitorApi = {
     return res.data;
   },
 
+  // Explore Industries: the ten industries (sectors, sub-sectors) and the eight-chapter presentation for one of them
+  getIndustries: async (): Promise<any[]> => {
+    const res = await apiClient.get('/industries');
+    return res.data.industries;
+  },
+  getIndustryPresentation: async (sector: string, subsector?: string, company?: string): Promise<any> => {
+    const res = await apiClient.get('/industry-presentation', { params: { sector, subsector, company } });
+    return res.data;
+  },
+
   // 6. Enterprise Domains
   getDomains: async (): Promise<DomainChoice[]> => {
     const res = await apiClient.get('/domains');
@@ -132,6 +144,19 @@ export const visitorApi = {
     return res.data;
   },
 
+  // 9b. What NEBULA can say about an identified company, from verified sources (asked at identification, so it is
+  // ready during confirmation and the introduction). status 'partial': the official website is still being read.
+  getCompanyProfile: async (companyId: string | null, name: string) => {
+    const res = await apiClient.get('/company/profile', { params: { company_id: companyId || undefined, name }, timeout: 8000 });
+    return res.data as {
+      name: string; verified: boolean; generic: boolean; status: 'ready' | 'partial'; summary: string; greeting: string;
+      what_it_does: string; notice: string; sources: { kind: string; label: string }[];
+      sector?: { id: string; name: string } | null;
+      subsector?: { key: string; name: string } | null;
+      classification_status?: string;
+    };
+  },
+
   // 10. Fetch full presentation content
   getPresentationContent: async (sessionId: string): Promise<CustomerPresentationContent> => {
     const res = await apiClient.get(`/presentation/${sessionId}`);
@@ -142,7 +167,15 @@ export const visitorApi = {
   getFilmTimeline: async (sessionId: string) => {
     const res = await apiClient.get(`/film-timeline/${sessionId}`, { params: { narration_only: true }, timeout: 6000 });
     return res.data as {
-      scenes?: { scene_id?: string; audio_url?: string; duration?: number; validation_status?: string; phrases?: CaptionPhrase[] }[];
+      scenes?: {
+        scene_id?: string;
+        audio_url?: string;
+        duration?: number;
+        validation_status?: string;
+        phrases?: CaptionPhrase[];
+        voice?: VoiceClip[];
+        voice_status?: string;
+      }[];
     };
   },
 
@@ -165,21 +198,16 @@ export const visitorApi = {
     return res.data;
   },
 
-  // 13. Feedback
-  // Matches backend VisitorFeedbackRequest (overall_rating 1–5, interest_level, optional comments).
-  submitFeedback: async (feedback: {
-    session_id: string;
-    rating: number;
-    interest_level?: 'high' | 'medium' | 'exploratory';
-    feedback_notes?: string;
-  }) => {
-    const res = await apiClient.post('/feedback', {
-      session_id: feedback.session_id,
-      overall_rating: feedback.rating,
-      interest_level: feedback.interest_level || 'exploratory',
-      comments: feedback.feedback_notes,
+  // 13. Visitor contact form ("Let's Stay Connected"; replaces the star rating). Validated again on the server;
+  // a 422 comes back field by field. (The old /feedback endpoint stays on the server for older records.)
+  submitContact: async (sessionId: string, data: ContactData): Promise<{ message: string; contact_id: string }> => {
+    const r = await fetch('/api/v1/visitor/contact', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...data, session_id: sessionId }),
     });
-    return res.data;
+    if (!r.ok) throw await contactError(r);
+    return r.json();
   },
 
   // 14. Logo proxy helper

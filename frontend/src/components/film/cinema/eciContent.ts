@@ -96,6 +96,22 @@ const LIB: Record<string, Spec> = {
     mail: { to: 'Patient services team (sample)', subject: 'Updated intake checklist' },
     captured: 'Intake form checklist',
   },
+  mining: {
+    noun: 'the shift',
+    folders: ['Shift reports', 'Equipment logs', 'Blast plans', 'Site procedures'],
+    skills: [
+      S('Shift handover', 'Summarise open equipment issues for the next shift'),
+      S('Work order lookup', 'Find the open work orders for a machine'),
+      S('Procedure finder', 'Find the site procedure for a task'),
+    ],
+    recents: ['{p} · shift handover', 'Haul truck work orders', 'Site procedure: pre-start checks'],
+    file: { name: 'Shift handover report.pdf', kind: 'PDF', desc: 'Production · equipment status · open work orders · safety' },
+    research: { topic: 'Open equipment issues for {p}', steps: ['Searched My Folders · Equipment logs', 'Read Shift reports', 'Checked Site procedures'] },
+    dashboard: { title: 'Equipment availability', tiles: ['Running', 'Under maintenance', 'Waiting for parts'], chart: 'Tonnes moved by shift' },
+    deck: { title: 'Shift review · {p}', slides: ['Production', 'Equipment issues', 'Actions for next shift'] },
+    mail: { to: 'Next shift supervisor (sample)', subject: 'Handover for {p}' },
+    captured: 'Shift handover',
+  },
   logistics: {
     noun: 'the shipment',
     folders: ['Shipments', 'Proof of delivery', 'Inventory sheets', 'Warehouse SOPs'],

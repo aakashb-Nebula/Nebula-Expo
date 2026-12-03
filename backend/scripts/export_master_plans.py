@@ -17,7 +17,7 @@ os.chdir(ROOT)
 
 import scripts.export_film_plans as efp  # noqa: E402
 from app.services.presentation_director.facts import CompanyFacts  # noqa: E402
-from app.services.presentation_director.master_template import build_master_plan  # noqa: E402
+from app.services.presentation_director.master_template import build_master_plan, caption_track  # noqa: E402
 from app.services.presentation_director.qa import review_plan  # noqa: E402
 from app.services.visitor_orchestrator import visitor_orchestrator as vo  # noqa: E402
 
@@ -53,6 +53,10 @@ def main() -> None:
     for target in sys.argv[1:]:
         plan, facts = plan_for(target)
         plan["qa"] = review_plan(plan, facts or CompanyFacts(company_id="", name=plan["company"]["name"]))
+        if plan.get("delivery") == "captions":
+            # the timed captions the kiosk shows, so the film lab times every picture as the kiosk does
+            for sc in plan["scenes"]:
+                sc["caption_phrases"] = caption_track(sc, sc["caption_window"])
         label = target if target.startswith("sector:") else plan["company"]["name"]
         slug = "master-" + re.sub(r"[^a-z0-9]+", "-", label.lower()).strip("-")[:40]
         with open(os.path.join(OUT, f"{slug}.json"), "w", encoding="utf-8") as fh:

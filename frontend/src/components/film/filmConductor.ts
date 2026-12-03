@@ -10,6 +10,9 @@
  *
  * There are no timers that guess how long speech lasts. Pausing stops the audio element and the picture together and
  * resuming continues from the same word. The conductor lives outside React, so re-renders cannot restart narration.
+ *
+ * Caption-led scenes (`silent`, the six-stage master presentation) have no narration at all: in their 'speaking' step
+ * the conductor's own clock runs for the scene's fixed caption length, and the timed caption phrases are shown.
  */
 import { globalAudioManager, PreparedNarration } from '../../services/globalAudioManager';
 import { primeLipSync } from '../../mascot/lipSync';
@@ -27,6 +30,8 @@ export interface ConductorScene {
   estimate: number;
   /** length of the incoming transition, so the new picture has arrived before the voice starts */
   transitionIn: number;
+  /** captions only, nothing spoken: the scene lasts lead + `estimate` + rest, timed by the conductor's clock */
+  silent?: boolean;
 }
 
 export interface NarrationInfo {
@@ -57,6 +62,7 @@ export interface FilmFrame {
 interface Ready {
   audio: PreparedNarration | null; // null: no file can be had, use live speech
   phrases: CaptionPhrase[];
+  silent?: boolean; // captions only: the clock, not a voice, carries the scene
 }
 
 export interface ConductorOptions {
@@ -80,6 +86,10 @@ export class FilmConductor {
   private clock = 0; // seconds in lead or tail
   private said = 0;
   private liveMode = false;
+  private silentMode = false;
+  /** automatic progression (default); when off, each scene holds on its last frame until the presenter moves on */
+  private auto = true;
+  private held = false;
   private liveCaption: string | null = null;
   private paused = false;
   private blocked = false;
@@ -123,11 +133,29 @@ export class FilmConductor {
     return this.paused;
   }
 
+  isAuto() {
+    return this.auto;
+  }
+
+  /** manual (false): the current scene and every later one hold on their last frame; automatic (true) carries on from
+   *  exactly where the film is (a held scene moves to the next one, nothing is skipped) */
+  setAuto(on: boolean) {
+    if (this.auto === on) return;
+    this.auto = on;
+    this.note(on ? 'auto' : 'manual');
+    this.emit();
+  }
+
+  /** held on the last frame of a scene, waiting for the presenter */
+  isHeld() {
+    return this.held;
+  }
+
   pause() {
     if (this.paused || this.mode === 'done') return;
     this.paused = true;
     this.note('pause');
-    if (this.mode === 'speaking' || this.mode === 'starting') globalAudioManager.pauseNarration();
+    if ((this.mode === 'speaking' || this.mode === 'starting') && !this.silentMode) globalAudioManager.pauseNarration();
     this.emit();
   }
 
@@ -137,7 +165,7 @@ export class FilmConductor {
     this.blocked = false;
     this.last = performance.now();
     this.note('resume');
-    if (this.mode === 'speaking' || this.mode === 'starting') {
+    if ((this.mode === 'speaking' || this.mode === 'starting') && !this.silentMode) {
       if (this.resumeAt !== null) this.speak(this.resumeAt);
       else globalAudioManager.resumeNarration();
     }
@@ -157,6 +185,47 @@ export class FilmConductor {
 
   prev() {
     this.goto(this.idx - 1);
+  }
+
+  /** Multi-screen: put a caption-led film at scene `i`, `t` seconds in (the shared presentation clock says where the
+   *  film is; a screen that joins late or reloads continues from there instead of restarting). Keeps pause state. */
+  seek(i: number, t: number) {
+    const idx = Math.max(0, Math.min(this.o.scenes.length - 1, i));
+    const sc = this.o.scenes[idx];
+    if (idx !== this.idx || this.mode === 'done') this.enter(idx);
+    const lead = this.leadOf(idx);
+    const r = this.got.get(idx);
+    if (!sc.silent || !r) {
+      // narrated films and not-yet-prepared scenes only go back to their lead (the next sync places them exactly)
+      this.mode = 'lead';
+      this.clock = Math.min(Math.max(0, t), lead);
+    } else if (t < lead) {
+      this.mode = 'lead';
+      this.clock = Math.max(0, t);
+      this.silentMode = false;
+    } else if (t < lead + sc.estimate) {
+      this.run++;
+      this.mode = 'speaking';
+      this.silentMode = true;
+      this.said = t - lead;
+    } else {
+      this.run++;
+      this.mode = 'tail';
+      this.silentMode = true;
+      this.said = sc.estimate;
+      this.clock = Math.min(t - lead - sc.estimate, this.tailOf(idx));
+    }
+    this.held = false;
+    this.last = performance.now();
+    this.emit();
+  }
+
+  /** a scene's planned length before anything is measured (caption-led films: exact) */
+  static plannedDuration(scenes: ConductorScene[], i: number) {
+    const sc = scenes[i];
+    const tin = sc?.transitionIn || 0;
+    const lead = i === 0 || !tin ? 0.3 : Math.max(0.3, tin * 0.8 + 0.05);
+    return lead + (sc?.estimate ?? 8) + (i === scenes.length - 1 ? FINAL_TAIL : TAIL);
   }
 
   // -------------------------------------------------------------- frame
@@ -206,6 +275,7 @@ export class FilmConductor {
   }
 
   private narrationLength() {
+    if (this.silentMode) return this.o.scenes[this.idx].estimate;
     return this.liveMode ? this.said : this.got.get(this.idx)?.audio?.duration ?? this.said;
   }
 
@@ -221,7 +291,14 @@ export class FilmConductor {
       this.clock += dt;
       if (this.clock >= this.leadOf(this.idx) && this.got.has(this.idx)) this.speak();
     } else if (this.mode === 'speaking') {
-      if (this.liveMode) {
+      if (this.silentMode) {
+        // captions only: the scene's own clock; it reaches the rest exactly at the caption length
+        this.said = Math.min(this.o.scenes[this.idx].estimate, this.said + dt);
+        if (this.said >= this.o.scenes[this.idx].estimate) {
+          this.note('captions-end');
+          this.toTail();
+        }
+      } else if (this.liveMode) {
         if (globalAudioManager.getState() === 'PLAYING') this.said += dt;
       } else {
         const at = globalAudioManager.getNarrationTime();
@@ -230,7 +307,14 @@ export class FilmConductor {
     } else if (this.mode === 'tail') {
       this.clock += dt;
       if (this.clock >= this.tailOf(this.idx)) {
-        if (this.idx >= this.o.scenes.length - 1) this.finish();
+        if (!this.auto) {
+          // manual: rest on the scene's last frame until the presenter moves on
+          this.clock = this.tailOf(this.idx);
+          if (!this.held) {
+            this.held = true;
+            this.note('held');
+          }
+        } else if (this.idx >= this.o.scenes.length - 1) this.finish();
         else if (this.got.has(this.idx + 1)) this.enter(this.idx + 1);
         else void this.prepare(this.idx + 1);
       }
@@ -248,6 +332,8 @@ export class FilmConductor {
     this.clock = 0;
     this.said = 0;
     this.liveMode = false;
+    this.silentMode = false;
+    this.held = false;
     this.liveCaption = null;
     this.resumeAt = null;
     this.blocked = false;
@@ -267,6 +353,15 @@ export class FilmConductor {
     const run = ++this.run;
     const mine = () => run === this.run && !this.disposed;
     this.mode = 'starting';
+    if (r.silent) {
+      // nothing to say: the captions start at once and the conductor's clock carries the scene
+      this.silentMode = true;
+      this.liveMode = false;
+      this.mode = 'speaking';
+      this.said = startAt;
+      this.note('captions');
+      return;
+    }
     this.note('speak'); // asked to play (the 'voice' event follows when it is audible)
     if (!r.audio) return this.speakLive(run);
     this.liveMode = false;
@@ -389,6 +484,7 @@ export class FilmConductor {
 
   private async fetchNarration(i: number): Promise<Ready> {
     const sc = this.o.scenes[i];
+    if (sc.silent) return { audio: null, phrases: sc.phrases || [], silent: true };
     const began = Date.now();
     for (;;) {
       if (this.disposed) return { audio: null, phrases: [] };

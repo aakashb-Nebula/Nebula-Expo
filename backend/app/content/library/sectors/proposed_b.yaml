@@ -126,7 +126,7 @@
   name: Mining & Natural Resources
   group: proposed
   site_domain: other
-  world: logistics
+  world: mining
   footage_prefer: [ore_yard, quarry_plant, tipper, twin_mining, control_desk]
   footage_tags: [mining, quarry, ore, crusher]
   references: [sidbi]
@@ -240,7 +240,7 @@
   subsectors:
     mining:
       name: Mining & Natural Resources
-      world: logistics
+      world: mining
       profile: Mining, metals and infrastructure firms operating sites, heavy equipment and contractors.
       workflows: [Planning, Extraction, Haulage, Processing, Reporting]
       examples: {handover: "Open equipment issues are passed between shifts verbally.", site: "Procedures and permits are kept in site office files."}

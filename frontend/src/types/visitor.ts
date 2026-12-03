@@ -218,10 +218,25 @@ export interface ECIStoryline {
 
 /** Result of the shared company-resolution rule (backend company_directory). */
 export interface CompanyResolution {
-  status: 'exact' | 'alias' | 'unique' | 'ambiguous' | 'none';
+  /** partial: only the beginning of one name was heard (offered, never selected); unclear: speech named nothing */
+  status: 'exact' | 'alias' | 'unique' | 'partial' | 'ambiguous' | 'sounds_like' | 'unclear' | 'none';
   company: CompanySearchItem | null;
   candidates: CompanySearchItem[];
   query: string;
+}
+
+/** Spoken matches strong enough to propose a company by themselves (the visitor still confirms it). */
+export const SPOKEN_MATCH = ['exact', 'alias'];
+
+/**
+ * How a company was identified, kept apart from the company itself so the confirmation screen can show what the
+ * visitor actually said (or what the camera read) next to what the system matched. `certain`: the visitor picked
+ * the company themselves (typed search, a tapped choice); voice and camera matches are proposals to confirm.
+ */
+export interface IdentifiedBy {
+  source: 'voice' | 'camera' | 'search' | 'tap';
+  heard?: string;
+  certain: boolean;
 }
 
 /** A caption phrase with the time it is spoken (seconds into the scene's narration), from the voice model itself. */
@@ -253,6 +268,22 @@ export interface FilmTimelineScene {
   validation_status: string;
   cue_intent: string;
   kind?: string; // director scene kind (canvas film)
+  /** the captions spoken by the exhibition narrator (Kokoro af_sarah): one clip per caption line, from its start */
+  voice?: VoiceClip[];
+  /** PENDING while the clips are recorded; READY, PARTIAL, FAILED, UNAVAILABLE or OFF afterwards */
+  voice_status?: string;
+}
+
+/** One caption line, spoken. Times are seconds into the scene's caption window (as CaptionPhrase.start). */
+export interface VoiceClip {
+  start: number;
+  end: number;
+  text: string;
+  audio_url: string;
+  duration: number;
+  speech?: number;
+  voice?: string;
+  failed?: boolean;
 }
 
 export interface FilmTimeline {

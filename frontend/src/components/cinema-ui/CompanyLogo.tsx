@@ -15,26 +15,16 @@ export const CompanyLogo: React.FC<{ src?: string | null; name: string; classNam
   const [light, setLight] = useState<boolean | null>(null);
 
   if (!src || failed) {
-    const initials = name
-      .replace(/\b(private|pvt|limited|ltd|llp|inc)\b\.?/gi, '')
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((w) => w[0])
-      .join('')
-      .toUpperCase();
+    // no approved logo: the exact company name as text, in full (never initials, an abbreviation or a stand-in mark)
     return (
       <div
-        className={`inline-flex items-center gap-3 rounded-2xl border border-nebula-sage/20 bg-nebula-surface-800 px-4 ${className}`}
-        style={{ height }}
+        className={`inline-flex items-center rounded-2xl border border-nebula-sage/20 bg-nebula-surface-800 px-5 ${className}`}
+        style={{ minHeight: height }}
         aria-label={`${name} (logo not verified)`}
         title="Logo not verified: company name shown instead"
         data-logo="name-treatment"
       >
-        <span className="flex items-center justify-center rounded-xl bg-nebula-teal text-nebula-sage font-bold" style={{ width: height * 0.62, height: height * 0.62, fontSize: height * 0.26 }}>
-          {initials || '·'}
-        </span>
-        <span className="font-semibold text-nebula-warmgrey max-w-[16rem] truncate" style={{ fontSize: Math.max(13, height * 0.24) }}>
+        <span className="font-semibold text-nebula-warmgrey max-w-[24rem] break-words text-center" style={{ fontSize: Math.max(15, height * 0.28) }}>
           {name}
         </span>
       </div>

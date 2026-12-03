@@ -1,19 +1,23 @@
 /**
- * The master journey (seven scenes): the visitor's own business as a living landscape, travelled level by level from
- * night to sunrise. Scene 1 arrives in the company's world at night and discovers its challenge; scenes 2-7 are six
- * transformation levels, each with its own light, objective and visual event, and each ends at a gateway the camera
- * travels through into the next (`gatewayCut`). The company's world (worlds.ts) is the set of every level, regraded
+ * The master journey (six stages, captions only): the visitor's own business as a living landscape, travelled stage by
+ * stage. Stage 1 arrives in the company's world (its verified name and logo, NEBULA × ECI) and passes through a gateway
+ * into Phase 0 + 1; stages 2-6 are Phases 2-6, each with its own light, objective and visual demonstration, and each
+ * ends at a gateway the camera travels through into the next (`gatewayCut`). Every visual event is keyed to the
+ * caption that describes it (the captions carry word times, as narration once did). The company's world (worlds.ts) is the set of every level, regraded
  * in the level's light, so the visitor recognises their own business throughout. Drawn in code: no footage.
  */
 import {
   W, H, FONT, E, Pt, clamp, lerp, rgba, mix, glow, neon, circ, rr, rng, tw, txt, label, font, mw, kin, icon, chip, motes,
-  fitWrap, fitSize, vn, bez, trim, along, typed,
+  fitWrap, fitSize, vn, bez, trim, along, typed, iconFor, mark,
 } from './core';
 import { FilmAssets, FilmPlan, Pal, SceneCtx } from './types';
 import { drawWorld, threads, WorldMode } from './worlds';
 import { brandSubject } from './brand';
 import { eciMark, evidenceTag, ECI, composer, userMessage, toolSteps, assistantText, eciSourceChip, workingIndicator, Step, mascot, sampleDoc, DocSpec, appWindow } from './eciUI';
 import { nebulaLogo } from './scenes';
+import { K3, mTank, mSystem, mMachine, mPump, mConveyor, mCarton, mPerson, EDGE_LIGHT, P3, mHaulTruck, mExcavator, mCrusher, mStockpile, mDrill } from './k3d';
+import { drawDiorama, familyOf } from './dioramas';
+import { industryIcon } from './industryKit';
 
 type Ctx = CanvasRenderingContext2D;
 type Renderer = (s: SceneCtx) => void;
@@ -34,14 +38,20 @@ export interface Level {
 /** the levels: name, objective and accent colour (the sky itself comes from the sector template's light, lv()) */
 export const LEVELS: Level[] = [
   { name: 'Your world', objective: '', col: '', sky: ['#03040a', '#0a0d1d', '#1c1a33'], glow: '#6d7bb0', stars: 1, sun: -1, fog: '#151a30' },
-  { name: 'Understand & establish', objective: 'Learn how the organisation works, then lay the ground', col: '#6fd0c8', sky: ['#020809', '#06191e', '#0f3c42'], glow: '#4fb8b2', stars: 0.7, sun: -0.85, fog: '#0e2a2e' },
-  { name: 'Knowledge', objective: 'Turn scattered information into connected knowledge', col: '#a898ff', sky: ['#04031a', '#0f0b31', '#2b2160'], glow: '#8a76f0', stars: 1, sun: -0.65, fog: '#1b1640' },
-  { name: 'Assistants', objective: 'Answer every question from approved knowledge', col: '#f2b8a6', sky: ['#08070f', '#1c1325', '#5b3346'], glow: '#e8a090', stars: 0.35, sun: -0.3, fog: '#382231' },
-  { name: 'Agents', objective: 'Move work forward, with a person in control', col: '#ffa36e', sky: ['#0b0809', '#28140f', '#8c3f21'], glow: '#ff9450', stars: 0.08, sun: -0.08, fog: '#45210f' },
-  { name: 'Operations', objective: 'Bring every team into one coordinated flow', col: '#a6dcc0', sky: ['#091017', '#1d3140', '#97764e'], glow: '#ffcf8f', stars: 0, sun: 0.16, fog: '#36404a' },
-  { name: 'Simulation', objective: 'Explore tomorrow before committing to it', col: '#ffd68e', sky: ['#0c0a0d', '#3a2517', '#e6a24f'], glow: '#ffcf7a', stars: 0, sun: 0.4, fog: '#56381f' },
+  { name: 'Define AI Goals + Build the Digital Foundation', objective: 'Business outcomes first, then unify the data and standardise the work', col: '#6fd0c8', sky: ['#020809', '#06191e', '#0f3c42'], glow: '#4fb8b2', stars: 0.7, sun: -0.85, fog: '#0e2a2e' },
+  { name: 'Create an Enterprise Knowledge Layer', objective: 'Free the knowledge trapped in documents', col: '#a898ff', sky: ['#04031a', '#0f0b31', '#2b2160'], glow: '#8a76f0', stars: 1, sun: -0.65, fog: '#1b1640' },
+  { name: 'Deploy Internal AI Assistants', objective: 'Assistants before agents: trust is earned first', col: '#f2b8a6', sky: ['#08070f', '#1c1325', '#5b3346'], glow: '#e8a090', stars: 0.35, sun: -0.3, fog: '#382231' },
+  { name: 'Agentic Workflows', objective: 'Agents that perform work, with a person approving', col: '#ffa36e', sky: ['#0b0809', '#28140f', '#8c3f21'], glow: '#ff9450', stars: 0.08, sun: -0.08, fog: '#45210f' },
+  { name: 'The Multi-Agent Centre', objective: 'Agents collaborate, and escalate to people', col: '#a6dcc0', sky: ['#091017', '#1d3140', '#97764e'], glow: '#ffcf8f', stars: 0, sun: 0.16, fog: '#36404a' },
+  { name: 'The Factory AI Layer', objective: 'Simulate digitally before changing anything physical', col: '#ffd68e', sky: ['#0c0a0d', '#3a2517', '#e6a24f'], glow: '#ffcf7a', stars: 0, sun: 0.4, fog: '#56381f' },
 ];
-export const levelOf = (s: SceneCtx) => clamp(s.plan.scenes.indexOf(s.scene), 0, 6);
+/** which level a scene draws: by its kind (the six-stage plan starts at level 1; the older plan had an arrival scene) */
+const KIND_LEVEL: Record<string, number> = {
+  enter_business: 0, understand_establish: 1, welcome_foundation: 1, knowledge_flow: 2, phase3_assistant: 3,
+  phase4_agents: 4, phase5_operations: 5, simulation_finale: 6,
+};
+export const levelAt = (plan: FilmPlan, idx: number) => KIND_LEVEL[plan.scenes[idx]?.kind] ?? clamp(idx, 0, 6);
+export const levelOf = (s: SceneCtx) => KIND_LEVEL[s.scene.kind] ?? clamp(s.plan.scenes.indexOf(s.scene), 0, 6);
 
 /**
  * Each sector template keeps its own light: one atmosphere per sector world (the plan's direction.world, chosen from
@@ -58,7 +68,8 @@ const AMBIENCE: Record<string, Amb> = {
   healthcare: { sky: ['#06100f', '#12302e', '#4f8a84'], glow: '#bfeee6', stars: 0.1, sun: 0.05, fog: '#1e3e3b' }, // clean teal
   software: { sky: ['#05060d', '#121630', '#2e3a6e'], glow: '#8f9cff', stars: 0.5, sun: -0.3, fog: '#1a2040' }, // night city, screens
   enterprise: { sky: ['#06080c', '#161d27', '#45556a'], glow: '#c9d6e8', stars: 0.2, sun: -0.1, fog: '#253040' }, // offices, slate (finance, services)
-  logistics: { sky: ['#05070c', '#18202e', '#6a5a48'], glow: '#ffc27a', stars: 0.2, sun: -0.05, fog: '#2c2c30' }, // yards and ports at twilight
+  logistics: { sky: ['#05070c', '#18202e', '#6a5a48'], glow: '#ffc27a', stars: 0.2, sun: -0.05, fog: '#2c2c30' }, // yards and ports
+  mining: { sky: ['#0a0705', '#2a1c12', '#7a5634'], glow: '#ffb35c', stars: 0.15, sun: -0.05, fog: '#3a2a1c' }, // dust over the pit, low sun at twilight
   agri: { sky: ['#070a06', '#1d2a16', '#8a8a4a'], glow: '#f2d98a', stars: 0, sun: 0.15, fog: '#2f3a22' }, // fields, early light
   construction: { sky: ['#0a0907', '#2a241b', '#9a8360'], glow: '#ffd59a', stars: 0, sun: 0.2, fog: '#3d3527' }, // site daylight, dust (EPC, real estate)
   retail: { sky: ['#0c070b', '#2a1424', '#7a3a58'], glow: '#ffb0c8', stars: 0.1, sun: -0.1, fog: '#3a1e30' }, // shopfront warmth
@@ -73,8 +84,17 @@ function lv(plan: FilmPlan, k: number): Level {
   let arr = levelCache.get(plan);
   if (!arr) {
     const a = AMBIENCE[(plan.direction as any)?.world || ''] || AMB_DEFAULT;
+    // the stage titles come from the plan (Phase 6 is "The Factory AI Layer" for manufacturing only); LEVELS holds the
+    // reference titles for plans that do not carry their own
+    const titled: Record<number, string> = {};
+    for (const sc of plan.scenes || []) {
+      const t = (sc.payload as any)?.stage_title;
+      const k = KIND_LEVEL[sc.kind];
+      if (t && k) titled[k] = String(t);
+    }
     arr = LEVELS.map((L, i) => ({
       ...L,
+      name: titled[i] || L.name,
       sky: [mix(a.sky[0], L.sky[0], 0.12), mix(a.sky[1], L.col || a.glow, 0.06 + i * 0.012), mix(a.sky[2], a.glow, i * 0.03)] as [string, string, string],
       glow: a.glow,
       stars: a.stars * (1 - i * 0.1),
@@ -115,14 +135,21 @@ interface EnvOpts {
 }
 
 let worldBuf: HTMLCanvasElement | null = null;
-const buf = () => (worldBuf ||= Object.assign(document.createElement('canvas'), { width: W, height: H }));
+/** the world's own layer: as many pixels as the canvas it is drawn for (not the full 1920 × 1080 design frame) */
+const buf = (w: number, h: number) => {
+  if (!worldBuf || worldBuf.width !== w || worldBuf.height !== h) worldBuf = Object.assign(document.createElement('canvas'), { width: w, height: h });
+  return worldBuf;
+};
 
 const hintOf = (s: SceneCtx) => [s.plan.company.sub_industry, s.plan.company.industry_label].join(' ').toLowerCase();
+/** the plan's visual family (its industry and sub-sector): the key into the industry kit */
+const famOf = (s: SceneCtx) => familyOf(s.plan.direction.world || '', hintOf(s));
 
 /** a slow camera move through the level: dolly in, a little drift, and a tilt that settles on the horizon */
 function camera(t: number, D: number, o: Partial<Cam> & { push?: number; drift?: number } = {}): Cam {
   const p = E.sine(clamp(t / Math.max(1, D)));
-  return { x: (o.x ?? 0) + Math.sin(p * Math.PI) * (o.drift ?? 18), y: o.y ?? 0, s: (o.s ?? 1) + (o.push ?? 0.05) * p };
+  const drift = Math.sign(o.drift ?? 1) * Math.min(8, Math.abs(o.drift ?? 8));
+  return { x: (o.x ?? 0) + Math.sin(p * Math.PI) * drift, y: o.y ?? 0, s: 1 };
 }
 
 /** apply the camera to one layer: depth 0 = infinitely far (sky), 1 = the world */
@@ -144,6 +171,24 @@ function worldToScreen(p: Pt, cam: Cam, o: EnvOpts): Pt {
   return [W / 2 + cam.x + (x - W / 2) * k, HOR + cam.y + (y - HOR) * k];
 }
 
+/** the stars of a sky, placed once per seed */
+const _stars = new Map<number, { x: number; y: number; rad: number; sp: number; base: number }[]>();
+function starField(seed: number) {
+  let f = _stars.get(seed);
+  if (!f) {
+    const r = rng(seed);
+    f = [];
+    for (let i = 0; i < 220; i++) {
+      const x = r() * (W + 600) - 300;
+      const y = r() * (HOR - 40) - 260;
+      const z = r();
+      f.push({ x, y, rad: 0.6 + z * 1.5, sp: 0.6 + z * 1.8, base: (0.25 + z * 0.75) * clamp(1 - (y + 260) / (HOR + 200)) ** 0.6 });
+    }
+    _stars.set(seed, f);
+  }
+  return f;
+}
+
 function sky(ctx: Ctx, L: Level, t: number, cam: Cam, o: EnvOpts, seed: number) {
   const sun = o.sun ?? L.sun;
   ctx.save();
@@ -157,17 +202,17 @@ function sky(ctx: Ctx, L: Level, t: number, cam: Cam, o: EnvOpts, seed: number) 
   // stars, fading towards the horizon and with the day
   const st = (o.stars ?? L.stars) * clamp(1 - (sun + 0.2) * 1.4);
   if (st > 0.01) {
-    const r = rng(seed + 77);
-    for (let i = 0; i < 220; i++) {
-      const x = r() * (W + 600) - 300;
-      const y = r() * (HOR - 40) - 260;
-      const z = r();
-      const tw0 = 0.55 + 0.45 * Math.sin(t * (0.6 + z * 1.8) + i);
-      const a = st * tw0 * (0.25 + z * 0.75) * clamp(1 - (y + 260) / (HOR + 200)) ** 0.6;
-      ctx.fillStyle = rgba(mix('#ffffff', L.glow, 0.25), a);
-      const rad = 0.6 + z * 1.5;
-      ctx.fillRect(x, y, rad, rad);
+    const field = starField(seed + 77);
+    const g0 = ctx.globalAlpha;
+    ctx.fillStyle = mix('#ffffff', L.glow, 0.25);
+    for (let i = 0; i < field.length; i++) {
+      const s0 = field[i];
+      const a = st * (0.55 + 0.45 * Math.sin(t * s0.sp + i)) * s0.base;
+      if (a < 0.01) continue;
+      ctx.globalAlpha = g0 * a;
+      ctx.fillRect(s0.x, s0.y, s0.rad, s0.rad);
     }
+    ctx.globalAlpha = g0;
   }
   // the light on the horizon, and the sun once it rises
   const sx = W * 0.5 + 260;
@@ -281,10 +326,11 @@ function world(ctx: Ctx, s: SceneCtx, L: Level, k: number, cam: Cam, o: EnvOpts)
   const { t, pal, plan } = s;
   const lc = colOf(k, pal);
   const wpal: Pal = { ...pal, primary: lc, secondary: mix(lc, L.glow, 0.5), accent: L.glow, bg: mix(L.sky[1], '#000000', 0.25) };
-  const b = buf();
+  const b = buf(Math.min(W, ctx.canvas.width), Math.min(H, ctx.canvas.height));
   const g = b.getContext('2d')!;
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.clearRect(0, 0, W, H);
+  g.clearRect(0, 0, b.width, b.height);
+  g.setTransform(b.width / W, 0, 0, b.height / H, 0, 0);
   g.save();
   layer(g, cam, 1);
   const ws = o.ws ?? 0.9;
@@ -310,10 +356,11 @@ function world(ctx: Ctx, s: SceneCtx, L: Level, k: number, cam: Cam, o: EnvOpts)
     g.restore();
   }
   // where the world's drawing ends on screen (it is drawn smaller than the frame and cut at its ground line)
+  // (in buffer pixels, back to the design frame)
   const m = g.getTransform();
-  const eL = m.transformPoint(new DOMPoint(0, 880)).x;
-  const eR = m.transformPoint(new DOMPoint(W, 880)).x;
-  const eB = m.transformPoint(new DOMPoint(0, 880)).y;
+  const eL = (m.transformPoint(new DOMPoint(0, 880)).x * W) / b.width;
+  const eR = (m.transformPoint(new DOMPoint(W, 880)).x * W) / b.width;
+  const eB = (m.transformPoint(new DOMPoint(0, 880)).y * H) / b.height;
   g.restore();
   // The worlds fill their own ground across their own width; scaled down, that ground used to end in hard left,
   // right and bottom edges: a dark rectangle in the lower part of the frame. Feather those edges into the landscape.
@@ -352,7 +399,7 @@ function world(ctx: Ctx, s: SceneCtx, L: Level, k: number, cam: Cam, o: EnvOpts)
   }
   ctx.save();
   ctx.globalAlpha *= a;
-  ctx.drawImage(b, 0, 0);
+  ctx.drawImage(b, 0, 0, W, H);
   ctx.restore();
   return anchors.map((p) => worldToScreen(p, cam, o));
 }
@@ -366,7 +413,8 @@ function environment(s: SceneCtx, k: number, o: EnvOpts): Pt[] {
   ranges(ctx, L, o.cam, s.seed + k * 13, sun);
   ground(ctx, L, o.cam, sun);
   fog(ctx, L, t, o.cam, 0.8);
-  const anchors = world(ctx, s, L, k, o.cam, o);
+  // the sector's illustrated world belongs to the stage's content: it clears with it before the gateway (Round 12)
+  const anchors = s.bgOnly ? [] : world(ctx, s, L, k, o.cam, o);
   // ground haze in front of the world, and drifting particles in the level's light
   const g = ctx.createLinearGradient(0, H - 260, 0, H);
   g.addColorStop(0, rgba('#000000', 0));
@@ -423,7 +471,7 @@ const has = (b: Beat) => b.t0 >= 0;
 function wordAt(s: SceneCtx, b: Beat, re: RegExp, frac: number) {
   const est = b.t0 + (b.t1 - b.t0) * frac;
   if (!has(b)) return -1;
-  const at = s.at(re, -1);
+  const at = s.at(re, -1, b.t0 - 0.3);
   return at >= b.t0 - 0.3 && at <= b.t1 + 0.3 ? at : est;
 }
 
@@ -433,14 +481,16 @@ const GATE_TAIL = 0.8;
 const voiceEnd = (s: SceneCtx) => s.D - GATE_TAIL;
 /** the gateway opens only once the narration and its visual sequence are complete; the cut follows the rest */
 function gateP(s: SceneCtx) {
-  return tw(s.t, voiceEnd(s) + 0.05, GATE_TAIL - 0.15, E.outCubic);
+  // Round 12: exit → clear → tunnel → reveal. The stage's content clears first (EXIT, after the last caption); only
+  // then does the gateway open, on an empty stage
+  return tw(s.t, voiceEnd(s) + EXIT, GATE_TAIL - EXIT - 0.05, E.outCubic);
 }
 /** the incoming gateway cut's length: a level's own titles wait until the previous picture has gone */
 /** the level title's entrance (chapter()), shared by every level and every company: the big title holds, then shrinks
  *  into the corner while the eyebrow fades in and the compact headline types in character by character */
-const CHAPTER = { hold: 2.3, shrink: 0.6, eyebrowIn: 0.2 + 0.5, headIn: 0.25, st: 0.02, charDur: 0.55 /* core.kin */ };
+const CHAPTER = { hold: 1.3, shrink: 0.6, eyebrowIn: 0.2 + 0.5, headIn: 0.25, st: 0.02, charDur: 0.55 /* core.kin */ };
 /** the opening headline of each level that has a card waiting for its title (one source for chapter() and the card) */
-const HEAD_A: Record<number, string> = { 1: 'Understand first.', 4: 'From answers' };
+const HEAD_A: Record<number, string> = { 1: 'Outcomes first.', 4: 'From answers' };
 
 /** when the level's title entrance has completely settled: the shrink, the eyebrow and the last character of the
  *  compact headline all finished. A card that follows the title starts here, never earlier. */
@@ -450,7 +500,13 @@ function titleSettled(s: SceneCtx, k: number) {
   return arrivalT(s) + CHAPTER.hold + Math.max(CHAPTER.shrink, CHAPTER.eyebrowIn, typed);
 }
 
+/** when the big stage title has moved into its corner (the middle of the frame is free from here) */
+function titleOut(s: SceneCtx) {
+  return arrivalT(s) + CHAPTER.hold + CHAPTER.shrink * 0.8;
+}
+
 function arrivalT(s: SceneCtx) {
+  if (s.arrive !== undefined) return s.arrive; // a part of a stage, arriving through the stage's own gateway
   const i = s.plan.scenes.indexOf(s.scene);
   const tr = i > 0 ? s.plan.scenes[i - 1].transition_out : undefined;
   return tr && tr.type !== 'none' ? Math.max(0.3, tr.duration || 0.6) * 0.62 : 0;
@@ -550,6 +606,7 @@ function bizDoc(ctx: Ctx, name: string, x: number, y: number, w: number, a = 1, 
   ctx.rotate(rot);
   ctx.scale(sc, sc);
   ctx.translate(-100, -130);
+  mark(ctx, 'doc', 0, 0, 200, 260);
   if (o.glowCol) glow(ctx, 100, 130, 190, o.glowCol, 0.45);
   ctx.save();
   ctx.shadowColor = 'rgba(0,0,0,0.45)';
@@ -750,21 +807,29 @@ const INK = '#eef1f7';
 const DIM = 'rgba(238,241,247,0.62)';
 
 /** DM Mono caps with even tracking (the template's labels) */
+const _mono = new Map<string, [number, number]>();
 function mono(ctx: Ctx, s: string, x: number, y: number, col: string, size = 16, a = 1, align: CanvasTextAlign = 'left', maxW = 0) {
   if (a <= 0.01 || !s) return 0;
   const up = s.toUpperCase();
-  let sz = size;
   ctx.save();
   ctx.globalAlpha *= clamp(a);
+  const key = `${up}|${size}|${Math.round(maxW)}`;
+  let fit = _mono.get(key);
+  let sz = fit ? fit[0] : size;
   const track = () => `${(sz * 0.18).toFixed(1)}px`;
   ctx.font = font(FONT.eciMono, sz, 500);
   (ctx as any).letterSpacing = track();
-  while (maxW && sz > 11 && ctx.measureText(up).width > maxW) {
-    sz -= 1;
-    ctx.font = font(FONT.eciMono, sz, 500);
-    (ctx as any).letterSpacing = track();
+  if (!fit) {
+    while (maxW && sz > 11 && ctx.measureText(up).width > maxW) {
+      sz -= 1;
+      ctx.font = font(FONT.eciMono, sz, 500);
+      (ctx as any).letterSpacing = track();
+    }
+    fit = [sz, ctx.measureText(up).width];
+    if (_mono.size > 3000) _mono.clear();
+    _mono.set(key, fit);
   }
-  const w = ctx.measureText(up).width;
+  const w = fit[1];
   ctx.fillStyle = col;
   ctx.textBaseline = 'alphabetic';
   ctx.fillText(up, align === 'center' ? x - w / 2 : align === 'right' ? x - w : x, y);
@@ -801,6 +866,77 @@ function glass(ctx: Ctx, x: number, y: number, w: number, h: number, a = 1, acce
   ctx.fillStyle = g;
   ctx.fill();
   ctx.restore();
+  mark(ctx, 'panel', x, y, w, h, a);
+}
+
+// ===================================================================== layout: objects never cover text (Round 12)
+
+/** x, y, width, height in frame pixels (1920 × 1080) */
+type Box = [number, number, number, number];
+/** the frame area a moving object may use: inside the side margins, below the top line, above the progress line */
+const SAFE: Box = [36, 84, W - 72, 1004 - 84];
+/** the stage headline block (eyebrow, two-tone statement, its supporting line), left column */
+const HEAD_BOX: Box = [M - 12, EYEBROW_Y - 34, 1100, HEAD_Y + 72 - (EYEBROW_Y - 34)];
+
+/** overlap area of box `a`, grown by `pad` on every side, with box `b` */
+function lap(a: Box, b: Box, pad = 0) {
+  const w = Math.min(a[0] + a[2] + pad, b[0] + b[2]) - Math.max(a[0] - pad, b[0]);
+  const h = Math.min(a[1] + a[3] + pad, b[1] + b[3]) - Math.max(a[1] - pad, b[1]);
+  return w > 0 && h > 0 ? w * h : 0;
+}
+
+/** length of the segment p-q that lies inside box b */
+function segIn(p: Pt, q: Pt, b: Box) {
+  let t0 = 0;
+  let t1 = 1;
+  const dx = q[0] - p[0];
+  const dy = q[1] - p[1];
+  const clip = (den: number, num: number) => {
+    if (Math.abs(den) < 1e-9) return num >= 0;
+    const r = num / den;
+    if (den > 0) t1 = Math.min(t1, r);
+    else t0 = Math.max(t0, r);
+    return t0 <= t1;
+  };
+  if (!clip(-dx, p[0] - b[0]) || !clip(dx, b[0] + b[2] - p[0]) || !clip(-dy, p[1] - b[1]) || !clip(dy, b[1] + b[3] - p[1])) return 0;
+  return (t1 - t0) * Math.hypot(dx, dy);
+}
+
+/** the box of w × h centred on c */
+const boxAt = (c: Pt, w: number, h: number, dy = 0): Box => [c[0] - w / 2, c[1] - h / 2 + dy, w, h];
+
+/**
+ * Where an object (a document and its label, a mascot) clashes least with what is already on screen. Each candidate
+ * centre costs the area of text, cards and figures it would cover (`boxes`), the length of links it would hide
+ * (`segs`), any part outside the safe frame, and its distance from the first (preferred) candidate. `soft` (cost
+ * units) blends candidates of similar cost, so an object that follows something moving glides from one clear place
+ * to the next instead of jumping. Measured from the layout itself, at any screen size (the frame is always 1920 × 1080
+ * design pixels, scaled as a whole).
+ */
+function clearSpot(cands: Pt[], w: number, h: number, boxes: Box[], o: { segs?: [Pt, Pt][]; pad?: number; soft?: number; dy?: number; far?: number } = {}): Pt {
+  const pad = o.pad ?? 14;
+  const far = o.far ?? 12;
+  const costs = cands.map((c) => {
+    const b = boxAt(c, w, h, o.dy ?? 0);
+    let k = 0;
+    for (const x of boxes) k += lap(b, x, pad);
+    for (const [p, q] of o.segs || []) k += 60 * segIn(p, q, [b[0] - 4, b[1] - 4, b[2] + 8, b[3] + 8]);
+    const inside = lap(b, SAFE);
+    k += 4 * (w * h - inside);
+    return k + far * Math.hypot(c[0] - cands[0][0], c[1] - cands[0][1]);
+  });
+  const best = Math.min(...costs);
+  if (!o.soft) return cands[costs.indexOf(best)];
+  let sx = 0;
+  let sy = 0;
+  let sw = 0;
+  costs.forEach((k, i) => {
+    const wgt = Math.exp(-(k - best) / o.soft!);
+    sx += cands[i][0] * wgt;
+    sy += cands[i][1] * wgt;
+    sw += wgt;
+  });
+  return [sx / sw, sy / sw];
 }
 
 /** a two-tone headline: the first part in ink, the second in the level's light once the narrator gets there */
@@ -838,22 +974,83 @@ function chapter(s: SceneCtx, k: number, a: string, b: string, tB: number, hold0
     const sh = ctx.createLinearGradient(0, 0, W * 0.75, 0);
     sh.addColorStop(0, 'rgba(4,4,8,0.62)');
     sh.addColorStop(1, 'rgba(4,4,8,0)');
+    // a title too long for one line at a readable size is set on two, split at its "+" or nearest the middle
+    let lines = [L.name];
+    let size = fitSize(ctx, L.name, FONT.eci, 800, 132, W - 2 * M, 72);
+    ctx.font = font(FONT.eci, size, 800);
+    if (ctx.measureText(L.name).width > W - 2 * M || size < 96) {
+      const ws = L.name.split(' ');
+      const plus = ws.indexOf('+');
+      let cut = plus > 0 ? plus : Math.ceil(ws.length / 2);
+      if (plus < 0) {
+        let best = 1e9;
+        for (let j = 1; j < ws.length; j++) {
+          const d = Math.abs(ws.slice(0, j).join(' ').length - ws.slice(j).join(' ').length);
+          if (d < best) [best, cut] = [d, j];
+        }
+      }
+      lines = [ws.slice(0, cut).join(' '), ws.slice(cut).join(' ')];
+      size = Math.min(...lines.map((ln) => fitSize(ctx, ln, FONT.eci, 800, 120, W - 2 * M, 60)));
+    }
+    const up = (lines.length - 1) * size * 1.04;
     ctx.fillStyle = sh;
-    ctx.fillRect(0, 300, W, 300);
-    eyebrow(ctx, `Level ${k}  ·  ${phases}`, M, 372, L.col, 1, tw(t, 0.15, 0.7, E.outExpo));
-    const size = fitSize(ctx, L.name, FONT.eci, 800, 132, W - 2 * M, 72);
-    kin(ctx, L.name, M - 4, 500, t, { family: FONT.eci, size, weight: 800, t0: 0.2, fill: INK, st: 0.03 });
+    ctx.fillRect(0, 300 - up, W, 300 + up);
+    eyebrow(ctx, `Stage ${k}  ·  ${phases}`, M, 372 - up, L.col, 1, tw(t, 0.15, 0.7, E.outExpo));
+    lines.forEach((ln, j) =>
+      kin(ctx, ln, M - 4, 500 - (lines.length - 1 - j) * size * 1.04, t, { family: FONT.eci, size, weight: 800, t0: 0.2 + j * 0.3, fill: INK, st: 0.03 }),
+    );
     txt(ctx, L.objective, M, 560, SANS(500, 30), DIM, 'left', tw(t, 0.6, 0.5));
     ctx.restore();
   }
   const ca = tw(t, hold + 0.2, 0.5);
   if (ca > 0.01) {
-    eyebrow(ctx, `Level ${k}  ·  ${phases}  ·  ${L.name}`, M, EYEBROW_Y, L.col, ca, tw(t, hold + 0.2, 0.6, E.outExpo));
+    eyebrow(ctx, `Stage ${k}  ·  ${phases}  ·  ${L.name}`, M, EYEBROW_Y, L.col, ca, tw(t, hold + 0.2, 0.6, E.outExpo));
     ctx.save();
     ctx.globalAlpha *= ca;
-    headline(ctx, t, a, b, M, HEAD_Y, 64, L.col, hold + CHAPTER.headIn, Math.max(hold + 0.6, tB), 1040);
+    const sts: Statement[] = s.scene.payload.statements || [];
+    if (!sts.length) headline(ctx, t, a, b, M, HEAD_Y, 64, L.col, hold + CHAPTER.headIn, Math.max(hold + 0.6, tB), 1040);
+    else {
+      // the statement of the beat on screen now; the previous one gives way as the next is written
+      const bs = beatsOf(s);
+      const at = sts.map((st) => {
+        const bt = beat(bs, st.at);
+        return (has(bt) ? bt.t0 : 0) - off;
+      });
+      let i = 0;
+      for (let j = 1; j < sts.length; j++) if (t >= at[j] - 0.15) i = j;
+      const t0 = i === 0 ? hold + CHAPTER.headIn : at[i] + 0.2;
+      if (i > 0) {
+        const out = 1 - tw(t, at[i] - 0.15, 0.3);
+        if (out > 0.01) {
+          ctx.save();
+          ctx.globalAlpha *= out;
+          headline(ctx, t, sts[i - 1].a, sts[i - 1].b, M, HEAD_Y, 64, L.col, -99, -99, 900);
+          statementSub(ctx, sts[i - 1].sub, 1);
+          ctx.restore();
+        }
+      }
+      if (i === 0 || t >= t0 - 0.05) {
+        headline(ctx, t, sts[i].a, sts[i].b, M, HEAD_Y, 64, L.col, t0, t0 + 0.35, 900);
+        statementSub(ctx, sts[i].sub, tw(t, t0 + 0.55, 0.5));
+      }
+    }
     ctx.restore();
   }
+}
+
+interface Statement { at: string; a: string; b: string; sub?: string }
+
+/** level 2: the one line under a stage's statement that says why it matters (one line, sized to fit) */
+function statementSub(ctx: Ctx, sub: string | undefined, a: number) {
+  if (!sub || a <= 0.01) return;
+  const size = fitSize(ctx, sub, FONT.eci, 500, 26, 900, 18);
+  if (mw(ctx, sub, SANS(500, size)) <= 900) {
+    txt(ctx, sub, M, HEAD_Y + 48, SANS(500, size), 'rgba(238,241,247,0.84)', 'left', a);
+    return;
+  }
+  // Round 12: too long for one line even at the smallest size: two lines, never under what stands to the right
+  const f2 = fitWrap(ctx, sub, FONT.eci, 500, 22, 900, 2, 17, 1.18);
+  f2.lines.forEach((ln, j) => txt(ctx, ln, M, HEAD_Y + 44 + j * f2.lh, f2.f, 'rgba(238,241,247,0.84)', 'left', a));
 }
 
 /** a place in the world: a pillar of light, a point, and (when named) a glass label */
@@ -884,6 +1081,7 @@ function beacon(ctx: Ctx, p: Pt, text: string, col: string, a: number, t: number
   rr(ctx, bx, by, w, 42, 21);
   ctx.fillStyle = 'rgba(20,24,33,0.86)';
   ctx.fill();
+  mark(ctx, 'label', bx, by, w, 42);
   ctx.lineWidth = 1.3;
   ctx.strokeStyle = rgba(col, 0.25 + 0.5 * fl);
   ctx.stroke();
@@ -894,7 +1092,7 @@ function beacon(ctx: Ctx, p: Pt, text: string, col: string, a: number, t: number
 
 /** an example the narrator gives, on glass, labelled illustrative */
 function note(s: SceneCtx, text: string, x: number, y: number, w: number, a: number, col: string, head: string, fromBottom = false) {
-  if (!text || a <= 0.01) return;
+  if (!text || a <= 0.01 || (s.plan as any).delivery === 'captions') return;
   const { ctx } = s;
   const ft = fitWrap(ctx, text, FONT.eci, 500, 25, w - 56, 6, 19, 1.34);
   const h = 84 + ft.lines.length * ft.lh;
@@ -914,7 +1112,7 @@ const exHead = (s: SceneCtx) => (s.plan.company.industry_label ? `Example · ${s
 
 /** the gateway at the end of a level: an arch of light that opens onto the next level's sky */
 function gateway(s: SceneCtx, k: number, p: number) {
-  if (p <= 0.001) return;
+  if (p <= 0.001 || s.noGate) return;
   const { ctx, t } = s;
   const L = lv(s.plan, k);
   const N = lv(s.plan, Math.min(6, k + 1));
@@ -954,7 +1152,7 @@ function gateway(s: SceneCtx, k: number, p: number) {
   neon(ctx, () => arch(), mix(L.col || N.col, N.glow, 0.5), 3, p);
   glow(ctx, x, by - h * 0.45, h * 1.1, N.glow, 0.26 * p);
   ctx.restore();
-  mono(ctx, k < 6 ? `Level ${k + 1}  ·  ${N.name}` : '', x, by + 56, rgba(mix(N.glow, '#ffffff', 0.4), 1), 17, tw(p, 0.55, 0.45), 'center');
+  mono(ctx, k < 6 ? `Stage ${k + 1}  ·  ${N.name}` : '', x, by + 56, rgba(mix(N.glow, '#ffffff', 0.4), 1), 17, tw(p, 0.55, 0.45), 'center', W - 2 * M);
 }
 
 // ===================================================================== scene 1: arrival in the visitor's world
@@ -975,7 +1173,7 @@ const arrival: Renderer = (s) => {
   const tWorld = has(bEnter) ? bEnter.t0 : Math.max(tName + 2.2, (has(bCh) ? bCh.t0 : D * 0.35) - 0.4);
   const tPain = has(bPain) ? bPain.t0 : D * 0.55;
   const tHook = has(bHook) ? bHook.t0 : D - 4;
-  const tEnters = wordAt(s, bHook, /nebula enters/, 0.7);
+  const tEnters = wordAt(s, bHook, /nebula enters|nebula/, 0.7);
   // ECI's character arrives by the gateway at this moment (below); the challenge card has gone by then
   const tMeet = Math.min(tEnters + 0.5, voiceEnd(s) - 1.6);
   const tilt = 1 - E.io(tw(t, tWorld - 0.3, 1.8, E.linear));
@@ -987,7 +1185,7 @@ const arrival: Renderer = (s) => {
   const tileA = tw(t, tTile, 0.8, E.outCubic);
   const po0 = (tt: number) => E.io(tw(tt, tWorld - 0.5, 1.5, E.linear));
   const po = po0(t);
-  const push = 1 + 0.05 * E.io(tw(t, tTile, Math.max(1, tWorld - 0.5 - tTile), E.linear)) * (1 - po0(t));
+  const push = 1; // the company's tile holds still (no zoom); it opens into the world as a window
   const TILE0 = { x: W / 2 - 390, y: 236, w: 780, h: 356 };
   const TILE = { x: W / 2 - (TILE0.w * push) / 2, y: TILE0.y + TILE0.h / 2 - (TILE0.h * push) / 2, w: TILE0.w * push, h: TILE0.h * push };
   const R = {
@@ -1003,7 +1201,7 @@ const arrival: Renderer = (s) => {
   }
   ctx.globalAlpha *= po > 0.001 ? 1 : tileA;
   const anchors = environment(s, 0, {
-    cam, world: 'scatter', worldA: tw(t, tWorld - 0.6, 1.4, E.linear), build: tw(t, tWorld - 0.4, 1.8, E.io), // the world is there as we arrive
+    cam, world: 'scatter', worldA: tw(t, tWorld - 0.6, 1.4, E.linear) * 0.35 * (1 - tw(t, tWorld + 1.2, 1.2)), build: tw(t, tWorld - 0.4, 1.8, E.io), // the world is there as we arrive (quiet: the industry diorama carries the picture)
     by: 905, ws: 0.92, dim: 0.35 + 0.15 * tilt,
   });
   if (po < 0.999) {
@@ -1051,6 +1249,18 @@ const arrival: Renderer = (s) => {
   eciMark(ctx, x0 + nebW + gap + lh * 0.5, ly, lh * 0.46, pal, t, ea, false);
   txt(ctx, 'ECI', x0 + nebW + gap + lh * 1.08, ly + lh * 0.3, SANS(800, lh * 0.82), INK, 'left', ea);
 
+  // first, the welcome to NEBULA ECI itself (before the visitor's company is greeted)
+  const bWel = beat(bs, 'welcome');
+  if (has(bWel)) {
+    const wa = tw(t, 0.9, 0.6) * (1 - tw(t, tTile - 0.3, 0.6));
+    if (wa > 0.01) {
+      ctx.save();
+      ctx.globalAlpha *= wa;
+      kin(ctx, 'Welcome to NEBULA ECI', W / 2, 500, t, { family: FONT.eci, size: 92, weight: 800, t0: 1.0, fill: INK, st: 0.03, align: 'center' });
+      txt(ctx, 'Let’s explore how intelligent operations can transform your business.', W / 2, 580, SANS(500, 34), 'rgba(238,241,247,0.86)', 'center', tw(t, 1.9, 0.6));
+      ctx.restore();
+    }
+  }
   // the visitor's company, named as the narrator greets it; it steps aside as we enter its world
   const move = E.io(tw(t, tWorld - 0.4, 1.3, E.linear));
   const greetName = pl.verified || pl.name !== 'Welcome';
@@ -1061,13 +1271,10 @@ const arrival: Renderer = (s) => {
   const name = pl.name || 'Welcome';
   // centred: logo in the tile (455), name 690 · aside (top-left grid): logo 250, name 392
   const logoY = lerp(TILE.y + TILE.h / 2, 250, move);
-  // no logo (a new company, or the generic welcome): the tile holds the initials, the name sits below it as with a logo
+  // no approved logo (a new company, or none on record): the tile holds the company's exact name, never initials or
+  // any other stand-in mark
   const named = greetName && name !== 'Welcome';
-  const nameY = subj || named ? lerp(700, subj ? 392 : 300, move) : lerp(445, 300, move);
-  if (!subj && named) {
-    const ini = String(name).split(/\s+/).filter((w: string) => /^[A-Za-z0-9]/.test(w)).slice(0, 2).map((w: string) => w[0].toUpperCase()).join('');
-    txt(ctx, ini, W / 2, TILE.y + TILE.h / 2 + 58, SANS(800, 168), rgba(mix(AMBER, col, 0.3), 0.92), 'center', ca * (1 - move));
-  }
+  const nameY = subj ? lerp(700, 392, move) : lerp(named ? TILE.y + TILE.h / 2 + 4 : 445, 300, move);
   if (subj) {
     const sc = lerp(0.8, 0.48, move);
     const w = subj.width * sc;
@@ -1077,7 +1284,7 @@ const arrival: Renderer = (s) => {
     ctx.drawImage(subj, left ? cx : cx - w / 2, logoY - h / 2, w, h);
     ctx.restore();
   }
-  const nz = lerp(fitSize(ctx, name, FONT.eci, 800, 104, W - 2 * M, 54), fitSize(ctx, name, FONT.eci, 800, 64, 720, 36), move);
+  const nz = lerp(fitSize(ctx, name, FONT.eci, 800, 104, subj ? W - 2 * M : TILE0.w - 80, 40), fitSize(ctx, name, FONT.eci, 800, 64, 720, 36), move);
   kin(ctx, name, cx, nameY, t, { family: FONT.eci, size: nz, weight: 800, t0: tName, fill: INK, align: left ? 'left' : 'center', st: 0.02 });
   const sub = [pl.kicker, pl.place].filter(Boolean).join('  ·  ');
   mono(ctx, sub, cx, nameY + 48, col, 19, tw(t, tName + 0.5, 0.5), left ? 'left' : 'center', left ? 720 : W - 2 * M);
@@ -1093,13 +1300,91 @@ const arrival: Renderer = (s) => {
     let px = left ? M : W / 2 - total / 2;
     const py = nameY + (pl.status_tag ? 130 : 92);
     prods.forEach((p, i) => {
-      const a = tw(t, t0 + i * step, 0.5, E.outCubic) * (1 - tw(t, tPain - 0.6, 0.5));
+      // without a challenge card the products stay until NEBULA enters
+      const a = tw(t, t0 + i * step, 0.5, E.outCubic) * (1 - tw(t, (pl.pain ? tPain : tEnters + 1) - 0.6, 0.5));
       if (left && px + ws[i] > M + 760) return;
       chip(ctx, p, px, py, { fill: rgba(col, 0.1), stroke: rgba(col, 0.45), text: INK, size: 20, alpha: a });
       px += ws[i] + 10;
     });
   }
 
+  // the verified profile, in the company's own words (verified companies only), under its name and products
+  if (pl.verified && pl.detail) {
+    const da = tw(t, has(bDetail) ? bDetail.t0 + 0.2 : tWorld + 1, 0.6) * (1 - tw(t, tEnters - 0.6, 0.6)) * clamp(move * 2 - 1);
+    if (da > 0.01) {
+      const py0 = nameY + (pl.status_tag ? 130 : 92) + ((pl.products || []).length ? 62 : 0);
+      const df = fitWrap(ctx, pl.detail, FONT.eci, 500, 24, 740, 3, 18, 1.32);
+      df.lines.forEach((ln, j) => txt(ctx, ln, M, py0 + j * df.lh, df.f, 'rgba(238,241,247,0.86)', 'left', da));
+    }
+  }
+  // ---- the company's world, brought to life: the sector's industry environment in 3D on the right (an industry
+  // example, labelled so), how work flows in this kind of business along the bottom left; then, as NEBULA enters,
+  // the information from every part of the work rises into ECI
+  const bFlow = beat(bs, 'flow');
+  const bHow = beat(bs, 'how');
+  const tFlow = has(bFlow) ? bFlow.t0 : tWorld + 2.5;
+  const tHow = has(bHow) ? bHow.t0 : tEnters + 3;
+  const fam = familyOf(plan.direction.world || '', hintOf(s));
+  const dA = tw(t, tWorld - 0.2, 1.0, E.outCubic);
+  let workPts: Pt[] = [];
+  if (dA > 0.01) {
+    const rising = tw(t, tEnters - 0.2, 1.2, E.io);
+    workPts = drawDiorama(ctx, fam, {
+      a: dA, t, cx: 1330, cy: 600, accent: col, build: tw(t, tWorld - 0.2, 3.2, E.linear),
+      labels: tw(t, tWorld + 1.6, 2.4, E.linear), dim: rising,
+    });
+    mono(ctx, pl.scene_label || 'Industry example', 1330, 940, DIM, 14, dA * (1 - rising), 'center');
+  }
+  // how work flows: the sector template's operations as one process line, a light travelling along it
+  const flow: string[] = (pl.flow || []).slice(0, 4);
+  const fA = tw(t, tFlow - 0.2, 0.6) * (1 - tw(t, tHow + 1.2, 0.8));
+  if (flow.length > 1 && fA > 0.01) {
+    const y = 760;
+    const xs = flow.map((_, i) => M + 40 + (i * 680) / (flow.length - 1));
+    ctx.save();
+    ctx.globalAlpha *= fA;
+    mono(ctx, pl.flow_label || 'How work flows · industry example', M, 668, col, 14);
+    ctx.strokeStyle = rgba(col, 0.35);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(xs[0], y);
+    ctx.lineTo(xs[xs.length - 1], y);
+    ctx.stroke();
+    const run = (t - tFlow) * 0.28;
+    const head = run - Math.floor(run);
+    const hx = lerp(xs[0], xs[xs.length - 1], head);
+    glow(ctx, hx, y, 26, AMBER, 0.9);
+    flow.forEach((f, i) => {
+      const a = tw(t, tFlow + i * 0.45, 0.5, E.outCubic);
+      const lit = Math.abs(hx - xs[i]) < 40 ? 1 : 0;
+      circ(ctx, xs[i], y, 30);
+      ctx.fillStyle = rgba(mix(col, '#0d1418', 0.7), a);
+      ctx.fill();
+      ctx.strokeStyle = rgba(lit ? AMBER : col, (0.6 + 0.4 * lit) * a);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      icon(ctx, industryIcon(f, fam), xs[i], y, 26, lit ? AMBER : mix(col, '#ffffff', 0.4), 1.8, a);
+      const lf = fitWrap(ctx, f, FONT.eci, 650, 20, 210, 2, 16, 1.2);
+      lf.lines.forEach((ln, j) => txt(ctx, ln, xs[i], y + 62 + j * lf.lh, lf.f, INK, 'center', a));
+    });
+    ctx.restore();
+  }
+  // as NEBULA enters: the information of every part of the work rises into ECI
+  const up = tw(t, tEnters - 0.1, 1.0) * (1 - tw(t, tMeet + 2.5, 1.0));
+  if (up > 0.01 && workPts.length) {
+    const to: Pt = [W / 2 + 40, 150];
+    workPts.forEach((p, i) => {
+      const path = bez(p, [p[0], p[1] - 200], [to[0] + (p[0] - to[0]) * 0.3, to[1] + 160], to, 30);
+      neon(ctx, () => trim(ctx, path, 0, tw(t, tEnters + i * 0.15, 0.9, E.io)), col, 1.6, 0.55 * up);
+      for (let m = 0; m < 2; m++) {
+        const ph = (t * 0.5 + i * 0.21 + m * 0.5) % 1;
+        if (t > tEnters + 0.8) glow(ctx, ...along(path, ph), 16, AMBER, 0.85 * up * Math.sin(Math.PI * ph));
+      }
+    });
+  }
+  // what ECI is, written large as it is explained (the reference films' two-tone line)
+  const hA = tw(t, tHow - 0.2, 0.6) * (1 - gateP(s));
+  if (hA > 0.01) headline(ctx, t, 'Your own', 'central intelligence.', W / 2 + 120, 300, 58, col, tHow - 0.2, tHow + 0.4, 1200, 'center');
   // the information behind the work: places in the world, lit one by one, not yet connected
   const papers: string[] = (pl.papers || []).slice(0, 5);
   const tSrc = has(bCh) ? bCh.t0 : tWorld + 1;
@@ -1114,7 +1399,7 @@ const arrival: Renderer = (s) => {
     const fl = flick > 0 ? 1 - 0.35 * flick * (vn(t * 1.6 + i * 2.3, i) > 0.55 ? 1 : 0) : 1;
     bizDoc(ctx, p, spots[i][0], spots[i][1] - 30 - 78 - (1 - pa0) * 24, 118, pa0 * fl, (i % 2 ? 0.05 : -0.06) * (1 - 0.3 * pa0), { seed: i + 3 });
   });
-  mono(ctx, 'The information behind the work', W - M, 262, DIM, 15, tw(t, tSrc, 0.5) * (1 - tw(t, tEnters, 0.6)), 'right');
+  if (papers.length) mono(ctx, 'The information behind the work', W - M, 262, DIM, 15, tw(t, tSrc, 0.5) * (1 - tw(t, tEnters, 0.6)), 'right');
   // the challenge: the connections between them try to form, and break
   if (flick > 0.01) {
     for (let i = 0; i + 1 < spots.length; i++) {
@@ -1173,7 +1458,478 @@ const arrival: Renderer = (s) => {
   gateway(s, 0, gateP(s));
 };
 
+// ===================================================================== the five-second opening
+
+/** the opening's still layer (deep navy into teal, a floor grid for depth, a vignette), drawn once per size */
+let openBg: HTMLCanvasElement | null = null;
+function openingBackdrop(w: number, h: number, col: string) {
+  if (openBg && openBg.width === w && openBg.height === h && openBg.dataset.col === col) return openBg;
+  openBg = Object.assign(document.createElement('canvas'), { width: w, height: h });
+  openBg.dataset.col = col;
+  const g = openBg.getContext('2d')!;
+  g.scale(w / W, h / H);
+  const bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#040a14');
+  bg.addColorStop(0.55, '#06182a');
+  bg.addColorStop(1, '#072a32');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, W, H);
+  // the floor: a perspective grid that recedes to the horizon behind the company card
+  const hz = 640;
+  g.strokeStyle = rgba(mix(col, '#2fb5c4', 0.5), 0.13);
+  g.lineWidth = 1;
+  for (let i = -14; i <= 14; i++) {
+    g.beginPath();
+    g.moveTo(W / 2 + i * 40, hz);
+    g.lineTo(W / 2 + i * 260, H + 40);
+    g.stroke();
+  }
+  for (let j = 1; j < 11; j++) {
+    const y = hz + (H - hz) * (j / 10) ** 1.8;
+    g.globalAlpha = 0.25 + 0.75 * (j / 10);
+    g.beginPath();
+    g.moveTo(0, y);
+    g.lineTo(W, y);
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+  const hzG = g.createLinearGradient(0, hz - 80, 0, hz + 120);
+  hzG.addColorStop(0, 'rgba(47,181,196,0)');
+  hzG.addColorStop(0.45, 'rgba(47,181,196,0.10)');
+  hzG.addColorStop(1, 'rgba(47,181,196,0)');
+  g.fillStyle = hzG;
+  g.fillRect(0, hz - 80, W, 200);
+  const v = g.createRadialGradient(W / 2, H * 0.48, 300, W / 2, H * 0.5, 1150);
+  v.addColorStop(0, 'rgba(0,0,0,0)');
+  v.addColorStop(1, 'rgba(0,0,0,0.6)');
+  g.fillStyle = v;
+  g.fillRect(0, 0, W, H);
+  return openBg;
+}
+
+/** Stage 1, 0-5 s: "Welcome to NEBULA ECI", its supporting line and the visitor's company (approved logo and exact
+ *  name, or the exact name alone) on one composition, over deep navy with slow light and a floor for depth. It is the
+ *  whole introduction: the gateway into Phase 0 follows at once. */
+const opening: Renderer = (s) => {
+  const { ctx, t, pal, plan, assets } = s;
+  const pl = s.scene.payload;
+  const col = colOf(0, pal);
+  const sc = ctx.getTransform();
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(openingBackdrop(ctx.canvas.width, ctx.canvas.height, col), 0, 0);
+  ctx.restore();
+  ctx.setTransform(sc);
+  // slow light: two soft beams drifting across, and a breathing glow behind the company card
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  [[0.08, -0.35, '#2fb5c4'], [0.05, 0.15, col]].forEach(([sp, ph, c], i) => {
+    const x = lerp(-400, W + 400, ((t * (sp as number) + (ph as number) + 1) % 1.6) / 1.6);
+    const g = ctx.createLinearGradient(x - 260, 0, x + 260, 0);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(0.5, rgba(c as string, 0.07 + 0.03 * i));
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.save();
+    ctx.translate(x, 0);
+    ctx.transform(1, 0, -0.35, 1, 0, 0);
+    ctx.translate(-x, 0);
+    ctx.fillStyle = g;
+    ctx.fillRect(x - 260, 0, 520, H);
+    ctx.restore();
+  });
+  ctx.restore();
+  glow(ctx, 1480, 640, 560, col, 0.12 + 0.03 * Math.sin(t * 1.4));
+  if (s.bgOnly) return; // Round 12: the background layer ends here
+  // NEBULA × ECI, held at the top from the first frame
+  const ia = tw(t, 0, 0.35, E.outCubic);
+  const lh = 56;
+  const ly = 128;
+  const gap = 34;
+  const nebW = assets.nebulaLogo?.naturalWidth ? (assets.nebulaLogo.naturalWidth / assets.nebulaLogo.naturalHeight) * lh + lh * 0.56 : lh * 4;
+  const x0 = W / 2 - (nebW + gap + lh * 2.25) / 2;
+  nebulaLogo(ctx, assets.nebulaLogo, x0 + nebW / 2, ly, lh, ia);
+  ctx.fillStyle = rgba(INK, 0.35 * ia);
+  ctx.fillRect(x0 + nebW + gap / 2 - 1, ly - lh * 0.45, 2, lh * 0.9);
+  eciMark(ctx, x0 + nebW + gap + lh * 0.5, ly, lh * 0.46, pal, t, ia, false);
+  txt(ctx, 'ECI', x0 + nebW + gap + lh * 1.08, ly + lh * 0.3, SANS(800, lh * 0.82), INK, 'left', ia);
+  // the industry environment on the right: the sector's own scene (an industry example, labelled so), built bottom-up
+  const dA = tw(t, 0.35, 0.7, E.outCubic);
+  if (dA > 0.01) {
+    drawDiorama(ctx, familyOf(plan.direction.world || '', hintOf(s)), {
+      a: dA, t, cx: 1480, cy: 640, accent: col, build: tw(t, 0.35, 1.8, E.linear), labels: tw(t, 1.6, 1.0, E.linear), dim: 0,
+    });
+    mono(ctx, `Industry example  ·  ${pl.kicker || pl.sector || ''}`.replace(/\s+·\s+$/, ''), 1480, 960, DIM, 15, tw(t, 1.4, 0.5), 'center', 640);
+  }
+  // level 1 + 2 text, left: the welcome and its supporting line
+  kin(ctx, 'Welcome to NEBULA ECI', M, 330, t, { family: FONT.eci, size: 84, weight: 800, t0: 0.2, fill: INK, st: 0.022 });
+  txt(ctx, 'Let’s explore how intelligent operations can transform your business.', M, 392 + (1 - tw(t, 0.7, 0.5)) * 10, SANS(500, 28), 'rgba(238,241,247,0.88)', 'left', tw(t, 0.7, 0.5));
+  // the company card, under it: approved logo, exact name (or the sector when no name was given), verified industry
+  // and place, one verified line, the evidence tag. Unverified names are labelled by the tag; nothing is invented.
+  const ca = tw(t, 1.0, 0.6, E.outCubic);
+  if (ca > 0.01) {
+    const greetName = pl.verified || pl.name !== 'Welcome';
+    const name = greetName ? pl.name : pl.kicker || '';
+    const subj = assets.logo && greetName ? brandSubject(plan, assets, pal, 320, 110) : null;
+    const kick = (greetName ? [pl.kicker, pl.place] : [pl.place]).filter(Boolean).join('  ·  ');
+    const detail = pl.verified && pl.detail ? pl.detail : '';
+    const cw = 800;
+    const tw0 = cw - 96;
+    // the name on one line, as large as fits (down to 34 px); only a name too long for that wraps onto two lines
+    // (Round 12: long sector names ran out of the card into the industry scene)
+    const nz1 = name ? fitSize(ctx, name, FONT.eci, 800, 64, tw0, 34) : 0;
+    const nameLines = !name ? [] : mw(ctx, name, SANS(800, nz1)) <= tw0 ? [name] : fitWrap(ctx, name, FONT.eci, 800, 46, tw0, 2, 30, 1.1).lines;
+    const nzz = nameLines.length > 1 ? fitWrap(ctx, name, FONT.eci, 800, 46, tw0, 2, 30, 1.1).size : nz1;
+    const extra = nameLines.length > 1 ? Math.round(nzz * 1.1) : 0;
+    const ch = 150 + extra + (subj ? 120 : 0) + (detail ? 40 : 0) + (pl.status_tag ? 40 : 0);
+    const cx0 = M;
+    const cy0 = 452 + (1 - ca) * 24;
+    glass(ctx, cx0, cy0, cw, ch, ca, col);
+    ctx.save();
+    ctx.globalAlpha *= ca;
+    ctx.fillStyle = col;
+    ctx.fillRect(cx0, cy0 + 28, 4, ch - 56);
+    const tx = cx0 + 48;
+    let y = cy0 + 40;
+    if (subj) {
+      const k = Math.min(1, 320 / subj.width, 110 / subj.height);
+      ctx.drawImage(subj, tx, y, subj.width * k, subj.height * k);
+      y += 120;
+    }
+    if (name) {
+      nameLines.forEach((ln, j) => kin(ctx, ln, tx, y + 48 + j * Math.round(nzz * 1.1), t, { family: FONT.eci, size: nzz, weight: 800, t0: 1.05 + j * 0.25, fill: INK, st: 0.015 }));
+      y += 66 + extra;
+    }
+    if (kick) {
+      mono(ctx, kick, tx, y + 22, mix(col, '#ffffff', 0.25), 17, tw(t, 1.4, 0.5), 'left', tw0);
+      y += 40;
+    }
+    if (detail) {
+      const df = fitWrap(ctx, detail, FONT.eci, 500, 21, tw0, 1, 16, 1.3);
+      txt(ctx, df.lines[0] + (df.lines.length > 1 ? '…' : ''), tx, y + 24, df.f, 'rgba(238,241,247,0.86)', 'left', tw(t, 1.6, 0.5));
+      y += 40;
+    }
+    ctx.restore();
+    if (pl.status_tag) evidenceTag(ctx, s.scene.evidence_level || 'UNKNOWN', pl.status_tag, tx, y + 22, pal, ca * tw(t, 1.6, 0.5), 'left');
+    // one slow light sweep across the card as the company is named
+    const sw = tw(t, 1.5, 1.6, E.io);
+    if (sw > 0 && sw < 1) {
+      ctx.save();
+      rr(ctx, cx0, cy0, cw, ch, 22);
+      ctx.clip();
+      const sx = lerp(cx0 - 260, cx0 + cw + 260, sw);
+      const g = ctx.createLinearGradient(sx - 160, 0, sx + 160, 0);
+      g.addColorStop(0, 'rgba(255,255,255,0)');
+      g.addColorStop(0.5, rgba(AMBER, 0.14));
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(cx0, cy0, cw, ch);
+      ctx.restore();
+    }
+  }
+};
+
 // ===================================================================== level 1: understand, then lay the ground
+
+/** an icon for an outcome worth naming (reference and general outcomes) */
+function outcomeIcon(name: string) {
+  const n = name.toLowerCase();
+  return /optimis/.test(n) ? 'gear' : /downtime/.test(n) ? 'wrench' : /supply/.test(n) ? 'truck' : /product dev/.test(n) ? 'spark'
+    : /connected/.test(n) ? 'globe' : /decision/.test(n) ? 'chart' : /visib/.test(n) ? 'gauge' : /search/.test(n) ? 'clock'
+      : /service/.test(n) ? 'people' : /knowledge/.test(n) ? 'db' : 'check';
+}
+
+/** what kind of application a data source is, so its window shows what that application looks like */
+function sysKind(name: string) {
+  const n = name.toLowerCase();
+  return /erp|sap/.test(n) ? 'erp' : /crm|sales/.test(n) ? 'crm' : /financ|account|billing|tally/.test(n) ? 'fin'
+    : /inventor|stock|wms|warehouse/.test(n) ? 'inv' : /quality|qms|lims/.test(n) ? 'qual' : /excel|sheet/.test(n) ? 'xls'
+      : /mail/.test(n) ? 'mail' : /ticket|helpdesk|service desk/.test(n) ? 'ticket' : /fleet|tms|transport|gps/.test(n) ? 'fleet'
+        : /maint|cmms/.test(n) ? 'wo' : /repo|code|ci\/cd|git/.test(n) ? 'code' : /weigh/.test(n) ? 'weigh'
+          : /telemetry|iot|machine|sensor|scada|plant|mes|control/.test(n) ? 'live' : /wiki|doc|portal/.test(n) ? 'doc' : 'erp';
+}
+const SYS_ICON: Record<string, string> = { erp: 'db', crm: 'people', fin: 'coin', inv: 'box', qual: 'check', xls: 'chart', mail: 'mail', ticket: 'chat', fleet: 'truck', wo: 'wrench', code: 'code', weigh: 'gauge', live: 'gauge', doc: 'doc' };
+const REC_VER = ['12 Park Road', '12, Park Rd.', 'Plot 12, Park Rd'];
+const VER_COL = ['#d08a3c', '#b25bd0', '#c9c35a'];
+
+/** one application window: title bar, a body that looks like that application, and the shared record's row */
+function sysWindow(ctx: Ctx, x: number, y: number, w: number, h: number, name: string, col: string, t: number, a: number, ver: number, agreed: number) {
+  if (a <= 0.01) return;
+  const kind = sysKind(name);
+  ctx.save();
+  ctx.globalAlpha *= a;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.5)';
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetY = 10;
+  rr(ctx, x, y, w, h, 12);
+  ctx.fillStyle = 'rgba(13,17,25,0.95)';
+  ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = rgba(col, 0.32);
+  ctx.lineWidth = 1;
+  rr(ctx, x, y, w, h, 12);
+  ctx.stroke();
+  // title bar
+  ctx.fillStyle = 'rgba(255,255,255,0.04)';
+  ctx.fillRect(x + 1, y + 1, w - 2, 30);
+  [0, 1, 2].forEach((k) => {
+    circ(ctx, x + 16 + k * 12, y + 16, 3.2);
+    ctx.fillStyle = 'rgba(238,241,247,0.22)';
+    ctx.fill();
+  });
+  const own = industryIcon(name);
+  icon(ctx, own !== 'spark' && own !== 'db' ? own : SYS_ICON[kind] || 'db', x + 62, y + 16, 15, mix(col, '#ffffff', 0.4), 1.4);
+  txt(ctx, name, x + 78, y + 21, SANS(650, 14), 'rgba(238,241,247,0.9)');
+  // the body: what this application looks like (muted, so the record reads first)
+  const bx = x + 14;
+  const by = y + 42;
+  const bw = w - 28;
+  const bh = h - 42 - 52;
+  const ink = (k: number) => `rgba(238,241,247,${k})`;
+  ctx.fillStyle = ink(0.14);
+  if (kind === 'erp' || kind === 'xls' || kind === 'wo' || kind === 'doc') {
+    const rows = Math.max(2, Math.floor(bh / 18));
+    ctx.fillStyle = ink(0.1);
+    ctx.fillRect(bx, by, bw, 12);
+    for (let r = 0; r < rows - 1; r++) {
+      const yy = by + 18 + r * 18;
+      ctx.fillStyle = ink(0.16);
+      ctx.fillRect(bx, yy, bw * 0.3, 6);
+      ctx.fillRect(bx + bw * 0.36, yy, bw * 0.28, 6);
+      if (kind === 'wo') {
+        rr(ctx, bx + bw * 0.74, yy - 3, bw * 0.24, 12, 6);
+        ctx.fillStyle = rgba(r % 3 === 0 ? AMBER : col, 0.35);
+        ctx.fill();
+      } else ctx.fillRect(bx + bw * 0.7, yy, bw * 0.22, 6);
+      if (kind === 'xls') {
+        ctx.fillStyle = ink(0.06);
+        ctx.fillRect(bx, yy + 9, bw, 1);
+      }
+    }
+  } else if (kind === 'crm') {
+    circ(ctx, bx + 18, by + 18, 16);
+    ctx.fillStyle = ink(0.16);
+    ctx.fill();
+    ctx.fillRect(bx + 44, by + 8, bw * 0.4, 8);
+    ctx.fillRect(bx + 44, by + 22, bw * 0.25, 6);
+    for (let r = 0; r < 2; r++) ctx.fillRect(bx, by + 46 + r * 14, bw * (0.8 - r * 0.2), 6);
+  } else if (kind === 'fin' || kind === 'weigh') {
+    const n = 8;
+    for (let k = 0; k < n; k++) {
+      const hh = (0.3 + 0.6 * vn(k * 1.7, 4)) * (bh - 6);
+      ctx.fillStyle = rgba(col, 0.32);
+      ctx.fillRect(bx + (k * bw) / n + 3, by + bh - hh, bw / n - 8, hh);
+    }
+  } else if (kind === 'inv') {
+    for (let r = 0; r < 2; r++) for (let k = 0; k < 6; k++) {
+      const cw2 = bw / 6 - 6;
+      const lvlv = vn(r * 7 + k, 2);
+      ctx.fillStyle = ink(0.08);
+      ctx.fillRect(bx + k * (cw2 + 6), by + r * (bh / 2), cw2, bh / 2 - 6);
+      ctx.fillStyle = rgba(lvlv < 0.25 ? AMBER : col, 0.4);
+      ctx.fillRect(bx + k * (cw2 + 6), by + r * (bh / 2) + (bh / 2 - 6) * (1 - lvlv), cw2, (bh / 2 - 6) * lvlv);
+    }
+  } else if (kind === 'qual' || kind === 'live') {
+    ctx.strokeStyle = ink(0.12);
+    ctx.setLineDash([4, 5]);
+    [0.2, 0.8].forEach((q) => {
+      ctx.beginPath();
+      ctx.moveTo(bx, by + bh * q);
+      ctx.lineTo(bx + bw, by + bh * q);
+      ctx.stroke();
+    });
+    ctx.setLineDash([]);
+    ctx.strokeStyle = rgba(col, 0.7);
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let k = 0; k <= 30; k++) {
+      const u = k / 30;
+      const v = kind === 'live' ? 0.5 + 0.28 * Math.sin(u * 14 + t * 2.4) * Math.cos(u * 5) : 0.5 + 0.25 * (vn(k * 0.9, 6) - 0.5) * 2;
+      if (k) ctx.lineTo(bx + u * bw, by + bh * v);
+      else ctx.moveTo(bx + u * bw, by + bh * v);
+    }
+    ctx.stroke();
+  } else if (kind === 'mail' || kind === 'ticket') {
+    const rows = Math.max(2, Math.floor(bh / 20));
+    for (let r = 0; r < rows; r++) {
+      const yy = by + r * 20;
+      circ(ctx, bx + 5, yy + 5, 3.5);
+      ctx.fillStyle = r === 0 ? rgba(col, 0.8) : ink(0.2);
+      ctx.fill();
+      ctx.fillStyle = ink(0.16);
+      ctx.fillRect(bx + 16, yy + 2, bw * 0.3, 6);
+      ctx.fillRect(bx + 16 + bw * 0.34, yy + 2, bw * 0.5, 6);
+    }
+  } else if (kind === 'fleet') {
+    ctx.strokeStyle = rgba(col, 0.35);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(bx, by + bh * 0.8);
+    ctx.bezierCurveTo(bx + bw * 0.3, by, bx + bw * 0.6, by + bh, bx + bw, by + bh * 0.2);
+    ctx.stroke();
+    for (let k = 0; k < 3; k++) {
+      const u = (t * 0.06 + k / 3) % 1;
+      const p = [bx + u * bw, by + bh * (0.8 - 0.6 * u) + Math.sin(u * 6) * 8];
+      circ(ctx, p[0], p[1], 4);
+      ctx.fillStyle = AMBER;
+      ctx.fill();
+    }
+  } else if (kind === 'code') {
+    const rows = Math.max(2, Math.floor(bh / 14));
+    for (let r = 0; r < rows; r++) {
+      ctx.fillStyle = r % 3 === 0 ? rgba(col, 0.45) : ink(0.16);
+      ctx.fillRect(bx + (r % 4) * 12, by + r * 14, bw * (0.25 + 0.5 * vn(r, 8)), 5);
+    }
+  }
+  // the shared record: "Customer · address", in this application's own version
+  const ry = y + h - 44;
+  const vc = agreed > 0.5 ? '#2ea06e' : VER_COL[ver % 3];
+  rr(ctx, x + 10, ry, w - 20, 34, 8);
+  ctx.fillStyle = rgba(vc, 0.12);
+  ctx.fill();
+  ctx.strokeStyle = rgba(vc, 0.7);
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  mono(ctx, 'CUSTOMER · ADDRESS', x + 22, ry + 22, 'rgba(238,241,247,0.6)', 12);
+  const val = agreed > 0.5 ? REC_VER[0] : REC_VER[ver % 3];
+  txt(ctx, val, x + w - 22, ry + 24, SANS(700, 18), agreed > 0.5 ? '#bfeeda' : '#fff4e0', 'right');
+  ctx.restore();
+}
+
+/** Phase 1: application windows in conflict, then fed into a layered data platform (isometric planes) */
+function systemsShot(ctx: Ctx, t: number, col: string, srcs: string[], tP1: number, tUnify: number, tLake: number, platform: string) {
+  const n = srcs.length;
+  const m = E.io(tw(t, tUnify, 1.0, E.linear)); // 0: the systems side by side, 1: aside, feeding the platform
+  const cx = 960;
+  const baseY = 770;
+  // grid while in conflict → two columns beside the platform
+  const slot = (i: number) => {
+    const g = { x: 150 + (i % 3) * 600, y: 360 + Math.floor(i / 3) * 290, w: 420, h: 236 };
+    const side = i % 2;
+    const row = Math.floor(i / 2);
+    const c = { x: side ? W - 120 - 330 : 120, y: 330 + row * 200, w: 330, h: 180 };
+    return { x: lerp(g.x, c.x, m), y: lerp(g.y, c.y, m), w: lerp(g.w, c.w, m), h: lerp(g.h, c.h, m) };
+  };
+  const agreed = tw(t, tLake + 1.2, 0.4);
+  const boxes = srcs.map((_, i) => slot(i));
+  // the conflict: dashed links between windows holding different versions, flickering; one question
+  const conflict = tw(t, tP1 + 0.9, 0.5) * (1 - m);
+  if (conflict > 0.01) {
+    const pairs = ([[0, 1], [1, 2], [3, 4], [4, 5], [0, 4], [2, 4]] as [number, number][]).filter(([a2, b2]) => a2 < n && b2 < n);
+    pairs.forEach(([a2, b2], k) => {
+      const A = boxes[a2];
+      const B = boxes[b2];
+      const p: Pt = [A.x + A.w / 2, A.y + A.h - 26];
+      const q: Pt = [B.x + B.w / 2, B.y + B.h - 26];
+      const w = 0.35 + 0.65 * Math.abs(Math.sin(t * 2.1 + k * 1.3));
+      ctx.save();
+      ctx.strokeStyle = rgba('#ff8a7a', 0.5 * conflict * w);
+      ctx.setLineDash([6, 8]);
+      ctx.lineDashOffset = -t * 20;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(p[0], p[1]);
+      ctx.quadraticCurveTo((p[0] + q[0]) / 2, Math.min(p[1], q[1]) - 50, q[0], q[1]);
+      ctx.stroke();
+      ctx.restore();
+      const mx = (p[0] + q[0]) / 2;
+      const my = (p[1] + q[1]) / 2 - 25;
+      circ(ctx, mx, my, 12);
+      ctx.fillStyle = rgba('#2a1414', 0.95 * conflict);
+      ctx.fill();
+      ctx.strokeStyle = rgba('#ff8a7a', 0.8 * conflict);
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      txt(ctx, '≠', mx, my + 6, SANS(800, 17), rgba('#ffb4a8', conflict), 'center');
+    });
+    txt(ctx, 'One customer  ·  three addresses  ·  which one is right?', W / 2, 960, SANS(650, 24), rgba('#ffb4a8', conflict), 'center');
+  }
+  // the platform: four translucent planes stacked bottom-up, each a layer of the foundation
+  const LAYERS = ['Ingest', 'Clean & match', 'Govern & secure', 'Serve'];
+  const LCOL = [col, '#5aa9e6', '#7fe0b0', AMBER];
+  const pw = 250;
+  const pd = 105;
+  const plane = (y: number, a: number, c: string, label: string, i: number) => {
+    if (a <= 0.01) return;
+    ctx.save();
+    ctx.globalAlpha *= a;
+    ctx.beginPath();
+    ctx.moveTo(cx - pw, y);
+    ctx.lineTo(cx, y - pd);
+    ctx.lineTo(cx + pw, y);
+    ctx.lineTo(cx, y + pd);
+    ctx.closePath();
+    ctx.fillStyle = rgba(c, 0.12);
+    ctx.fill();
+    ctx.strokeStyle = rgba(c, 0.85);
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    // the plane's grid: it holds structured data
+    ctx.strokeStyle = rgba(c, 0.16);
+    ctx.lineWidth = 1;
+    for (let k = 1; k < 4; k++) {
+      const u = k / 4;
+      ctx.beginPath();
+      ctx.moveTo(lerp(cx - pw, cx, u), lerp(y, y - pd, u));
+      ctx.lineTo(lerp(cx, cx + pw, u), lerp(y + pd, y, u));
+      ctx.moveTo(lerp(cx - pw, cx, u), lerp(y, y + pd, u));
+      ctx.lineTo(lerp(cx, cx + pw, u), lerp(y - pd, y, u));
+      ctx.stroke();
+    }
+    ctx.restore();
+    mono(ctx, label.toUpperCase(), cx + pw + 18, y + 5, rgba(c, a), 13, 1, 'left');
+    void i;
+  };
+  const pa = (i: number) => tw(t, tUnify + 0.35 + i * 0.22, 0.5, E.outCubic);
+  for (let i = 0; i < 4; i++) plane(baseY - i * 64 - (1 - pa(i)) * 20, pa(i), LCOL[i], LAYERS[i], i);
+  const stackA = pa(0);
+  if (stackA > 0.01) {
+    txt(ctx, platform, cx, baseY + pd + 52, SANS(800, 34), rgba(INK, stackA), 'center');
+    // data moves up through the layers
+    const beam = tw(t, tUnify + 1.2, 0.6);
+    if (beam > 0.01) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createLinearGradient(0, baseY, 0, baseY - 3 * 64);
+      g.addColorStop(0, rgba(col, 0));
+      g.addColorStop(1, rgba(mix(col, '#ffffff', 0.4), 0.6 * beam));
+      ctx.fillStyle = g;
+      ctx.fillRect(cx - 2, baseY - 3 * 64, 4, 3 * 64);
+      ctx.restore();
+      for (let k = 0; k < 3; k++) {
+        const ph = (t * 0.6 + k / 3) % 1;
+        glow(ctx, cx, baseY - ph * 3 * 64, 12, AMBER, 0.8 * beam * Math.sin(Math.PI * ph));
+      }
+    }
+  }
+  // every system feeds the platform: a channel from each window into the bottom layer, data moving along it
+  if (m > 0.05) {
+    boxes.forEach((B, i) => {
+      const left = i % 2 === 0;
+      const p: Pt = [left ? B.x + B.w : B.x, B.y + B.h / 2];
+      const q: Pt = [cx + (left ? -pw * 0.55 : pw * 0.55), baseY - 10];
+      const path = bez(p, [p[0] + (left ? 120 : -120), p[1]], [q[0] + (left ? -80 : 80), q[1] - 60], q, 24);
+      neon(ctx, () => trim(ctx, path, 0, tw(t, tUnify + 0.5 + i * 0.08, 0.6, E.io)), col, 1.4, 0.55 * m);
+      if (t > tUnify + 1.0) for (let k = 0; k < 2; k++) {
+        const ph = (t * 0.5 + i * 0.17 + k * 0.5) % 1;
+        glow(ctx, ...along(path, ph), 11, AMBER, 0.85 * m * Math.sin(Math.PI * ph));
+      }
+    });
+  }
+  // the windows, on top of their channels
+  srcs.forEach((src, i) => {
+    const B = boxes[i];
+    const a = tw(t, tP1 + i * 0.12, 0.45, E.outCubic);
+    sysWindow(ctx, B.x, B.y + (1 - a) * 16, B.w, B.h, src, col, t, a, i, agreed);
+  });
+  // one agreed record comes out of the top of the platform
+  const gr = tw(t, tLake + 0.8, 0.5, E.outBack);
+  if (gr > 0.01) {
+    const gy = baseY - 3 * 64 - pd - 46;
+    const r = chip(ctx, `Customer  ·  ${REC_VER[0]}  ·  one agreed version`, cx, gy, { fill: 'rgba(46,160,110,0.16)', stroke: 'rgba(46,160,110,0.8)', text: '#bfeeda', size: 19, alpha: gr, align: 'center', dot: '#2ea06e' });
+    void r;
+  }
+}
 
 const level1: Renderer = (s) => {
   const { ctx, t, D } = s;
@@ -1181,162 +1937,604 @@ const level1: Renderer = (s) => {
   const k = 1;
   const L = lv(s.plan, k);
   const bs = beatsOf(s);
-  const bLearn = beat(bs, 'learn');
-  const bEx = beat(bs, 'example');
-  const bFound = beat(bs, 'found');
-  const tFound = has(bFound) ? bFound.t0 : D * 0.6;
-  const tInteg = wordAt(s, bFound, /integration/, 0.85);
-  const real = tw(t, tInteg, 1.6, E.io);
-  const cam = camera(t, D, { push: 0.05, drift: 14 });
+  // three shots: Phase 0 (goals), Phase 1 (one data platform), the ladder from standardising to agents
+  const bP0 = beat(bs, 'p0');
+  const bQ = beat(bs, 'p0q');
+  const bP1 = beat(bs, 'p1');
+  const bLad = beat(bs, 'ladder');
+  const bCh1 = beat(bs, 'chaos');
+  const bS1 = beat(bs, 's1');
+  const tP0 = has(bP0) ? bP0.t0 : 0.4;
+  // the plan's own captions (Round 10): when the older per-idea beats are absent, every idea waits for its caption
+  const bWhat = beat(bs, 'what');
+  const bOut = beat(bs, 'o1');
+  const paced = !has(bQ) && has(bWhat);
+  const tQ = has(bQ) ? bQ.t0 : paced ? bWhat.t0 + 0.2 : Math.max(tP0 + 0.15, arrivalT(s) + CHAPTER.hold + CHAPTER.shrink * 0.6);
+  const tP1 = has(bP1) ? bP1.t0 : has(bCh1) ? bCh1.t0 : D * 0.5;
+  const tLad = has(bLad) ? bLad.t0 : has(bS1) ? bS1.t0 - 0.35 : D * 0.78;
+  const bJoin = beat(bs, 'lake');
+  const tUnify = has(bJoin) ? bJoin.t0 - 0.2 : wordAt(s, bP1, /unify/, 0.45);
+  const tNot = paced ? tQ + 2.2 : Math.max(wordAt(s, bQ, /\bnot\b/, 0.3), tQ + 0.7);
+  const tBut = paced ? tNot + 1.1 : Math.max(wordAt(s, bQ, /measurable/, 0.65), tNot + 0.75);
+  const real = 0; // the world stays a quiet drawing behind the 3D shots
+  const gp = gateP(s);
+  const cam = camera(t, D, { drift: 6 });
   const by = 800;
-  const anchors = environment(s, k, {
-    cam, world: 'real', wire: 1 - real, build: tw(t, 0.3, Math.max(2, (has(bLearn) ? bLearn.t1 : tFound) - 0.3), E.io),
-    by, ws: 0.84, dim: 0.3 - real * 0.12,
+  environment(s, k, {
+    cam, world: 'real', wire: 1 - real, build: tw(t, 0.3, Math.max(2, tP1 - 0.3), E.io), by, ws: 0.84, dim: 0.42 - real * 0.12,
   });
-  void anchors;
-  // the survey: a plane of light passes over the organisation as the narrator lists what NEBULA learns
-  const items: string[] = pl.understand || [];
-  const spoken = [/goals/, /people/, /workflows/, /systems/];
-  const tItem = items.map((_, i) => {
-    if (i < 4) return wordAt(s, bLearn, spoken[i], 0.55 + i * 0.1);
-    const b = has(bEx) ? bEx : bLearn;
-    return has(b) ? lerp(b.t0 + 0.4, Math.max(b.t0 + 1, b.t1 - 0.4), (i - 4) / 2) : D * 0.4;
-  });
-  const sx = (i: number) => lerp(M + 200, W - M - 200, i / Math.max(1, items.length - 1));
-  // the organisation NEBULA is learning about, from the level's first second ("Level one"): who it is, and a status
-  // that follows the narration: learning how it works, then establishing the foundation, then ready for what is next.
-  // Each thing understood is linked to it as it is named, so the map of the organisation builds with the voice.
-  {
-    const { plan, assets, pal } = s;
-    // the card follows the title introduction at once (title first, then who the level is about)
-    const cA = tw(t, titleSettled(s, 1), 0.4, E.outCubic);
-    const cx0 = 560;
-    const cy0 = 250;
-    const cw0 = 660;
-    const ch0 = 150;
-    const tiles0: string[] = pl.foundation || [];
-    const tLearnW = wordAt(s, bLearn, /learns/, 0.3);
-    const tileAt = tiles0.map((_, i) => (i < 4 ? wordAt(s, bFound, [/identity/, /access/, /governance/, /integration/][i], 0.45 + i * 0.12) : tInteg + 0.35 * (i - 3)));
-    const nItems = items.filter((_, i) => t >= tItem[i]).length;
-    const nTiles = tileAt.filter((x) => t >= x).length;
-    const establishing = has(bFound) && t >= tFound;
-    const ready = tiles0.length ? t >= tileAt[tileAt.length - 1] + 0.5 : t >= tInteg + 0.5;
-    items.forEach((_, i) => {
-      const la = tw(t, tItem[i] - 0.05, 0.35, E.outCubic) * (1 - real * 0.8) * cA;
-      if (la <= 0.01) return;
-      const to: Pt = [sx(i), (i % 2 ? 640 : 540) - (i % 2 ? 40 : 60) - 46];
-      const from: Pt = [lerp(cx0 + 40, cx0 + cw0 - 40, i / Math.max(1, items.length - 1)), cy0 + ch0];
-      ctx.save();
-      ctx.globalAlpha *= la * 0.55;
-      ctx.strokeStyle = rgba(L.col, 0.8);
-      ctx.setLineDash([4, 6]);
-      ctx.lineWidth = 1.4;
+  if (s.bgOnly) return; // Round 12: the background layer ends here
+  void titleSettled;
+
+  // ---- shot 1: Phase 0 · define AI goals. A horizon from today to five years out is drawn; the five-year question is
+  // written across it; "an AI-powered company" is struck out for measurable outcomes; then the outcomes worth naming
+  // (examples, not claims about the visitor) light up along the road, one by one
+  const bObj = beat(bs, 'p0obj');
+  // one caption for all outcomes: they rise one after another on it and then stand together (no hopping focus)
+  const oneOut = paced && has(bOut) && !has(beat(bs, 'o2'));
+  const tObj = has(bObj) ? bObj.t0 : oneOut ? bOut.t0 + 0.3 + 5 * 0.45 + 0.4 : tP1 - 1.2;
+  const p0A = tw(t, tP0 - 0.2, 0.6, E.outCubic) * (1 - tw(t, tP1 - 0.4, 0.6));
+  if (p0A > 0.01) {
+    ctx.save();
+    ctx.globalAlpha *= p0A;
+    // the road: today (left, low) → five years (right, high)
+    const road = bez([M + 40, 968], [640, 972], [1200, 930], [W - M - 40, 820], 64);
+    const draw = tw(t, tP0 + 0.1, 1.0, E.io);
+    neon(ctx, () => trim(ctx, road, 0, draw), L.col, 2.2, 0.75);
+    if (draw > 0.02) glow(ctx, ...along(road, draw), 30, mix(L.col, '#ffffff', 0.4), 0.6 * (1 - tw(t, tP0 + 1.2, 0.5)));
+    mono(ctx, 'Today', M + 40, 1004, DIM, 15, tw(t, tP0 + 0.2, 0.5));
+    mono(ctx, 'In five years', W - M - 40, 860, L.col, 15, tw(t, tP0 + 0.9, 0.4), 'right');
+    // the question, written large across the sky
+    const q = pl.p0?.question || '';
+    const qf = fitWrap(ctx, `“${q}”`, FONT.eci, 800, 64, 1640, 2, 40, 1.12);
+    const qy = 372;
+    qf.lines.forEach((ln, j) =>
+      kin(ctx, ln, W / 2, qy + j * qf.lh, t, { family: FONT.eci, size: qf.size, weight: 800, t0: Math.max(tQ - 0.1, tP0 + 0.6) + j * 0.45, fill: INK, st: 0.016, align: 'center' }));
+    // not … but …
+    const yN = qy + qf.lines.length * qf.lh + 30;
+    const notS = pl.p0?.not_ || 'An “AI-powered company”';
+    const fN = SANS(600, 34);
+    const na = tw(t, tNot - 0.1, 0.4);
+    const strike = tw(t, tNot + 0.5, 0.6, E.outCubic);
+    const wN = mw(ctx, notS, fN);
+    const xN = W / 2 - wN / 2 + 40;
+    mono(ctx, 'NOT', xN - 30, yN, DIM, 18, na, 'right');
+    txt(ctx, notS, xN, yN + 4, fN, DIM, 'left', na * (1 - 0.45 * strike));
+    if (strike > 0) {
+      ctx.fillStyle = rgba('#ff8a7a', 0.85 * na);
+      ctx.fillRect(xN - 6, yN - 7, (wN + 12) * strike, 3);
+    }
+    const butS = pl.p0?.but || 'Measurable business outcomes that create lasting value';
+    const fB = SANS(700, 40);
+    const ba = tw(t, tBut - 0.1, 0.5, E.outCubic);
+    const wB = mw(ctx, butS, fB);
+    const xB = W / 2 - Math.min(wB, 1400) / 2 + 40;
+    mono(ctx, 'BUT', xB - 30, yN + 68, AMBER, 18, ba, 'right');
+    txt(ctx, butS, xB, yN + 72 + (1 - ba) * 10, fB, AMBER, 'left', ba);
+    // the outcomes worth naming, rising from the road as milestones (labelled as examples); each is brought forward
+    // while its own caption explains it, then all five stand together for "the objective is business value"
+    const items: string[] = (pl.understand || []).slice(0, 5);
+    const oB = items.map((_, i) => beat(bs, `o${i + 1}`));
+    const i0 = tBut + 0.9;
+    const i1 = Math.max(i0 + 2.4, tObj - 0.4);
+    const oAt = (i: number) => (oneOut ? bOut.t0 + 0.3 + i * 0.45 : has(oB[i]) ? oB[i].t0 : lerp(i0, i1, items.length > 1 ? i / (items.length - 1) : 0));
+    mono(ctx, pl.understand_label || 'Outcomes worth naming · examples', M + 150, 1004, L.col, 15, tw(t, oAt(0) - 0.4, 0.5));
+    const allLit = tw(t, tObj - 0.2, 0.6);
+    items.forEach((it, i) => {
+      const u = 0.1 + (i / Math.max(1, items.length - 1)) * 0.74;
+      const at = oAt(i) - 0.15;
+      const a = tw(t, at, 0.5, E.outCubic);
+      if (a <= 0.01) return;
+      const next = i + 1 < items.length ? oAt(i + 1) - 0.25 : tObj - 0.2;
+      const focus = oneOut ? 0 : tw(t, at, 0.35) * (1 - tw(t, next, 0.35));
+      const hot = focus > 0.5;
+      const [px, py] = along(road, u);
+      const stem = 150 + (i % 2) * 80;
+      const top = py - stem * a;
+      // the stem and the milestone on the road
+      ctx.strokeStyle = rgba(hot ? AMBER : L.col, 0.55 * a);
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.moveTo(from[0], from[1]);
-      ctx.lineTo(lerp(from[0], to[0], la), lerp(from[1], to[1], la));
+      ctx.moveTo(px, py - 8);
+      ctx.lineTo(px, top + 34);
+      ctx.stroke();
+      circ(ctx, px, py, 6);
+      ctx.fillStyle = rgba(hot ? AMBER : mix(L.col, '#ffffff', 0.4), a);
+      ctx.fill();
+      circ(ctx, px, py, 12 + 3 * focus);
+      ctx.strokeStyle = rgba(hot ? AMBER : L.col, 0.5 * a);
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      if (hot) glow(ctx, px, py, 26, AMBER, 0.45 * focus);
+      // the icon tile: glass, thin line icon, its index
+      const lvl = Math.max(focus, allLit, 0.55);
+      const tsz = 74;
+      ctx.save();
+      ctx.globalAlpha *= a * lvl;
+      rr(ctx, px - tsz / 2, top - tsz / 2 + 4, tsz, tsz, 14);
+      ctx.fillStyle = 'rgba(12,16,24,0.86)';
+      ctx.fill();
+      ctx.strokeStyle = rgba(hot ? AMBER : L.col, hot ? 0.9 : 0.45);
+      ctx.lineWidth = 1.2;
       ctx.stroke();
       ctx.restore();
+      icon(ctx, outcomeIcon(it), px, top + 4, 36, hot ? '#ffd9a0' : mix(L.col, '#ffffff', 0.45), 1.6, a * lvl);
+      mono(ctx, String(i + 1).padStart(2, '0'), px, top - tsz / 2 - 10, hot ? AMBER : DIM, 14, a * lvl, 'center');
+      const f = fitWrap(ctx, it.split(' — ')[0], FONT.eci, 700, 25, 270, 2, 18, 1.2);
+      f.lines.forEach((ln, j) => txt(ctx, ln, px, top + tsz / 2 + 32 + j * f.lh, f.f, hot ? '#fff4e0' : INK, 'center', a * lvl));
     });
-    if (cA > 0.01) {
-      ctx.save();
-      ctx.translate(0, (1 - cA) * 16);
-      glass(ctx, cx0, cy0, cw0, ch0, cA, L.col);
-      ctx.globalAlpha *= cA;
-      // the logo when there is one (the wordmark fallback would only repeat the name written beside it)
-      let nx = cx0 + 24;
-      if (assets.logo) {
-        const subj = brandSubject(plan, assets, pal, 260, 120);
-        const sc = Math.min(170 / subj.width, 74 / subj.height);
-        ctx.drawImage(subj, cx0 + 24, cy0 + 20, subj.width * sc, subj.height * sc);
-        nx += subj.width * sc + 20;
-      }
-      const nm = fitWrap(ctx, plan.company.name || 'Your organisation', FONT.eci, 700, 34, cx0 + cw0 - 24 - nx, 1, 22);
-      txt(ctx, nm.lines[0] || '', nx, cy0 + 54, nm.f, INK);
-      const sub = plan.company.sub_industry || plan.company.industry_label || '';
-      if (sub) mono(ctx, sub, nx, cy0 + 84, L.col, 15, 1, 'left', cx0 + cw0 - 24 - nx);
-      const status = ready ? 'Ready for the next level' : establishing ? 'Establishing the foundation' : t >= tLearnW - 0.1 ? 'Learning how you really work' : 'Level 1  ·  your organisation first';
-      const prog = ready ? 1 : establishing ? 0.5 + 0.5 * (nTiles / Math.max(1, tiles0.length)) : 0.5 * (nItems / Math.max(1, items.length));
-      mono(ctx, status, cx0 + 24, cy0 + 126, establishing || ready ? AMBER : INK, 15, 1, 'left', 380);
-      const bx2 = cx0 + 420;
-      const bw2 = cw0 - 444;
-      rr(ctx, bx2, cy0 + 119, bw2, 7, 3);
-      ctx.fillStyle = 'rgba(238,241,247,0.12)';
-      ctx.fill();
-      rr(ctx, bx2, cy0 + 119, Math.max(7, bw2 * prog), 7, 3);
-      ctx.fillStyle = establishing || ready ? AMBER : L.col;
-      ctx.fill();
-      ctx.restore();
-    }
-  }
-  const s0 = has(bLearn) ? bLearn.t0 + 0.2 : 0.4;
-  const s1 = Math.max(s0 + 2, tItem[items.length - 1] + 0.3);
-  if (t > s0 && t < s1 + 0.4) {
-    const u = clamp((t - s0) / (s1 - s0));
-    const x = lerp(M, W - M, E.sine(u));
-    const a = 1 - tw(t, s1, 0.4);
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = a;
-    const g = ctx.createLinearGradient(x - 160, 0, x + 6, 0);
-    g.addColorStop(0, rgba(L.col, 0));
-    g.addColorStop(1, rgba(L.col, 0.2));
-    ctx.fillStyle = g;
-    ctx.fillRect(x - 160, 412, 166, by - 372); // below the organisation card
-    ctx.fillStyle = rgba(mix(L.col, '#ffffff', 0.5), 0.8);
-    ctx.fillRect(x, 412, 2, by - 372);
     ctx.restore();
   }
-  items.forEach((it, i) => {
-    const pt: Pt = [sx(i), i % 2 ? 640 : 540];
-    // on the word: front-loaded so the label reads as the word is spoken (most of it visible within 0.1 s)
-    const a = tw(t, tItem[i] - 0.05, 0.25, E.outCubic) * (1 - real * 0.8);
-    beacon(ctx, pt, it, L.col, a, t, i, { done: t > tItem[i] + 0.5, above: i % 2 ? 40 : 60 });
-  });
-  // the example, while it is given
-  note(s, exampleText(s), COL_X, 128, COL_W, has(bEx) ? tw(t, bEx.t0 - 0.1, 0.5) * (1 - tw(t, bEx.t1 - 0.2, 0.4)) : 0, L.col, exHead(s));
-  // the foundation rises under it, each block as it is named
+
+  // ---- shot 2: Phase 1 · the systems where the data lives, as the applications they are, each holding its own version
+  // of the same record (the conflict is shown, not described); then every system feeds one layered data platform and
+  // one agreed version of the record comes out of it
+  const srcs: string[] = (pl.sources || []).slice(0, 6);
+  const bLake = beat(bs, 'lake');
+  const bStd = beat(bs, 'std');
+  const tLake = has(bLake) && bLake.t0 > tUnify + 1.5 ? bLake.t0 : tUnify + 2.2;
+  const tStd = has(bStd) ? bStd.t0 : tLad;
+  const p1A = tw(t, tP1 - 0.2, 0.5) * (1 - tw(t, tStd - 0.35, 0.45)) * (1 - gp);
+  if (srcs.length && p1A > 0.01) {
+    ctx.save();
+    ctx.globalAlpha *= p1A;
+    systemsShot(ctx, t, L.col, srcs, tP1, tUnify, tLake, pl.platform || 'Unified data platform');
+    ctx.restore();
+  }
+
+  // ---- shot 3a: "a process that varies by person cannot be automated": each department's process runs differently
+  // for each person (wavering tracks, out of step); standardised, the tracks line up and move together
+  const procs: string[] = (pl.processes || []).slice(0, 5);
   const tiles: string[] = pl.foundation || [];
-  const named = [/identity/, /access/, /governance/, /integration/];
-  const n = Math.max(1, tiles.length);
-  const tw0 = (W - 2 * M - (n - 1) * 16) / n;
-  tiles.forEach((tl, i) => {
-    const at = i < 4 ? wordAt(s, bFound, named[i], 0.45 + i * 0.12) : tInteg + 0.35 * (i - 3);
-    const a = tw(t, at - 0.1, 0.6, E.outCubic);
-    if (a <= 0.01) return;
-    const x = M + i * (tw0 + 16);
-    const y = by + 34 + (1 - a) * 60;
+  const sB = tiles.map((_, i) => beat(bs, `s${i + 1}`));
+  const tS1 = has(sB[0]) ? sB[0].t0 : tLad + 3;
+  const p3A = tw(t, tStd - 0.2, 0.7) * (1 - tw(t, tLad - 0.2, 0.7)) * (1 - gp);
+  if (p3A > 0.01) {
     ctx.save();
-    ctx.globalAlpha *= a;
-    const g = ctx.createLinearGradient(0, y, 0, y + 92);
-    g.addColorStop(0, mix(L.sky[1], L.col, 0.26));
-    g.addColorStop(1, mix(L.sky[0], '#000000', 0.4));
-    rr(ctx, x, y, tw0, 92, 14);
-    ctx.fillStyle = g;
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(238,241,247,0.12)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.fillStyle = rgba(mix(L.col, '#ffffff', 0.35), 0.9);
-    ctx.fillRect(x + 14, y, tw0 - 28, 2);
-    glow(ctx, x + tw0 / 2, y, tw0 * 0.5, L.col, 0.16);
-    icon(ctx, ['user', 'lock', 'shield', 'db', 'box', 'shield'][i] || 'check', x + 36, y + 46, 22, L.col, 1.8);
-    const ft = fitWrap(ctx, tl, FONT.eci, 650, 24, tw0 - 80, 1, 16);
-    txt(ctx, ft.lines[0] || tl, x + 64, y + 54, ft.f, INK);
+    ctx.globalAlpha *= p3A;
+    const tFix = wordAt(s, bStd, /cannot|automated|standardise first/, 0.6);
+    const straight = tw(t, tFix + 0.3, 1.6, E.io);
+    const x0 = 560;
+    const x1 = 1640;
+    txt(ctx, straight > 0.5 ? 'One shared process' : 'The same process, run differently by each person', W / 2, 452, SANS(700, 34), straight > 0.5 ? mix(L.col, '#ffffff', 0.3) : INK, 'center');
+    procs.forEach((p, i) => {
+      const y = 540 + i * 100;
+      const a = tw(t, tStd + i * 0.18, 0.5);
+      txt(ctx, p, x0 - 30, y + 8, SANS(650, 24), INK, 'right', a);
+      for (let r = 0; r < 3; r++) {
+        ctx.beginPath();
+        for (let q = 0; q <= 40; q++) {
+          const u = q / 40;
+          const x = lerp(x0, x1, u);
+          const wob = Math.sin(u * (5 + r * 2.3) + i * 1.7 + r) * (14 + r * 5) * (1 - straight);
+          const yy = y + (r - 1) * 12 * (1 - straight) + wob;
+          if (q === 0) ctx.moveTo(x, yy);
+          else ctx.lineTo(x, yy);
+        }
+        ctx.strokeStyle = straight > 0.5 ? rgba(L.col, 0.8 * a) : rgba(['#d08a3c', '#b25bd0', '#c9c35a'][r], 0.6 * a);
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+        const sp = straight > 0.5 ? 0.14 : 0.08 + r * 0.05;
+        const ph = (t * sp + r * 0.31 * (1 - straight) + i * 0.13) % 1;
+        const xx = lerp(x0, x1, ph);
+        const yy = y + (r - 1) * 12 * (1 - straight) + Math.sin(ph * (5 + r * 2.3) + i * 1.7 + r) * (14 + r * 5) * (1 - straight);
+        glow(ctx, xx, yy, 16, straight > 0.5 ? AMBER : '#ff9a7a', 0.85 * a);
+      }
+    });
     ctx.restore();
-    // the block locks into place as it is named: an amber edge that flares once, then rests
-    if (a > 0.98) activate(ctx, x, y, tw0, 92, t, at + 0.45, 14);
-  });
-  if (tiles.length) mono(ctx, 'The foundation', M, by + 20, L.col, 14, tw(t, tFound, 0.5));
-  chapter(s, k, HEAD_A[1], 'Then build the ground.', tFound);
-  gateway(s, k, gateP(s));
+  }
+
+  // ---- shot 3b: the foundation, step by step. One process is shown changing at every step: simplified (steps that
+  // add nothing are removed), standardised (three ways become one), digitised (paper becomes data), automated (it runs
+  // by itself), agentified (an agent runs it and a person approves the critical step). A rail names the five steps.
+  const jA = tw(t, tLad - 0.1, 0.7) * (1 - gp);
+  if (tiles.length === 5 && jA > 0.01) {
+    ctx.save();
+    ctx.globalAlpha *= jA;
+    // steps without their own caption share the time left in the stage (one caption now introduces all five)
+    const compact = !has(sB[1]);
+    const lit0 = tLad + 0.9;
+    const litGap = Math.max(0.7, Math.min(1.1, (D - 1.4 - lit0) / Math.max(1, tiles.length - 1)));
+    const gap = Math.max(1.2, Math.min(3.2, (D - 1.2 - tS1) / Math.max(1, tiles.length - 1)));
+    const sAt = (i: number) => (compact ? lit0 + i * litGap : has(sB[i]) ? sB[i].t0 : tS1 + i * gap);
+    const step = t < sAt(0) - 0.2 ? -1 : [0, 1, 2, 3, 4].filter((i) => t >= sAt(i) - 0.2).pop()!;
+    const u = (i: number) => tw(t, sAt(i), 1.8, E.io);
+    // the rail: five stations, the current one lit
+    const rx0 = 360;
+    const rx1 = W - 360;
+    const ry = 330;
+    ctx.strokeStyle = rgba(L.col, 0.3);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(rx0, ry);
+    ctx.lineTo(rx1, ry);
+    ctx.stroke();
+    const prog = step < 0 ? tw(t, tLad, 1.5) * 0.04 : (step + Math.min(1, (t - sAt(step)) / 2.5)) / 4;
+    ctx.strokeStyle = rgba(AMBER, 0.85);
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(rx0, ry);
+    ctx.lineTo(lerp(rx0, rx1, clamp(prog)), ry);
+    ctx.stroke();
+    tiles.forEach((tl, i) => {
+      const x = lerp(rx0, rx1, i / 4);
+      const a = tw(t, tLad + i * 0.25, 0.5, E.outCubic);
+      const on = i === step;
+      const done = step > i;
+      circ(ctx, x, ry, on ? 16 : 11);
+      ctx.fillStyle = on ? AMBER : done ? L.col : 'rgba(20,28,32,0.95)';
+      ctx.globalAlpha *= a;
+      ctx.fill();
+      ctx.strokeStyle = on ? '#fff4e0' : rgba(L.col, 0.8);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.globalAlpha /= a || 1;
+      if (done) icon(ctx, 'check', x, ry, 14, '#0d1418', 2.4, a);
+      if (on) glow(ctx, x, ry, 60, AMBER, 0.6);
+      txt(ctx, tl, x, ry + 48, SANS(on ? 800 : 650, on ? 28 : 22), on ? '#fff4e0' : done ? mix(L.col, '#ffffff', 0.4) : DIM, 'center', a);
+    });
+    if (compact) {
+      // the order of the work, said once under the rail while the stations light in turn
+      txt(ctx, pl.foundation_label || 'Standardise first, then agentify', W / 2, 520, SANS(800, 46), INK, 'center', tw(t, tLad + 0.3, 0.6));
+      txt(ctx, 'Each step builds on the one before', W / 2, 572, SANS(500, 26), mix(L.col, '#ffffff', 0.45), 'center', tw(t, tLad + 0.6, 0.6));
+    }
+    // the process itself, on a line across the frame
+    const py = 680;
+    const X = (k: number, n: number) => lerp(300, W - 300, n > 1 ? k / (n - 1) : 0.5);
+    const node = (x: number, y: number, ic: string, col: string, a: number, r = 30) => {
+      if (a <= 0.01) return;
+      circ(ctx, x, y, r);
+      ctx.fillStyle = rgba(mix(col, '#0d1418', 0.72), 0.95 * a);
+      ctx.fill();
+      ctx.strokeStyle = rgba(col, 0.9 * a);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      icon(ctx, ic, x, y, r * 0.9, mix(col, '#ffffff', 0.35), 1.8, a);
+    };
+    const line = (pts: Pt[], col: string, a: number, w = 2.4) => {
+      if (a <= 0.01 || pts.length < 2) return;
+      ctx.strokeStyle = rgba(col, a);
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      pts.forEach((p, k) => (k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+      ctx.stroke();
+    };
+    const say = (head: string, sub: string, a: number) => {
+      txt(ctx, head, W / 2, 486, SANS(800, 48), INK, 'center', a);
+      txt(ctx, sub, W / 2, 536, SANS(500, 26), mix(L.col, '#ffffff', 0.45), 'center', a);
+    };
+    // what changes at this step, said plainly under the process (level 3: the label on the action)
+    const change = (s0: string, s1: string, at: number) => {
+      const a = tw(t, at, 0.5, E.outCubic);
+      if (a <= 0.01) return;
+      const f1 = SANS(700, 26);
+      const w0 = mw(ctx, s0, f1);
+      const w1 = mw(ctx, s1, f1);
+      const x0 = W / 2 - (w0 + 70 + w1) / 2;
+      txt(ctx, s0, x0, py + 190, f1, 'rgba(238,241,247,0.55)', 'left', a);
+      const ax = x0 + w0 + 35;
+      ctx.save();
+      ctx.globalAlpha *= a;
+      ctx.strokeStyle = AMBER;
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(ax - 16, py + 181);
+      ctx.lineTo(ax + 14, py + 181);
+      ctx.moveTo(ax + 5, py + 172);
+      ctx.lineTo(ax + 14, py + 181);
+      ctx.lineTo(ax + 5, py + 190);
+      ctx.stroke();
+      ctx.restore();
+      txt(ctx, s1, x0 + w0 + 70, py + 190, f1, '#fff4e0', 'left', a);
+    };
+    // the five steps of the one process, named under their nodes once it is down to five
+    const STEPS = ['Request', 'Check', 'Approve', 'Record', 'Close'];
+    const names = (xs: number[], a: number) => xs.forEach((x, k) => txt(ctx, STEPS[k], x, py + 66, SANS(600, 19), DIM, 'center', a));
+    const s1u = u(0);
+    // 1 · simplify: nine tangled steps; four that add nothing are struck out; five remain, in a straight line
+    const KEEP = [0, 1, 3, 6, 8];
+    if (!compact && step <= 0) {
+      const ia = step === 0 ? 1 : tw(t, tLad, 0.45);
+      say('Simplify', 'remove what adds no value', step === 0 ? tw(t, sAt(0) - 0.2, 0.5) : 0);
+      const pts: Pt[] = [];
+      for (let k = 0; k < 9; k++) {
+        const kept = KEEP.indexOf(k);
+        const x0 = X(k, 9);
+        const y0 = py + [0, -90, 60, -40, 110, -110, 30, -60, 0][k];
+        const gone = kept < 0 ? tw(t, sAt(0) + 0.4 + k * 0.08, 0.6) : 0;
+        const x = kept >= 0 ? lerp(x0, X(kept, 5), tw(t, sAt(0) + 1.2, 1.0, E.io)) : x0;
+        const y = kept >= 0 ? lerp(y0, py, tw(t, sAt(0) + 1.2, 1.0, E.io)) : y0;
+        if (kept >= 0 || gone < 1) pts.push([x, y]);
+        if (kept < 0) {
+          node(x, y, 'doc', '#ff8a7a', ia * (1 - gone), 26);
+          if (step === 0 && gone > 0 && gone < 1) {
+            ctx.strokeStyle = rgba('#ff8a7a', 0.9 * (1 - gone));
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(x - 20, y - 20);
+            ctx.lineTo(x + 20, y + 20);
+            ctx.stroke();
+          }
+        }
+      }
+      line(pts, L.col, 0.6 * ia);
+      if (step === 0) {
+        names([0, 1, 2, 3, 4].map((k) => X(k, 5)), tw(t, sAt(0) + 2.0, 0.5));
+        change('9 steps', '5 steps that add value', sAt(0) + 1.4);
+      }
+      KEEP.forEach((k, j) => {
+        const x = lerp(X(k, 9), X(j, 5), tw(t, sAt(0) + 1.2, 1.0, E.io));
+        const y = lerp(py + [0, -90, 60, -40, 110, -110, 30, -60, 0][k], py, tw(t, sAt(0) + 1.2, 1.0, E.io));
+        node(x, y, 'doc', L.col, ia);
+      });
+    }
+    const five = [0, 1, 2, 3, 4].map((k) => X(k, 5));
+    // 2 · standardise: the process exists in three versions (one per person); they converge on one
+    if (!compact && step === 1) {
+      say('Standardise', 'one agreed way of working', tw(t, sAt(1) - 0.2, 0.5));
+      const c = u(1);
+      [0, 1, 2].forEach((r) => {
+        const off = (r - 1) * 120 * (1 - c);
+        const pts = five.map((x, k): Pt => [x + (r - 1) * 30 * Math.sin(k * 1.7 + r) * (1 - c), py + off + Math.sin(k * 2 + r) * 26 * (1 - c)]);
+        line(pts, c > 0.95 ? L.col : ['#d08a3c', '#b25bd0', '#c9c35a'][r], 0.75);
+        const team = (procs[r] || ['Team A', 'Team B', 'Team C'][r]);
+        txt(ctx, c > 0.95 ? (r === 1 ? 'Every team' : '') : team, pts[0][0] - 44, pts[0][1] + 7, SANS(650, 18), c > 0.95 ? mix(L.col, '#ffffff', 0.4) : ['#d08a3c', '#b25bd0', '#c9c35a'][r], 'right', 1);
+        pts.forEach((p) => node(p[0], p[1], 'doc', c > 0.95 ? L.col : ['#d08a3c', '#b25bd0', '#c9c35a'][r], r === 1 || c < 0.95 ? 1 : 0));
+      });
+      names(five, tw(t, sAt(1) + 1.6, 0.4));
+      change('3 team workflows', '1 agreed process', sAt(1) + 1.2);
+    }
+    // 3 · digitise: each step's paper turns into data; data begins to move along the process
+    if (!compact && step === 2) {
+      say('Digitise', 'paper and spreadsheets become shared data', tw(t, sAt(2) - 0.2, 0.5));
+      line(five.map((x): Pt => [x, py]), L.col, 0.7);
+      five.forEach((x, k) => {
+        const flip = tw(t, sAt(2) + 0.3 + k * 0.3, 0.45);
+        ctx.save();
+        ctx.translate(x, py);
+        ctx.scale(Math.abs(Math.cos(flip * Math.PI)) || 0.02, 1);
+        node(0, 0, flip < 0.5 ? 'doc' : 'db', flip < 0.5 ? '#d8cfb4' : L.col, 1);
+        ctx.restore();
+      });
+      names(five, 1);
+      change('Paper & spreadsheets', 'shared, structured data', sAt(2) + 1.0);
+      if (t > sAt(2) + 2.0) for (let m = 0; m < 6; m++) {
+        const ph = (t * 0.3 + m / 6) % 1;
+        glow(ctx, lerp(five[0], five[4], ph), py, 12, mix(L.col, '#ffffff', 0.4), 0.9);
+      }
+    }
+    // 4 · automate: the work item runs the whole process by itself, again and again; each step turns as it passes
+    if (!compact && step === 3) {
+      say('Automate', 'routine steps run by themselves', tw(t, sAt(3) - 0.2, 0.5));
+      line(five.map((x): Pt => [x, py]), L.col, 0.8, 3);
+      const ph = ((t - sAt(3)) * 0.42) % 1;
+      const hx = lerp(five[0], five[4], ph);
+      five.forEach((x) => {
+        const near = Math.abs(hx - x) < 60;
+        ctx.save();
+        ctx.translate(x, py);
+        ctx.rotate(near ? t * 4 : 0);
+        node(0, 0, 'gear', near ? AMBER : L.col, 1);
+        ctx.restore();
+      });
+      glow(ctx, hx, py, 40, AMBER, 0.95);
+      circ(ctx, hx, py - 54, 10);
+      ctx.fillStyle = AMBER;
+      ctx.fill();
+      names(five, 1);
+      change('Manual hand-offs', 'routine steps run themselves', sAt(3) + 0.8);
+    }
+    // 5 · agentify: an agent carries the work; at the critical step it stops for a person, who approves; it goes on
+    if (!compact && step === 4) {
+      say('Agentify', 'agents carry out the work · people approve', tw(t, sAt(4) - 0.2, 0.5));
+      line(five.map((x): Pt => [x, py]), L.col, 0.8, 3);
+      const t0 = sAt(4) + 0.3;
+      const ask = t0 + 1.2;
+      const ok = ask + 0.9;
+      const pos = t < ask ? lerp(five[0], five[2], E.io(clamp((t - t0) / 1.2))) : t < ok ? five[2] : lerp(five[2], five[4], E.io(clamp((t - ok) / 1.4)));
+      five.forEach((x, k) => node(x, py, k === 2 ? 'shield' : 'spark', k === 2 ? (t >= ok ? '#2ea06e' : AMBER) : L.col, 1));
+      // the person, above the critical step
+      const pa = tw(t, ask - 0.4, 0.4);
+      node(five[2], py + 150, 'user', t >= ok ? '#2ea06e' : AMBER, pa, 28);
+      ctx.strokeStyle = rgba(t >= ok ? '#2ea06e' : AMBER, 0.6 * pa);
+      ctx.setLineDash([5, 6]);
+      ctx.beginPath();
+      ctx.moveTo(five[2], py + 120);
+      ctx.lineTo(five[2], py + 34);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      txt(ctx, t < ok ? 'Waiting for a person to approve' : 'Approved · the agent continues', five[2], py + 222, SANS(700, 22), t < ok ? AMBER : '#7fe0b0', 'center', pa);
+      [0, 1, 3, 4].forEach((k) => txt(ctx, STEPS[k], five[k], py + 66, SANS(600, 19), DIM, 'center', 1));
+      glow(ctx, pos, py, 54, mix(L.col, '#ffffff', 0.3), 0.95);
+      circ(ctx, pos, py, 14);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      mono(ctx, 'AI agent', pos, py - 50, INK, 15, 1, 'center');
+    }
+    if (!compact && step < 0) say('Five steps', 'each builds on the last', tw(t, tLad, 0.5) * (1 - tw(t, sAt(0) - 0.4, 0.3)));
+    void s1u;
+    ctx.restore();
+  }
+  chapter(s, k, HEAD_A[1], 'Then the foundation.', tP1);
+  gateway(s, k, gp);
+};
+
+// ===================================================================== stage 1: the welcome, then Phase 0 + Phase 1
+
+let s1A: HTMLCanvasElement | null = null;
+let s1B: HTMLCanvasElement | null = null;
+const s1Buffers = (w: number, h: number) => {
+  if (!s1A || s1A.width !== w || s1A.height !== h) {
+    s1A = Object.assign(document.createElement('canvas'), { width: w, height: h });
+    s1B = Object.assign(document.createElement('canvas'), { width: w, height: h });
+  }
+  return [s1A, s1B!] as const;
+};
+const S1_CUT = 0.6;
+
+// ===================================================================== Round 12: exit → clear → tunnel → reveal
+/** seconds a stage's content (headings, cards, documents, graphics) takes to clear after its last caption */
+const EXIT = 0.35;
+/** seconds the next stage's content takes to appear once the gateway cut has completed */
+const REVEAL = 0.35;
+const _layers: HTMLCanvasElement[] = [];
+let _depth = 0;
+
+/**
+ * Draw renderer `r` as two layers: its background (sky, ranges, ground, world: `bgOnly`) and its content at alpha
+ * `a`. The content goes through a buffer the size of the target, so everything in it fades together (no element can
+ * stay behind). At a = 1 it is a single ordinary draw.
+ */
+function layered(s: SceneCtx, r: Renderer, a: number) {
+  if (s.bgOnly || a >= 0.999) return r(s);
+  r({ ...s, bgOnly: true });
+  if (a <= 0.002) return;
+  const ctx = s.ctx;
+  const d = _depth++;
+  try {
+    let buf = _layers[d];
+    if (!buf) buf = _layers[d] = document.createElement('canvas');
+    if (buf.width !== ctx.canvas.width || buf.height !== ctx.canvas.height) {
+      buf.width = ctx.canvas.width;
+      buf.height = ctx.canvas.height;
+    }
+    const g = buf.getContext('2d')!;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'source-over';
+    g.clearRect(0, 0, buf.width, buf.height);
+    g.setTransform(ctx.getTransform());
+    r({ ...s, ctx: g, noGate: true });
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha *= a;
+    ctx.drawImage(buf, 0, 0);
+    ctx.restore();
+  } finally {
+    _depth--;
+  }
+}
+
+/**
+ * A stage of the presentation with the coordinated hand-over: (1) its content plays to the end of its last caption,
+ * (2) everything on it clears (EXIT), (3) only then the gateway opens on the empty stage and (4) the gateway cut carries
+ * the camera into the next stage, whose content (5) appears once the cut has completed (REVEAL). No timing changes:
+ * the clearing and the gateway use the stage's existing rest after its last caption, the reveal its existing lead.
+ */
+function staged(r: Renderer): Renderer {
+  return (s) => {
+    const i = s.plan.scenes.indexOf(s.scene);
+    const last = i >= s.plan.scenes.length - 1;
+    const prev = i > 0 ? s.plan.scenes[i - 1]?.transition_out : undefined;
+    const tin = prev && prev.type !== 'none' ? Math.max(0.3, prev.duration || 0.6) : 0;
+    const out = last ? 0 : tw(s.t, voiceEnd(s), EXIT, E.io);
+    const inn = tin ? tw(s.t, tin, REVEAL, E.outCubic) : 1;
+    layered({ ...s, noGate: !last }, r, (1 - out) * inn);
+    if (!last && !s.bgOnly) gateway(s, levelOf(s), gateP(s));
+  };
+}
+
+/** a part of a scene drawn by another renderer: its own payload, its time from `off`, its own length */
+function part(s: SceneCtx, ctx: Ctx, payload: any, off: number, D: number, arrive: number): SceneCtx {
+  const t = s.t - off;
+  return {
+    ...s, ctx, t, D, p: clamp(t / D), arrive,
+    scene: { ...s.scene, payload },
+    at: (what, fallback, after) => {
+      const v = s.at(what, -1, after === undefined ? undefined : after + off);
+      return v < 0 ? fallback : v - off;
+    },
+  };
+}
+
+/** Stage 1 (25 s): the visitor's company in its own world with NEBULA × ECI (the arrival), then, through a gateway,
+ *  Phase 0 and Phase 1 together. Both halves are the existing renderers; the split follows the Phase 0 caption. */
+const stage1: Renderer = (s) => {
+  const pl = s.scene.payload;
+  const b0 = beat(beatsOf(s), 'p0');
+  const tSplit = clamp(has(b0) ? b0.t0 - S1_CUT : 4.4, 3, s.D - 6);
+  // Round 12: the Welcome clears before the gateway; Phase 0 appears once the gateway has passed
+  const A = (ctx: Ctx) => layered(part(s, ctx, pl.arrival || pl, 0, tSplit, 0), opening, 1 - tw(s.t, tSplit - EXIT, EXIT, E.io));
+  const B = (ctx: Ctx) => layered(part(s, ctx, pl.level || pl, tSplit, s.D - tSplit, S1_CUT * 0.62), level1, tw(s.t, tSplit + S1_CUT, REVEAL, E.outCubic));
+  if (s.t < tSplit) return A(s.ctx);
+  if (s.t >= tSplit + S1_CUT) return B(s.ctx);
+  const [ba, bb] = s1Buffers(Math.min(W, s.ctx.canvas.width), Math.min(H, s.ctx.canvas.height));
+  const ga = ba.getContext('2d')!;
+  const gb = bb.getContext('2d')!;
+  for (const g of [ga, gb]) {
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, ba.width, ba.height);
+    g.setTransform(ba.width / W, 0, 0, ba.height / H, 0, 0);
+  }
+  A(ga);
+  B(gb);
+  gatewayCut(s.ctx, (s.t - tSplit) / S1_CUT, ba, bb, 0, 1, s.plan);
 };
 
 // ===================================================================== level 2: scattered information becomes connected knowledge
 
 /** where the structured fields shine in the sky: a constellation around ECI */
 const STARS: Pt[] = [
-  [600, 330], [800, 270], [1120, 270], [1320, 330], [520, 470], [1400, 470], [720, 540], [1200, 540],
+  [600, 366], [800, 316], [1120, 316], [1320, 366], [520, 490], [1400, 490], [720, 556], [1200, 556],
 ];
+
+/**
+ * Round 12: where the traced source document sits in Phase 2. Measured from the graph as drawn: every field's dot
+ * and name, every system node and its name, the links between them, ECI and its label, the headline and the step line
+ * at the foot. The nearest place where the page and its "Source" line cover none of them, and the trace from it to
+ * the field crosses no name. Fixed for the stage (worked out once).
+ */
+const _trace = new WeakMap<object, Pt>();
+function traceSpot(ctx: Ctx, s: SceneCtx, fields: string[], gnodes: { kind: string; name: string }[], hub: Pt, src: string): Pt {
+  const hit = _trace.get(s.scene);
+  if (hit) return hit;
+  const star = STARS[1];
+  const NODE_AT: Pt[] = [[200, 330], [1720, 330], [230, 610], [1690, 610]];
+  const labels: Box[] = [];
+  const boxes: Box[] = [HEAD_BOX, [0, 950, W, 60], [hub[0] - 90, hub[1] - 90, 180, 240], [hub[0] + 340, hub[1] - 170, 260, 40]];
+  const segs: [Pt, Pt][] = [];
+  fields.forEach((fd, i) => {
+    const p = STARS[i];
+    const f = fitWrap(ctx, fd, FONT.eci, 650, 23, 280, 1, 16);
+    const tw0 = mw(ctx, f.lines[0] || fd, f.f);
+    const lb: Box = p[0] >= hub[0] ? [p[0] + 14, p[1] - 16, tw0 + 8, 32] : [p[0] - 22 - tw0, p[1] - 16, tw0 + 8, 32];
+    labels.push(lb);
+    boxes.push(lb, [p[0] - 16, p[1] - 16, 32, 32]);
+    segs.push([hub, p]);
+    if (i > 0) segs.push([STARS[i - 1], p]);
+  });
+  gnodes.forEach((nd, i) => {
+    const p = NODE_AT[i];
+    const lw = Math.min(270, nd.name.length * 11.4 + 10);
+    const lb: Box = [p[0] - lw / 2, p[1] + 48, lw, 22];
+    labels.push(lb);
+    boxes.push([p[0] - 36, p[1] - 36, 72, 72], lb);
+    segs.push([p, STARS[[0, 3, 4, 5][i]]]);
+  });
+  const lw = Math.min(320, (src.length + 9) * 11);
+  const gw = Math.max(84, lw);
+  const cands: Pt[] = [[star[0] - 250, star[1] - 30]];
+  for (let y = 330; y <= 900; y += 30) for (let x = 240; x <= W - 240; x += 40) cands.push([x, y]);
+  let best: Pt = cands[0];
+  let bestK = Infinity;
+  for (const c of cands) {
+    const b = boxAt(c, gw, 110, 11);
+    let k = 0;
+    for (const x of boxes) k += lap(b, x, 14);
+    for (const [p, q] of segs) k += 60 * segIn(p, q, b);
+    // the trace from the page to its field must not run through a name
+    for (const lb of labels) k += 400 * segIn([c[0] + 40, c[1]], star, lb);
+    k += 4 * (gw * 110 - lap(b, SAFE));
+    k += 3 * Math.hypot(c[0] - star[0], c[1] - star[1]);
+    if (k < bestK) {
+      bestK = k;
+      best = c;
+    }
+  }
+  _trace.set(s.scene, best);
+  return best;
+}
 
 const level2: Renderer = (s) => {
   const { ctx, t, D, pal } = s;
@@ -1348,14 +2546,17 @@ const level2: Renderer = (s) => {
   const bMeans = beat(bs, 'means');
   const bAsk = beat(bs, 'ask');
   const bEci = beat(bs, 'eci');
+  const bLink = beat(bs, 'link');
+  const bTrace = beat(bs, 'trace');
   const tEci = has(bEci) ? bEci.t0 : D * 0.5;
-  const tExtract = wordAt(s, bEci, /extract/, 0.3);
-  const tLink = wordAt(s, bEci, /link/, 0.5);
-  const tTrace = wordAt(s, bEci, /trac/, 0.68);
-  const tPerm = wordAt(s, bEci, /permissions/, 0.9);
+  const tExtract = wordAt(s, bEci, /index|extract/, 0.4);
+  const tLink = has(bLink) ? wordAt(s, bLink, /connected/, 0.3) : wordAt(s, bEci, /link/, 0.5);
+  const tTrace = has(bTrace) ? wordAt(s, bTrace, /traceable|trac/, 0.3) : wordAt(s, bEci, /trac/, 0.68);
+  const tPerm = has(bTrace) ? wordAt(s, bTrace, /permissions/, 0.8) : wordAt(s, bEci, /permissions/, 0.9);
   const lit = tw(t, tPerm, 1.8, E.io);
   const cam = camera(t, D, { push: 0.04, drift: 20 });
   const anchors = environment(s, k, { cam, world: lit > 0.98 ? 'real' : 'scatter', by: 1010, ws: 0.6, dim: 0.35 - lit * 0.15 });
+  if (s.bgOnly) return; // Round 12: the background layer ends here
   if (lit > 0.02 && lit < 0.98) {
     ctx.save();
     ctx.globalAlpha = lit;
@@ -1462,7 +2663,8 @@ const level2: Renderer = (s) => {
       for (let j = 0; j <= 24; j++) trail.push(at(Math.max(0, go - 0.28) + (Math.min(go, 1) - Math.max(0, go - 0.28)) * (j / 24)));
       neon(ctx, () => trim(ctx, trail, 0, 1), L.col, 1.6, 0.55 * (1 - go * 0.5));
       const qd = at(go);
-      const wd = lerp(150, 26, E.inCubic(go));
+      // small soon after it leaves its place (Round 12: full-size pages crossed the field names on the way in)
+      const wd = lerp(150, 26, E.outCubic(go));
       bizDoc(ctx, src, qd[0], qd[1], wd, 1 - tw(go, 0.82, 0.18), -0.9 * E.io(go) + (i % 2 ? 0.04 : -0.05), { seed: i + 11 });
       glow(ctx, qd[0], qd[1], 30 + 30 * go, mix(L.col, '#ffffff', 0.4), 0.5 * go);
     }
@@ -1568,11 +2770,36 @@ const level2: Renderer = (s) => {
     const f = fitWrap(ctx, fd, FONT.eci, 650, 23, 280, 1, 16);
     txt(ctx, f.lines[0] || fd, p[0] + (right ? 18 : -18), p[1] + 8, f.f, INK, right ? 'left' : 'right', a);
   });
+  // "every machine connected, every process linked": machines and processes join the graph at its edges
+  const gnodes = ((pl.nodes || []) as { kind: string; name: string }[]).slice(0, 4);
+  const NODE_AT: Pt[] = [[200, 330], [1720, 330], [230, 610], [1690, 610]];
+  gnodes.forEach((nd, i) => {
+    const at = tLink + (nd.kind === 'process' ? 0.7 : 0) + (i % 2) * 0.25;
+    const a = tw(t, at, 0.5, E.outCubic) * (1 - gateP(s));
+    if (a <= 0.01) return;
+    const p = NODE_AT[i];
+    const star = STARS[[0, 3, 4, 5][i]];
+    ctx.save();
+    ctx.setLineDash([5, 7]);
+    ctx.lineDashOffset = -t * 24;
+    ctx.strokeStyle = rgba(L.col, 0.55 * a);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(p[0], p[1]);
+    ctx.lineTo(lerp(p[0], star[0], tw(t, at, 0.8, E.io)), lerp(p[1], star[1], tw(t, at, 0.8, E.io)));
+    ctx.stroke();
+    ctx.restore();
+    glass(ctx, p[0] - 34, p[1] - 34, 68, 68, a, nd.kind === 'process' ? AMBER : L.col);
+    icon(ctx, industryIcon(nd.name, famOf(s)), p[0], p[1], 26, nd.kind === 'process' ? AMBER : mix(L.col, '#ffffff', 0.3), 2, a);
+    mono(ctx, nd.name, p[0], p[1] + 62, INK, 14, a, 'center', 260);
+    if (a > 0.98) activate(ctx, p[0] - 34, p[1] - 34, 68, 68, t, at + 0.4, 12);
+  });
+  if (pl.graph) mono(ctx, pl.graph, hub[0], hub[1] + 132, mix(L.col, '#ffffff', 0.3), 16, tw(t, tLink + 0.6, 0.6), 'center');
   // "tracing every answer to its source": one field traced back down to where it came from
   const tr = tw(t, tTrace, 0.9, E.io) * (1 - tw(t, tPerm + 1.4, 0.6));
   if (tr > 0.01 && fields.length && sources.length) {
     const star = STARS[1];
-    const node: Pt = [star[0] - 250, star[1] - 30];
+    const node = traceSpot(ctx, s, fields, gnodes, hub, sources[0]);
     const sa2 = tw(t, tTrace, 0.5, E.outCubic) * (1 - tw(t, tPerm + 1.4, 0.6));
     // the source sits at the edge of the network; its link draws inward to the field it answers
     ctx.save();
@@ -1610,7 +2837,7 @@ const level2: Renderer = (s) => {
   }
   // what ECI does, each lit as it is said
   const steps: string[] = pl.steps || [];
-  const stepAt = [tEci, tExtract, tLink, tTrace, tPerm];
+  const stepAt = has(bLink) ? [tExtract, tLink, tLink + 0.7, tTrace, tPerm] : [tEci, tExtract, tLink, tTrace, tPerm];
   if (steps.length && has(bEci)) {
     const f = font(FONT.eciMono, 17, 500);
     const sep = 46;
@@ -1640,26 +2867,42 @@ const level3: Renderer = (s) => {
   const bEx = beat(bs, 'example');
   const bTrust = beat(bs, 'trust');
   const bNext = beat(bs, 'next');
-  const tAsk = wordAt(s, bStart, /start asking/, 0.7);
+  const bDepts = beat(bs, 'depts');
+  const depts = ((pl.departments || []) as { name: string; topics: string[]; ask?: string; answer?: string }[]).slice(0, 4);
+  const rosterA = depts.length && has(bDepts) ? tw(t, bDepts.t0 - 0.1, 0.5, E.outCubic) : 0;
+  const tAsk = has(bStart) ? Math.min(wordAt(s, bStart, /start asking/, 0.35), bStart.t0 + 1.6) : 1.6;
   const tSend = has(bHow) ? bHow.t0 : D * 0.3;
   const tShown = wordAt(s, bHow, /every source shown/, 0.8);
   const tOpened = has(bTrust) ? wordAt(s, bTrust, /every source opened|opened/, 0.85) : tShown + 3;
   const tOut = has(bNext) ? bNext.t0 : D - 1.6;
   const cam = camera(t, D, { push: 0.06, drift: -16 });
   const anchors = environment(s, k, { cam, world: 'real', by: 900, bx: -330, ws: 0.88, dim: 0.22 });
+  if (s.bgOnly) return; // Round 12: the background layer ends here
   const out = tw(t, tOut - 0.2, 0.7);
   // the person asking, somewhere in the business
   const who0 = pick(anchors, 0, [520, 700]);
   const who: Pt = [clamp(who0[0], M + 80, 760), clamp(who0[1], 520, 820)];
-  const ra = tw(t, has(bStart) ? bStart.t0 + 0.3 : 0.6, 0.5) * (1 - out * 0.6);
-  beacon(ctx, who, pl.role || 'A colleague', L.col, ra, t, 0, { above: 60 });
+  // the person appears once the stage title has stepped aside (their label never sits on the big title)
+  const ra = tw(t, Math.max(has(bStart) ? bStart.t0 + 0.3 : 0.6, titleOut(s)), 0.5) * (1 - out * 0.6);
+  // Round 12: the document ECI reads (left of the workspace, 540 × 600) is placed clear of this person's label,
+  // measured as `beacon` draws it; when no place is clear, the label steps back while the page is read
+  const whoText = pl.role || 'A colleague';
+  const wl = fitWrap(ctx, whoText, FONT.eci, 650, 21, 320, 1, 16);
+  const ww = mw(ctx, wl.lines[0] || whoText, wl.f) + 34;
+  const whoBox: Box = [clamp(who[0] - ww / 2, 40, W - 40 - ww), who[1] - 106, ww, 128];
+  const readX = [200, 120, 476, 290, 380].find((x) => lap([x, 300, 540, 630], whoBox, 16) === 0);
+  const docX0 = readX ?? 200;
+  const rd0 = tSend + 0.35;
+  const reading = readX === undefined ? tw(t, rd0 - 0.3, 0.4) * (1 - tw(t, Math.max(rd0 + 2.4, tShown - 0.1) + 0.4, 0.5)) : 0;
+  beacon(ctx, who, whoText, L.col, ra * (1 - rosterA) * (1 - reading), t, 0, { above: 60 });
   // the ECI assistant, as the product looks: the question is typed while "start asking" is said, sent on the next
   // sentence, answered with its sources as "every source shown" is said
   const px = 1040;
   const py = 150;
   const pw = W - M - px;
   const ph = 620;
-  const pa = tw(t, has(bStart) ? bStart.t0 + 0.6 : 1, 0.6, E.outCubic) * (1 - out * 0.85);
+  // the workspace opens as the stage title steps aside (never underneath it)
+  const pa = tw(t, Math.max(has(bStart) ? bStart.t0 + 0.6 : 1, arrivalT(s) + CHAPTER.hold + 0.25), 0.5, E.outCubic) * (1 - out);
   const q: string = pl.question || 'Where is the latest approved version, and what does it say?';
   if (pa > 0.01) {
     const qa = tw(t, tSend - 0.3, 0.7);
@@ -1678,6 +2921,7 @@ const level3: Renderer = (s) => {
     ctx.fillStyle = ECI.bg;
     ctx.fill();
     ctx.restore();
+    mark(ctx, 'window', px, py, pw, ph);
     rr(ctx, px, py, pw, 64, 22);
     ctx.save();
     ctx.clip();
@@ -1693,8 +2937,29 @@ const level3: Renderer = (s) => {
     let y = py + 96;
     const tType = tAsk - 0.2;
     if (t < tSend) {
-      const cps = Math.max(28, q.length / Math.max(0.8, tSend - tType - 0.2));
-      composer(ctx, cx, py + ph - 100, cw, { text: typed(q, t, tType, cps), caret: true, t, a: tw(t, tType - 0.3, 0.3) });
+      // the workspace is complete before anything is typed: the assistants by team, a greeting, the empty composer
+      const teams = ((pl.departments || []) as { name: string }[]).slice(0, 4).map((d) => d.name);
+      // the team chips always fit the workspace: a slightly smaller size first, then a second row (Round 12: long team
+      // names ran past the window and off the screen)
+      const labels = teams.map((nm) => `${nm} assistant`);
+      const chipW = (sz: number, sv: string) => mw(ctx, sv, font(FONT.ui, sz, 550)) + sz * 1.7;
+      let csz = 15;
+      while (csz > 12 && labels.reduce((acc, sv) => acc + chipW(csz, sv) + 8, -8) > cw) csz--;
+      let tx2 = cx;
+      let row = 0;
+      labels.forEach((sv, i) => {
+        if (tx2 > cx && tx2 + chipW(csz, sv) > cx + cw) {
+          row++;
+          tx2 = cx;
+        }
+        const r = chip(ctx, sv, tx2, y - 6 + row * (csz * 2 + 8), { fill: i === 0 ? ECI.primary : '#ffffff', stroke: i === 0 ? ECI.primary : ECI.line, text: i === 0 ? '#ffffff' : ECI.text, size: csz });
+        tx2 += r.w + 8;
+      });
+      assistantText(ctx, 'Ask about approved company knowledge. Every answer shows its sources.', cx, y + 64 + row * (csz * 2 + 8), cw, t, -99, 21, 999);
+      const typing = t >= tType;
+      composer(ctx, cx, py + ph - 100, cw, typing
+        ? { text: typed(q, t, tType, Math.max(28, q.length / Math.max(0.8, tSend - tType - 0.2))), caret: true, t }
+        : { placeholder: 'Ask a question about company knowledge…', t });
     } else {
       composer(ctx, cx, py + ph - 100, cw, { t });
       y += userMessage(ctx, q, cx, y, cw, tw(t, tSend, 0.3)) + 16;
@@ -1720,6 +2985,23 @@ const level3: Renderer = (s) => {
         });
       }
     }
+    // Neb, the assistant itself, lives inside the workspace (Round 12: it used to float beside the window). While the
+    // workspace is empty it stands in the conversation area and waves as the assistant opens; when the question is
+    // sent it shrinks into the assistant's reply line and the answer takes its place. Clipped to the window.
+    {
+      const tOpen = has(bStart) ? bStart.t0 + 0.6 : 1;
+      const go = tw(t, tSend - 0.15, 0.75, E.io);
+      const na = 1 - tw(go, 0.55, 0.45);
+      if (na > 0.01) {
+        const home: Pt = [px + pw / 2, py + ph - 158];
+        const avatar: Pt = [cx + 16, py + 250];
+        ctx.save();
+        rr(ctx, px, py, pw, ph, 22);
+        ctx.clip();
+        guide(s, lerp(home[0], avatar[0], go), lerp(home[1], avatar[1], go), lerp(168, 40, go), [[tOpen, 'wave']], na * (1 - rosterA));
+        ctx.restore();
+      }
+    }
     ctx.restore();
     // the document check of the reference films: the sector template's own document (labelled SAMPLE) comes forward
     // as ECI reads it, a scan line passes, each section is checked as it is reached, and the page shrinks back into
@@ -1737,7 +3019,7 @@ const level3: Renderer = (s) => {
         ctx.restore();
         const dw = 540;
         const dh = 600;
-        const x0 = 200;
+        const x0 = docX0;
         const y0 = 318 + (1 - inA) * 30; // below the level's headline, clear of Neb
         const sc = lerp(1, 0.14, back);
         const tx = lerp(x0, px + 60, back);
@@ -1776,10 +3058,6 @@ const level3: Renderer = (s) => {
         mono(ctx, `ECI is reading  ·  ${dspec.title}`, x0, y0 - 22, AMBER, 14, la, 'left', dw);
       }
     }
-    // Neb beside the ECI workspace: it waves as the assistant opens, rests while
-    // the answer comes, and nods as the sources are shown
-    const tOpen = has(bStart) ? bStart.t0 + 0.6 : 1;
-    guide(s, px - 140, py + ph, 270, [[tOpen, 'wave'], [tShown + 0.25, 'yes']], pa);
     mono(ctx, 'The assistant answers  ·  a person decides', px, py + ph + 40, DIM, 14, pa, 'left', pw);
     if (has(bTrust)) {
       // the person reviews the cited answer and confirms it: the decision stays with people
@@ -1791,7 +3069,7 @@ const level3: Renderer = (s) => {
       }
     }
     // "every source opened": threads back to where that knowledge lives in the business
-    const ta = tw(t, tOpened - 0.4, 1.0, E.io) * pa;
+    const ta = tw(t, tOpened - 0.4, 1.0, E.io) * pa * (1 - rosterA);
     if (ta > 0) {
       [1, 2].forEach((ai, j) => {
         const to0 = pick(anchors, ai, [300 + j * 200, 760]);
@@ -1805,6 +3083,76 @@ const level3: Renderer = (s) => {
   }
   // the example the narrator gives, on the left under the headline
   note(s, exampleText(s), M, BOTTOM, 780, has(bEx) ? tw(t, bEx.t0 - 0.1, 0.5) * (1 - tw(t, (has(bTrust) ? bTrust.t1 : bEx.t1) - 0.2, 0.4)) : 0, L.col, exHead(s), true);
+  if (rosterA > 0.01) {
+    const bAsks = beat(bs, 'asks');
+    const rx = M;
+    const ry = 300;
+    const rw = 860;
+    const gap = 18;
+    const cw = (rw - 48 - gap) / 2;
+    const cellH = 214;
+    const rh = 70 + 2 * cellH + gap + 92;
+    ctx.save();
+    ctx.translate(0, (1 - rosterA) * 18);
+    glass(ctx, rx, ry, rw, rh, rosterA, L.col);
+    ctx.globalAlpha *= rosterA;
+    mono(ctx, pl.departments_label || 'Internal assistants', rx + 24, ry + 42, L.col, 14);
+    ctx.restore();
+    depts.forEach((d, i) => {
+      const at = wordAt(s, bDepts, new RegExp(d.name.toLowerCase().split(' ')[0]), 0.1 + i * 0.16);
+      const a = tw(t, at - 0.05, 0.4, E.outCubic) * rosterA;
+      if (a <= 0.01) return;
+      const x = rx + 24 + (i % 2) * (cw + gap);
+      const y = ry + 64 + Math.floor(i / 2) * (cellH + gap) + (1 - rosterA) * 18;
+      ctx.save();
+      ctx.globalAlpha *= a;
+      rr(ctx, x, y, cw, cellH, 12);
+      ctx.fillStyle = rgba(L.col, 0.07);
+      ctx.fill();
+      ctx.strokeStyle = rgba(L.col, 0.35);
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      icon(ctx, industryIcon(d.name, famOf(s)), x + 30, y + 34, 20, L.col, 1.8);
+      // the team's name fits its own card (long names such as "Appointments & front desk" shrink, never overlap)
+      const tt = fitWrap(ctx, `${d.name} assistant`, FONT.eci, 700, 24, cw - 76, 1, 15);
+      txt(ctx, tt.lines[0] || '', x + 56, y + 42, tt.f, INK);
+      const tf = fitWrap(ctx, d.topics.join('  ·  '), FONT.eci, 500, 17, cw - 40, 2, 14, 1.3);
+      tf.lines.forEach((ln, j) => txt(ctx, ln, x + 20, y + 74 + j * tf.lh, tf.f, DIM));
+      ctx.restore();
+      activate(ctx, x, y, cw, cellH, t, at + 0.2, 12, a);
+      // the team asks; the assistant answers from approved sources (one team after another)
+      if (d.ask && has(bAsks)) {
+        const span = Math.max(2, bAsks.t1 - bAsks.t0 - 0.6);
+        const tq = bAsks.t0 + (i * span) / depts.length;
+        const qa = tw(t, tq, 0.35) * a;
+        if (qa > 0.01) {
+          const qy = y + 140;
+          const qf = fitWrap(ctx, d.ask, FONT.eci, 600, 17, cw - 64, 1, 13);
+          const qw = Math.min(cw - 40, mw(ctx, qf.lines[0] || d.ask, qf.f) + 28);
+          ctx.save();
+          ctx.globalAlpha *= qa;
+          rr(ctx, x + cw - 20 - qw, qy - 20, qw, 34, 12);
+          ctx.fillStyle = rgba(L.col, 0.2);
+          ctx.fill();
+          txt(ctx, typed(qf.lines[0] || d.ask, t, tq, 34), x + cw - 6 - qw, qy + 2, qf.f, INK);
+          ctx.restore();
+          const aa = tw(t, tq + Math.min(1.4, span / depts.length - 0.2), 0.4) * a;
+          if (aa > 0.01) {
+            icon(ctx, 'check', x + 30, qy + 50, 15, '#2ea06e', 2.4, aa);
+            const af = fitWrap(ctx, d.answer || '', FONT.eci, 600, 17, cw - 70, 1, 13);
+            txt(ctx, af.lines[0] || '', x + 50, qy + 56, af.f, '#bfeeda', 'left', aa);
+          }
+        }
+      }
+    });
+    // "an assistant answers; an agent acts": the two, side by side (the next stage is the agent's)
+    const wa = has(bNext) ? tw(t, bNext.t0 + 0.2, 0.5) * rosterA : 0;
+    if (wa > 0.01) {
+      const yy = ry + rh - 46;
+      const r1 = chip(ctx, 'Assistant  →  answers  ·  a person decides', rx + 24, yy, { fill: rgba(L.col, 0.14), stroke: rgba(L.col, 0.6), text: INK, size: 18, alpha: wa, dot: L.col });
+      chip(ctx, 'Agent  →  acts  ·  Stage 4', rx + 24 + r1.w + 16, yy, { fill: rgba(AMBER, 0.12), stroke: rgba(AMBER, 0.6), text: AMBER, size: 18, alpha: tw(t, bNext.t0 + 0.9, 0.5) * rosterA, dot: AMBER });
+    }
+  }
   chapter(s, k, 'Stop searching.', 'Start asking.', tAsk);
   gateway(s, k, gateP(s));
 };
@@ -1814,6 +3162,17 @@ const level3: Renderer = (s) => {
 const ROUTE = bez([60, 990], [620, 700], [1240, 1080], [1860, 780], 90);
 const STOP_U = [0.12, 0.33, 0.68, 0.9];
 const GATE_U = 0.5;
+/** width of the work document while it rides with the agent (Round 12: 120 left no room beside the station cards) */
+const RIDE_W = 104;
+
+/** where a station's card is drawn (one rule for the card and for anything that must stay clear of it) */
+function stationBox(ctx: Ctx, p: Pt, text: string, system: string, up: number) {
+  const ft = fitWrap(ctx, text, FONT.eci, 600, 21, 300, 4, 16, 1.26);
+  const w = 370;
+  const h = 36 + ft.lines.length * ft.lh + (system ? 26 : 0);
+  const box: Box = [clamp(p[0] - w / 2, 40, W - 40 - w), p[1] - up - h, w, h];
+  return { ft, box };
+}
 
 /** a step of the agent's task at its station: a pillar of light up to a glass card, and the system it uses */
 function station(ctx: Ctx, p: Pt, text: string, system: string, col: string, a: number, done: boolean, up: number) {
@@ -1830,15 +3189,14 @@ function station(ctx: Ctx, p: Pt, text: string, system: string, col: string, a: 
   ctx.fillStyle = done ? mix(col, '#ffffff', 0.5) : 'rgba(238,241,247,0.7)';
   ctx.fill();
   ctx.restore();
-  const ft = fitWrap(ctx, text, FONT.eci, 600, 21, 300, 4, 16, 1.26);
-  const w = 370;
-  const h = 36 + ft.lines.length * ft.lh + (system ? 26 : 0);
-  const bx = clamp(p[0] - w / 2, 40, W - 40 - w);
-  const by = p[1] - up - h;
+  const { ft, box } = stationBox(ctx, p, text, system, up);
+  const [bx, by, w, h] = box;
   glass(ctx, bx, by, w, h, a, done ? col : undefined);
   ctx.save();
   ctx.globalAlpha *= a;
+  const sysIc = industryIcon(system || text);
   if (done) icon(ctx, 'check', bx + 26, by + 32, 18, col, 2.2);
+  else if (sysIc !== 'spark') icon(ctx, sysIc, bx + 26, by + 32, 18, 'rgba(238,241,247,0.75)', 1.8);
   ft.lines.forEach((l, i) => txt(ctx, l, bx + 50, by + 38 + i * ft.lh, ft.f, INK));
   if (system) mono(ctx, system, bx + 50, by + h - 16, done ? col : DIM, 13, 1, 'left', w - 70);
   ctx.restore();
@@ -1860,7 +3218,10 @@ const level4: Renderer = (s) => {
   const tAppr = wordAt(s, bGate, /approves/, 0.85);
   const tEnd = Math.max(tAppr + 3, (has(bNext) ? bNext.t0 : D - 1.2) - 0.3);
   const cam = camera(t, D, { push: 0.04, drift: 26 });
-  environment(s, k, { cam, world: 'real', by: 720, ws: 0.62, dim: 0.42 });
+  // industrial templates show the agent's plant in 3D; the drawn world steps back
+  const plant = !!(pl.agents && pl.agents.length) && /maintenance/i.test(pl.gate || '');
+  environment(s, k, { cam, world: plant ? 'none' : 'real', by: 720, ws: 0.62, dim: 0.42 });
+  if (s.bgOnly) return; // Round 12: the background layer ends here
   // the agent travels the task's first steps while "multi-step tasks with approved tools" is said, reaches the
   // approval checkpoint as the narrator gets there, waits for the person, and completes the rest afterwards
   const t0 = Math.max(0.8, tTasks - 0.6);
@@ -1881,6 +3242,44 @@ const level4: Renderer = (s) => {
     }
     return hi;
   });
+  // Round 12: the work document rides beside the agent where nothing is written. Its place is measured against the
+  // station cards (the same boxes `station` draws), the approval checkpoint and its stamp, the plant's readings and
+  // the agents column, and it glides between clear places as the agent moves (it never covers a card's text).
+  const rideSpot = (pp: Pt): Pt => {
+    const stepsR: string[] = (pl.steps || []).slice(0, 4);
+    const clear: Box[] = stepsR.map((st, i) => stationBox(ctx, along(ROUTE, STOP_U[i]), st, (pl.systems || [])[i] || '', i % 2 ? 150 : 250).box);
+    const gp = along(ROUTE, GATE_U);
+    clear.push(HEAD_BOX, [gp[0] - 90, gp[1] - 135, 270, 165], [gp[0] - 220, gp[1] + 42, 440, 32], [gp[0] - 135, gp[1] - 268, 270, 76]);
+    if (plant) clear.push([96, 286, 340, 236], [440, 326, 520, 268]);
+    // the Stage 3 answer card while it is on screen (it gives way at the approval checkpoint)
+    if (t < tGate + 0.4) clear.push([808, 306, 544, 200]);
+    // the right column (the example note, the agents that perform work, the activity log) once any of it is shown
+    const colAt = Math.min(has(bEx) ? bEx.t0 : 99, has(bLog) ? bLog.t0 : 99);
+    if (t >= colAt - 0.6) clear.push([COL_X - 12, 116, COL_W + 24, 470]);
+    const base: Pt = [clamp(pp[0] + 4, 140, W - 140), pp[1] - 118];
+    const cands: Pt[] = [base];
+    for (let dy = -300; dy <= 200; dy += 25) for (let dx = -320; dx <= 320; dx += 40) if (dx || dy) cands.push([base[0] + dx, base[1] + dy]);
+    // the route itself stays visible too
+    const segs: [Pt, Pt][] = [];
+    for (let i = 0; i + 6 < ROUTE.length; i += 6) segs.push([ROUTE[i], ROUTE[i + 6]]);
+    // the document (RIDE_W × 1.3 RIDE_W) with its status line under it
+    return clearSpot(cands, 220, RIDE_W * 0.65 + 92, clear, { soft: 700, dy: 12, far: 5, pad: 10, segs });
+  };
+  // anything that moves across the stage passes behind the station cards and the answer card, never over their text
+  const behindCards = (draw: () => void) => {
+    const stepsB: string[] = (pl.steps || []).slice(0, 4);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, W, H);
+    stepsB.forEach((st, i) => {
+      const b = stationBox(ctx, along(ROUTE, STOP_U[i]), st, (pl.systems || [])[i] || '', i % 2 ? 150 : 250).box;
+      if (t >= (reachedAt[i] >= 0 ? Math.max(t0 - 0.4 + i * 0.2, reachedAt[i] - 1.3) : tEnd)) ctx.rect(b[0], b[1], b[2], b[3]);
+    });
+    if (t < tGate + 0.4) ctx.rect(820, 318, 520, 176);
+    ctx.clip('evenodd');
+    draw();
+    ctx.restore();
+  };
   // the route is part of the level from its first frame (no bare background); it lights up as the agent sets off
   const ra = Math.max(0.55 * tw(t, 0.05, 0.4), tw(t, t0 - 0.6, 0.6));
   ctx.save();
@@ -1897,16 +3296,18 @@ const level4: Renderer = (s) => {
   // begins to move": the work item it leads to leaves the answer and goes to the start of the route, where the agent
   // picks it up (the same document then rides with the agent)
   {
-    const ans: string = (pl.steps || [])[0] || 'The approved procedure, with its source cited';
+    const ans: string = pl.handover || (pl.steps || [])[0] || 'The approved procedure, with its source cited';
     const tAns = has(bMove) ? bMove.t0 : 0.8;
     const tMoveW0 = wordAt(s, bMove, /move/, 0.25);
     // the handover card follows the title introduction at once; it carries the Level 3 answer before agents are explained
     const tCard = titleSettled(s, 4);
     // "work begins" on the word, but never before the answer has been readable for a moment
     const tMoveW = Math.max(tMoveW0, tCard + 0.65);
-    const aA = tw(t, tCard, 0.4, E.outCubic) * (1 - tw(t, tGate - 0.3, 0.6));
+    // with the agents' example in the right column, the handover card gives way as the example begins
+    const exOff = pl.agents && has(bEx) ? 1 - tw(t, bEx.t0 - 0.4, 0.4) : 1;
+    const aA = tw(t, tCard, 0.4, E.outCubic) * (1 - tw(t, tGate - 0.3, 0.6)) * exOff;
     const ax = 820;
-    const ay = 250;
+    const ay = 318; // below the stage subtitle (y ~262), which runs past x = 820 on long lines
     const aw = 520;
     const ah = 176;
     if (aA > 0.01) {
@@ -1914,7 +3315,7 @@ const level4: Renderer = (s) => {
       ctx.translate(0, (1 - tw(t, tCard, 0.4, E.outCubic)) * 16);
       glass(ctx, ax, ay, aw, ah, aA, LEVELS[3].col);
       ctx.globalAlpha *= aA;
-      mono(ctx, 'From Level 3  ·  the answer', ax + 24, ay + 34, LEVELS[3].col, 13);
+      mono(ctx, 'From Stage 3  ·  the answer', ax + 24, ay + 34, LEVELS[3].col, 13);
       const af = fitWrap(ctx, ans, FONT.eci, 600, 22, aw - 48, 2, 17, 1.3);
       af.lines.forEach((ln, j) => txt(ctx, ln, ax + 24, ay + 72 + j * af.lh, af.f, INK));
       const moving = t >= tMoveW - 0.05;
@@ -1925,13 +3326,86 @@ const level4: Renderer = (s) => {
     // the work item: rests at the answer, then travels to the agent's starting point as "work begins to move"
     if (t < t0) {
       const doc = docsOf(s)[0] || '';
-      const p0: Pt = [ax + aw - 70, ay + ah + 40];
-      const pa = along(ROUTE, uAt(t0));
-      const p1: Pt = [clamp(pa[0] + 4, 140, W - 140), pa[1] - 130];
+      const p0: Pt = [ax + aw - 70, ay + ah + 84]; // below the card, clear of its chip (Round 12)
+      const p1 = rideSpot(along(ROUTE, uAt(t0)));
       const k3 = E.io(clamp((t - tMoveW) / Math.max(0.6, t0 - tMoveW)));
       const da = tw(t, Math.max(tAns + 0.8, tCard + 0.3), 0.35, E.outCubic);
-      if (da > 0.01) bizDoc(ctx, doc, lerp(p0[0], p1[0], k3), lerp(p0[1], p1[1], k3), lerp(100, 120, k3), da, Math.sin(t * 1.3) * 0.015, { seed: 41 });
+      if (da > 0.01) behindCards(() => bizDoc(ctx, doc, lerp(p0[0], p1[0], k3), lerp(p0[1], p1[1], k3), lerp(100, RIDE_W, k3), da, Math.sin(t * 1.3) * 0.015, { seed: 41 }));
     }
+  }
+  // the maintenance agent's world, in 3D (industrial templates): the pump set it watches, its sensor readings (vibration,
+  // temperature) climbing into the red as the anomaly is detected; after approval the scheduled technician walks to the
+  // set and the ordered spare parts arrive; the readings settle. Every event is timed to the agent's steps on the route.
+  if (plant) {
+    const tDetect = reachedAt[0] >= 0 ? reachedAt[0] : tTasks + 1;
+    const tTech = reachedAt[2] >= 0 ? reachedAt[2] : tEnd - 2;
+    const tParts = reachedAt[3] >= 0 ? reachedAt[3] : tEnd - 0.5;
+    const tFixed = Math.max(tTech + 3.2, tParts + 1.6);
+    // the plant and its readings come in as the stage title steps aside (never under the big title)
+    const pa = tw(t, titleOut(s), 0.8);
+    const rise = tw(t, tDetect - 2.4, 2.4, E.io);
+    const alarm = tw(t, tDetect - 0.3, 0.4) * (1 - tw(t, tFixed, 1.2));
+    const k3 = K3(ctx, { yaw: 0.32, pitch: 0.36, dist: 84, f: 1250, ty: 3, cx: 640, cy: 470 });
+    ctx.save();
+    ctx.globalAlpha *= pa;
+    k3.grid(24, 4, rgba(L.col, 0.08), 1, 0, 1);
+    if (s.plan.direction.world === 'mining') {
+      const sh = alarm * 0.25 * Math.sin(t * 47);
+      mHaulTruck(k3, { x: -4, z: sh }, { load: 1 });
+      if (alarm > 0.05) k3.light([-1, 4, 2.4], 3 + 2 * Math.sin(t * 9) ** 2, '#ff5a4e', 0.75 * alarm);
+      mExcavator(k3, { x: 14, z: -9, s: 0.9 }, { swing: Math.sin(t * 0.6) * 0.6, dig: (Math.sin(t * 1.2) + 1) / 2 });
+    } else {
+      mPump(k3, { x: -4, z: 0 }, { alarm, shake: alarm * 1.2, time: t });
+      mMachine(k3, { x: 14, z: -9, s: 0.9 }, { on: 1, time: t });
+    }
+    // the technician: walks in once scheduled, then works at the pump
+    const walk = tw(t, tTech + 0.4, 2.6, E.io);
+    if (walk > 0) mPerson(k3, { x: lerp(-26, -10, walk), z: 6, s: 1.35, ry: walk < 1 ? Math.PI / 2 : 0.4, a: tw(t, tTech + 0.2, 0.4) }, { walk: walk < 1 ? t * 7 : 0, col: '#3f7fbf' });
+    // the spare parts: a carton rides in on a short conveyor
+    const ride = tw(t, tParts + 0.2, 2.2, E.io);
+    mConveyor(k3, { x: 4, z: 10 }, { len: 22, wid: 3.6, h: 2.2, off: ride * 9 });
+    if (ride > 0) mCarton(k3, lerp(15, 0, ride), 2.2, 10, 0.9);
+    // sensors on the motor
+    k3.light([-6, 6.4, 0], 2.2, alarm > 0.3 ? '#ff5a4e' : L.col, 0.6 + 0.3 * Math.sin(t * 6));
+    k3.flush();
+    // the readings: two gauges beside the set (no figures: the needle and the zone tell the story)
+    const read = (base: number, i: number) => clamp(base + 0.04 * Math.sin(t * (3.1 + i) + i) + rise * 0.55 * (1 - tw(t, tFixed, 1.2)));
+    [['Vibration', read(0.24, 0)], ['Temperature', read(0.3, 1)]].forEach(([name, v], i) => {
+      const gx = 168 + i * 136;
+      const gy = 448;
+      const r = 42;
+      ctx.save();
+      ctx.lineWidth = 8;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(238,241,247,0.14)';
+      ctx.beginPath();
+      ctx.arc(gx, gy, r, Math.PI * 0.8, Math.PI * 2.2);
+      ctx.stroke();
+      ctx.strokeStyle = rgba('#ff5a4e', 0.75);
+      ctx.beginPath();
+      ctx.arc(gx, gy, r, Math.PI * 1.85, Math.PI * 2.2);
+      ctx.stroke();
+      const a = Math.PI * 0.8 + (v as number) * Math.PI * 1.4;
+      const hot = (v as number) > 0.75;
+      ctx.strokeStyle = hot ? '#ff7a6e' : INK;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(gx, gy);
+      ctx.lineTo(gx + Math.cos(a) * (r - 10), gy + Math.sin(a) * (r - 10));
+      ctx.stroke();
+      if (hot) glow(ctx, gx, gy, 70, '#ff5a4e', 0.35 * (0.6 + 0.4 * Math.sin(t * 8)));
+      ctx.restore();
+      mono(ctx, name as string, gx, gy + 40, hot ? '#ff9a8e' : DIM, 13, 1, 'center');
+    });
+    const state = t < tDetect - 0.3 ? ['Normal  ·  watching sensor data', DIM]
+      : t < tAppr ? ['Anomaly detected  ·  work order raised', '#ff9a8e']
+        : t < tTech + 0.4 ? ['Approved  ·  scheduling a technician', L.col]
+          : t < tFixed ? ['Technician on site  ·  spare parts ordered', AMBER]
+            : ['Back to normal', L.col];
+    mono(ctx, 'Maintenance agent  ·  sensor data', 120, 312, L.col, 14);
+    const sf = fitWrap(ctx, state[0], FONT.eci, 700, 24, 300, 2, 17, 1.2);
+    sf.lines.forEach((ln, j) => txt(ctx, ln, 120, 350 + j * sf.lh, sf.f, state[1], 'left'));
+    ctx.restore();
   }
   const steps: string[] = (pl.steps || []).slice(0, 4);
   const systems: string[] = pl.systems || [];
@@ -2018,12 +3492,74 @@ const level4: Renderer = (s) => {
     const st = t < reach - 0.2 ? 'In progress' : t < tAppr ? 'Waiting for approval' : t < tEnd ? 'Approved  ·  executing' : 'Completed';
     const scol = t < reach - 0.2 ? DIM : t < tAppr ? AMBER : L.col;
     const stamp = t < reach - 0.2 ? '' : t < tAppr ? 'AWAITING APPROVAL' : 'APPROVED';
-    bizDoc(ctx, doc, clamp(p[0] + 4, 140, W - 140), p[1] - 130, 120, 1, Math.sin(t * 1.3) * 0.015, { seed: 41, stamp, stampCol: t < tAppr ? AMBER : '#2ea06e', glowCol: t >= tAppr && t < tAppr + 1.2 ? '#2ea06e' : undefined });
-    mono(ctx, st, clamp(p[0] + 4, 140, W - 140), p[1] - 40, scol, 12, tw(t, t0, 0.5), 'center', 260);
+    const dp = rideSpot(p);
+    // a thin tether keeps the document visibly with its agent wherever it rides
+    ctx.save();
+    ctx.globalAlpha *= 0.5 * tw(t, t0, 0.5);
+    ctx.strokeStyle = rgba(L.col, 0.7);
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([3, 6]);
+    ctx.beginPath();
+    ctx.moveTo(p[0], p[1] - 12);
+    ctx.lineTo(dp[0], dp[1] + (dp[1] < p[1] ? RIDE_W * 0.65 : -RIDE_W * 0.65));
+    ctx.stroke();
+    ctx.restore();
+    behindCards(() => bizDoc(ctx, doc, dp[0], dp[1], RIDE_W, 1, Math.sin(t * 1.3) * 0.015, { seed: 41, stamp, stampCol: t < tAppr ? AMBER : '#2ea06e', glowCol: t >= tAppr && t < tAppr + 1.2 ? '#2ea06e' : undefined }));
+    mono(ctx, st, dp[0], dp[1] + RIDE_W * 0.65 + 16, scol, 12, tw(t, t0, 0.5), 'center', 260);
+  }
+  // the agents that perform work (reference examples): the demonstrated one first, the others as they are named
+  const agents = ((pl.agents || []) as { name: string; watch: string[]; actions: string[] }[]).slice(0, 4);
+  if (agents.length) {
+    note(s, bEx.text, COL_X, 128, COL_W, has(bEx) ? tw(t, bEx.t0 - 0.1, 0.5) * (1 - tw(t, bEx.t1 - 0.1, 0.4)) : 0, L.col, exHead(s));
+    const ra = has(bLog) ? tw(t, bLog.t0 - 0.1, 0.5, E.outCubic) : 0;
+    if (ra > 0.01) {
+      const rowH = 82;
+      const h = 66 + agents.length * rowH;
+      ctx.save();
+      ctx.translate(0, (1 - ra) * 16);
+      glass(ctx, COL_X, 128, COL_W, h, ra, L.col);
+      ctx.globalAlpha *= ra;
+      mono(ctx, pl.agents_label || 'Agents that perform work', COL_X + 28, 128 + 42, L.col, 14);
+      agents.forEach((ag, i) => {
+        const at = i === 0 ? bLog.t0 : wordAt(s, bLog, new RegExp(ag.name.toLowerCase().split(' ')[0]), 0.1 + i * 0.2);
+        const a = tw(t, at - 0.05, 0.4);
+        const y = 128 + 70 + i * rowH;
+        ctx.save();
+        ctx.globalAlpha *= a;
+        circ(ctx, COL_X + 36, y + 20, 7);
+        ctx.fillStyle = i === 0 ? AMBER : L.col;
+        ctx.fill();
+        txt(ctx, ag.name, COL_X + 58, y + 28, SANS(700, 22), INK);
+        if (i === 0) mono(ctx, 'on the route', COL_X + COL_W - 24, y + 26, DIM, 11, 1, 'right', 240);
+        // its steps, carried out one after another (the maintenance agent's are on the route)
+        let sx = COL_X + 58;
+        const sf = SANS(600, 16);
+        ag.actions.slice(0, 3).forEach((act, j) => {
+          const done = i === 0 ? true : t >= at + 0.6 + j * 0.55;
+          const sw = mw(ctx, act, sf);
+          if (sx + sw > COL_X + COL_W - 24) return;
+          txt(ctx, act, sx, y + 58, sf, done ? INK : 'rgba(238,241,247,0.35)');
+          if (done && i > 0 && t < at + 0.6 + j * 0.55 + 0.7) glow(ctx, sx + sw / 2, y + 52, 40, AMBER, 0.6);
+          sx += sw + 10;
+          if (j < Math.min(3, ag.actions.length) - 1) {
+            txt(ctx, '→', sx, y + 58, sf, DIM);
+            sx += mw(ctx, '→', sf) + 10;
+          }
+        });
+        // the critical action waits for a person, then is approved
+        if (i > 0 && (ag as any).approve) {
+          const ta = at + 0.6 + Math.min(3, ag.actions.length) * 0.55;
+          const ok = t >= ta + 0.9;
+          chip(ctx, ok ? `Approved  ·  ${(ag as any).approve}` : `Waiting  ·  ${(ag as any).approve}`, COL_X + COL_W - 24, y + 20, { align: 'right', fill: ok ? 'rgba(46,160,110,0.14)' : rgba(AMBER, 0.12), stroke: ok ? 'rgba(46,160,110,0.6)' : rgba(AMBER, 0.6), text: ok ? '#bfeeda' : AMBER, size: 13, dot: ok ? '#2ea06e' : AMBER, alpha: tw(t, ta, 0.3) });
+        }
+        ctx.restore();
+      });
+      ctx.restore();
+    }
   }
   // "every step is recorded": the activity log fills in, in the right column
   let ny = 128;
-  if (has(bLog)) {
+  if (has(bLog) && !agents.length) {
     const a = tw(t, bLog.t0 - 0.1, 0.5);
     const rows = steps.length ? steps : ['Request received', 'Checked against the rules', 'Approved', 'Completed'];
     const fits = rows.map((r) => fitWrap(ctx, r, FONT.eci, 500, 19, COL_W - 140, 2, 15, 1.25));
@@ -2042,7 +3578,7 @@ const level4: Renderer = (s) => {
     ny += h + 40;
   }
   // the example: the playbook's ECI journey for this sub-sector, while it is said
-  note(s, bEx.text.replace(/E C I/g, 'ECI'), COL_X, ny, COL_W, has(bEx) ? tw(t, bEx.t0 - 0.1, 0.5) * (1 - tw(t, bEx.t1 - 0.1, 0.4)) : 0, L.col, exHead(s));
+  if (!agents.length) note(s, bEx.text.replace(/E C I/g, 'ECI'), COL_X, ny, COL_W, has(bEx) ? tw(t, bEx.t0 - 0.1, 0.5) * (1 - tw(t, bEx.t1 - 0.1, 0.4)) : 0, L.col, exHead(s));
   chapter(s, k, HEAD_A[4], 'to governed action.', tGate);
   gateway(s, k, gateP(s));
 };
@@ -2072,11 +3608,14 @@ const level5: Renderer = (s) => {
   const bEx = beat(bs, 'example');
   const bKeep = beat(bs, 'keep');
   const bNext = beat(bs, 'next');
+  const bTalk = beat(bs, 'talk');
+  const bTrade = beat(bs, 'trade');
   const tView = has(bView) ? bView.t0 : 0.4;
   const tKeep = has(bKeep) ? bKeep.t0 : D * 0.65;
   const tReplace = wordAt(s, bKeep, /does not replace/, 0.75);
   const cam = camera(t, D, { s: 1.04, push: -0.05, drift: 10 });
   environment(s, k, { cam, world: 'real', by: 740, ws: 0.56, dim: 0.3, sun: lerp(lv(s.plan, 5).sun, lv(s.plan, 5).sun + 0.12, has(bNext) ? tw(t, bNext.t0, 2) : 0) });
+  if (s.bgOnly) return; // Round 12: the background layer ends here
   const hub: Pt = [W / 2, 742];
   const lanes: string[] = (pl.lanes || []).slice(0, 4);
   const n = Math.max(1, lanes.length);
@@ -2126,11 +3665,15 @@ const level5: Renderer = (s) => {
   // it connects to, not replaces, are listed in the same window
   const tWin = Math.max(tView + 0.4, arrivalT(s) + 2.9);
   const winA = tw(t, tWin, 0.6, E.outCubic) * (1 - gateP(s));
+  const rows5 = ((pl.agents || []) as { name: string; line: string }[]).length
+    ? (pl.agents as { name: string; line: string }[]).slice(0, 6)
+    : lanes.map((x) => ({ name: x, line: '' }));
+  const pitch = rows5.length > 4 ? 52 : 62;
   if (winA > 0.01) {
     const wx = M;
     const wy = 300;
     const ww = 820;
-    const wh = 420;
+    const wh = Math.max(420, 116 + 46 + rows5.length * pitch + 8);
     const main = appWindow(ctx, { x: wx, y: wy, w: ww, h: wh, company: s.plan.company.name || '', pal: s.pal, alpha: winA, section: 'WORK', nav: 'My Tasks', compact: true });
     ctx.save();
     ctx.globalAlpha *= winA;
@@ -2140,40 +3683,45 @@ const level5: Renderer = (s) => {
     if (va > 0.01) {
       ctx.save();
       ctx.globalAlpha *= va;
-      txt(ctx, 'Operations  ·  one flow', main.x, main.y + 6, SANS(700, 20), ECI.text);
+      txt(ctx, pl.centre || 'Operations  ·  one flow', main.x, main.y + 6, SANS(700, 20), ECI.text);
       const tOwn = wordAt(s, bVis, /owners/, 0.15);
       const tApp = wordAt(s, bVis, /approvals/, 0.3);
       const tHo = wordAt(s, bVis, /hand ?offs?/, 0.45);
       const tExc = /exception/i.test(bVis.text) ? wordAt(s, bVis, /exceptions/, 0.6) : -1;
-      lanes.forEach((ln, i) => {
-        const ra = tw(t, tWin + 0.3 + i * 0.25, 0.4);
-        const yy = main.y + 46 + i * 62;
+      rows5.forEach((row, i) => {
+        const ln = row.name;
+        const rh5 = pitch - 10;
+        const ra = tw(t, tWin + 0.3 + i * 0.2, 0.4);
+        const yy = main.y + 46 + i * pitch;
         ctx.save();
         ctx.globalAlpha *= ra;
-        rr(ctx, main.x, yy, main.w, 52, 10);
+        rr(ctx, main.x, yy, main.w, rh5, 10);
         ctx.fillStyle = '#ffffff';
         ctx.fill();
         ctx.strokeStyle = ECI.line;
         ctx.lineWidth = 1;
         ctx.stroke();
         const ft = fitWrap(ctx, ln, FONT.eci, 650, 17, main.w * 0.45, 1, 12);
-        txt(ctx, ft.lines[0] || ln, main.x + 16, yy + 32, ft.f, ECI.text);
+        txt(ctx, ft.lines[0] || ln, main.x + 16, yy + (row.line ? 19 : 32), ft.f, ECI.text);
+        if (row.line) txt(ctx, row.line, main.x + 16, yy + 36, font(FONT.eciMono, 11, 500), ECI.muted);
         if (has(bVis) && t >= tOwn) {
           const oa = tw(t, tOwn + i * 0.12, 0.35);
           ctx.save();
           ctx.globalAlpha *= oa;
-          circ(ctx, main.x + main.w * 0.52, yy + 26, 12);
+          circ(ctx, main.x + main.w * 0.52, yy + rh5 / 2, 12);
           ctx.fillStyle = ECI.subtle;
           ctx.fill();
-          icon(ctx, 'user', main.x + main.w * 0.52, yy + 26, 14, ECI.primary, 1.8);
-          txt(ctx, 'Owner', main.x + main.w * 0.52 + 20, yy + 31, font(FONT.eciMono, 12, 500), ECI.muted);
+          icon(ctx, 'user', main.x + main.w * 0.52, yy + rh5 / 2, 14, ECI.primary, 1.8);
+          txt(ctx, 'Owner', main.x + main.w * 0.52 + 20, yy + rh5 / 2 + 5, font(FONT.eciMono, 12, 500), ECI.muted);
           ctx.restore();
         }
-        const st = i === 1 && tApp >= 0 && t >= tApp ? (t >= tHo && tHo >= 0 ? 'Hand-off  →' : 'Awaiting approval') : i === 2 && t >= tHo && tHo >= 0 ? 'Received' : i === 3 && tExc >= 0 && t >= tExc ? 'Exception' : 'On track';
-        const sc = st === 'On track' || st === 'Received' ? ECI.ok : st === 'Exception' ? ECI.accent : '#b06a12';
-        chip(ctx, st, main.x + main.w - 14, yy + 26, { fill: rgba(sc, 0.1), stroke: rgba(sc, 0.4), text: sc, size: 13, align: 'right', dot: sc });
+        // an exception is escalated to a person ("agents escalate to humans")
+        const tEsc = wordAt(s, bVis, /escalate/, 0.85);
+        const st = i === 1 && tApp >= 0 && t >= tApp ? (t >= tHo && tHo >= 0 ? 'Hand-off  →' : 'Awaiting approval') : i === 2 && t >= tHo && tHo >= 0 ? 'Received' : i === 3 && tExc >= 0 && t >= tExc ? (tEsc >= 0 && t >= tEsc ? 'Escalated to a person' : 'Exception') : 'On track';
+        const sc = st === 'On track' || st === 'Received' ? ECI.ok : st === 'Exception' || st === 'Escalated to a person' ? ECI.accent : '#b06a12';
+        chip(ctx, st, main.x + main.w - 14, yy + rh5 / 2, { fill: rgba(sc, 0.1), stroke: rgba(sc, 0.4), text: sc, size: 13, align: 'right', dot: sc });
         ctx.restore();
-        if (st !== 'On track') activate(ctx, main.x, yy, main.w, 52, t, st === 'Awaiting approval' ? tApp : st === 'Exception' ? tExc : tHo, 10, ra * va);
+        if (st !== 'On track') activate(ctx, main.x, yy, main.w, rh5, t, st === 'Awaiting approval' ? tApp : st === 'Exception' ? tExc : st === 'Escalated to a person' ? tEsc : tHo, 10, ra * va);
       });
       ctx.restore();
     }
@@ -2246,6 +3794,22 @@ const level5: Renderer = (s) => {
     });
     // "hand-offs": a piece of work passes from one team to the next through the shared flow, in amber
     const tHand = wordAt(s, bVis, /hand ?offs?/, 0.4);
+    // Round 12: the moving piece of work and its label keep clear of the tags on the lanes, the owners, the team names
+    // along the foot and the agents' network (measured as they are drawn)
+    const handClear: Box[] = [[0, 930, W, 90]];
+    tags.forEach((tg, i) => {
+      const p = along(paths[i % paths.length], 0.42 + (i % 2) * 0.14);
+      handClear.push([p[0] + 24, p[1] - 49, mw(ctx, tg, font(FONT.ui, 19, 550)) + 19 * 1.7 + 17, 38]);
+    });
+    paths.forEach((path) => {
+      const p = along(path, uAbove(path, 905));
+      handClear.push([p[0] - 26, p[1] - 26, 52, 52]);
+    });
+    if ((pl.network || []).length >= 3) handClear.push([1440 - 290 - 110, 520 - 180 - 50, 2 * 290 + 220, 2 * 180 + 200]);
+    // the operations window: the work passes behind it (and behind the tags and owners), its label never runs over it
+    const winBox: Box | null = winA > 0.01 ? [M, 300, 820, Math.max(420, 116 + 46 + rows5.length * pitch + 8)] : null;
+    if (winBox) handClear.push([winBox[0] - 10, winBox[1] - 10, winBox[2] + 20, winBox[3] + 20]);
+    const behind = handClear.slice(1, 1 + tags.length + paths.length).concat(winBox ? [winBox] : []);
     for (let h = 0; h + 1 < Math.min(3, paths.length); h++) {
       const p = clamp((t - tHand - h * 1.5) / 1.4);
       const end = 1 - tw(t, tKeep + 0.4, 0.5);
@@ -2255,9 +3819,23 @@ const level5: Renderer = (s) => {
       ctx.save();
       ctx.globalAlpha *= end;
       ctx.restore();
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, W, H);
+      for (const b of behind) ctx.rect(b[0], b[1], b[2], b[3]);
+      ctx.clip('evenodd');
       bizDoc(ctx, docsOf(s)[h + 1] || docsOf(s)[0] || 'Document', q[0], q[1] - 30, 54, end, 0.08, { seed: 60 + h });
+      ctx.restore();
       const hd = docsOf(s)[h + 1] || docsOf(s)[0] || '';
-      if (hd) mono(ctx, `${hd}  ·  to ${lanes[h + 1] || 'the next team'}`, q[0] + 22, q[1] - 22, INK, 13, end * (1 - tw(p, 0.9, 0.1)), 'left', 420);
+      if (hd) {
+        const lbl = `${hd}  ·  to ${lanes[h + 1] || 'the next team'}`;
+        const lw = Math.min(420, lbl.length * 10.6);
+        // beside the work: right of it, left of it, above it, below it, whichever is clear (it glides between them)
+        const R = q[0] + 26 + lw / 2;
+        const Lx = q[0] - 26 - lw / 2;
+        const c = clearSpot([[R, q[1] - 26], [Lx, q[1] - 26], [q[0], q[1] - 82], [q[0], q[1] + 30], [R, q[1] - 70], [Lx, q[1] - 70], [R, q[1] + 22], [Lx, q[1] + 22], [q[0], q[1] - 120]], lw, 22, handClear.concat([[q[0] - 30, q[1] - 66, 60, 74]]), { soft: 120, far: 1.5, pad: 8 });
+        mono(ctx, lbl, c[0], c[1] + 5, INK, 13, end * (1 - tw(p, 0.9, 0.1)), 'center', 420);
+      }
       if (p >= 1) {
         const d = along(paths[h + 1], uAbove(paths[h + 1], 905));
         glow(ctx, d[0], d[1], 70, AMBER, 0.8 * Math.exp(-(t - tHand - h * 1.5 - 1.4) * 2.2) * end);
@@ -2265,8 +3843,105 @@ const level5: Renderer = (s) => {
     }
   }
   // a trade-off where two lanes meet, decided by a person, as "who owns the next action" / "what comes next" is said
-  if (paths.length > 1 && has(bVis)) {
-    const at = wordAt(s, bVis, /next action|what comes next|become visible/, 0.7);
+  // the multi-agent centre itself: a network of agents around one operations centre
+  const net: string[] = (pl.network || []).slice(0, 6);
+  if (net.length >= 3) {
+    const c0: Pt = [1440, 520];
+    const rx5 = 290;
+    const ry5 = 180;
+    // the network comes in once the stage title has stepped aside (never under the big title)
+    const na = tw(t, Math.max(tView + 0.6, titleOut(s)), 0.6) * (1 - gateP(s));
+    const pos = net.map((_, i): Pt => {
+      const th = -Math.PI / 2 + (i * 2 * Math.PI) / net.length;
+      return [c0[0] + Math.cos(th) * rx5, c0[1] + Math.sin(th) * ry5];
+    });
+    const tTalk = has(bTalk) ? bTalk.t0 : tView + 3;
+    const tEsc = wordAt(s, bVis, /escalated|escalate/, 0.8);
+    const tTr = has(bTrade) ? bTrade.t0 + 0.3 : tKeep - 3;
+    const trI = net.indexOf((pl.tradeoff || [])[0]);
+    const trJ = net.indexOf((pl.tradeoff || [])[1]);
+    const escI = net.indexOf(pl.escalate);
+    if (na > 0.01) {
+      ctx.save();
+      ctx.globalAlpha *= na;
+      // links: every agent to the centre and to its neighbours
+      pos.forEach((p, i) => {
+        const q = pos[(i + 1) % pos.length];
+        ctx.strokeStyle = rgba(L.col, 0.22);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(p[0], p[1]);
+        ctx.lineTo(c0[0], c0[1]);
+        ctx.moveTo(p[0], p[1]);
+        ctx.lineTo(q[0], q[1]);
+        ctx.stroke();
+      });
+      // information exchanged: messages travel between agents through the centre once they "share what they see"
+      if (t > tTalk) {
+        const ta = tw(t, tTalk, 0.6);
+        for (let m = 0; m < 6; m++) {
+          const ph = (t * 0.34 + m / 6) % 1;
+          const a0 = pos[m % pos.length];
+          const b0 = pos[(m * 2 + 3) % pos.length];
+          const pt: Pt = ph < 0.5 ? [lerp(a0[0], c0[0], ph * 2), lerp(a0[1], c0[1], ph * 2)] : [lerp(c0[0], b0[0], (ph - 0.5) * 2), lerp(c0[1], b0[1], (ph - 0.5) * 2)];
+          glow(ctx, pt[0], pt[1], 18, mix(L.col, '#ffffff', 0.4), 0.9 * ta * Math.sin(Math.PI * ph));
+        }
+      }
+      // the operations centre
+      glass(ctx, c0[0] - 92, c0[1] - 36, 184, 72, 1, L.col);
+      txt(ctx, 'Operations', c0[0], c0[1] - 2, SANS(700, 20), INK, 'center');
+      mono(ctx, 'centre', c0[0], c0[1] + 22, L.col, 12, 1, 'center');
+      // the trade-off two agents negotiate, decided by a person
+      if (trI >= 0 && trJ >= 0 && t > tTr - 0.2) {
+        const ta = tw(t, tTr - 0.2, 0.5);
+        const [p, q] = [pos[trI], pos[trJ]];
+        const mid: Pt = [c0[0] - 117, c0[1] + 84];
+        ctx.save();
+        ctx.strokeStyle = rgba(AMBER, 0.85 * ta);
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([6, 6]);
+        ctx.lineDashOffset = -t * 30;
+        ctx.beginPath();
+        ctx.moveTo(p[0], p[1]);
+        ctx.quadraticCurveTo(c0[0] + rx5 * 0.9, c0[1] - ry5 * 0.9, q[0], q[1]);
+        ctx.stroke();
+        ctx.restore();
+        const decided = t >= tTr + 1.6;
+        glass(ctx, mid[0] + 10, mid[1] - 26, 214, 52, ta, decided ? '#2ea06e' : AMBER);
+        icon(ctx, 'user', mid[0] + 36, mid[1], 20, decided ? '#2ea06e' : AMBER, 2, ta);
+        txt(ctx, decided ? 'A person decides' : 'Trade-off', mid[0] + 56, mid[1] + 7, SANS(650, 18), INK, 'left', ta);
+        if (decided) activate(ctx, mid[0] + 10, mid[1] - 26, 214, 52, t, tTr + 1.7, 12, ta);
+      }
+      // an exception escalated to a person
+      if (escI >= 0 && tEsc >= 0 && t > tEsc - 0.2) {
+        const ea = tw(t, tEsc - 0.2, 0.5);
+        const p = pos[escI];
+        const person: Pt = [c0[0] + 260, c0[1] + ry5 + 90];
+        glow(ctx, p[0], p[1], 70, AMBER, 0.6 * ea * (0.6 + 0.4 * Math.sin(t * 4)));
+        neon(ctx, () => trim(ctx, bez(p, [p[0] + 80, p[1] + 40], [person[0] - 60, person[1] - 40], person, 20), 0, tw(t, tEsc, 0.8, E.io)), AMBER, 2, ea);
+        icon(ctx, 'user', person[0], person[1], 26, AMBER, 2.2, ea);
+        mono(ctx, 'Escalated  ·  a person takes it', person[0] - 34, person[1] + 6, AMBER, 13, tw(t, tEsc + 0.6, 0.4), 'right', 360);
+      }
+      ctx.restore();
+    }
+    // the agents themselves (drawn last, over their links)
+    pos.forEach((p, i) => {
+      const a = tw(t, tView + 0.6 + i * 0.15, 0.4, E.outCubic) * na;
+      if (a <= 0.01) return;
+      const hot = (i === escI && tEsc >= 0 && t > tEsc) || ((i === trI || i === trJ) && t > tTr - 0.2 && t < tTr + 1.6);
+      circ(ctx, p[0], p[1], 30);
+      ctx.fillStyle = `rgba(14,18,26,${0.92 * a})`;
+      ctx.fill();
+      ctx.strokeStyle = rgba(hot ? AMBER : L.col, 0.85 * a);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      icon(ctx, industryIcon(net[i], famOf(s)), p[0], p[1], 22, hot ? AMBER : mix(L.col, '#ffffff', 0.3), 1.8, a);
+      mono(ctx, net[i], p[0], p[1] + 52, INK, 13, a, 'center', 200);
+    });
+    mono(ctx, 'Agents coordinate  ·  people decide', c0[0] - 60, c0[1] + ry5 + 160, DIM, 14, na, 'center');
+  }
+  if (paths.length > 1 && has(bVis) && !net.length) {
+    const at = wordAt(s, bVis, /next action|what comes next|become visible|escalate/, 0.7);
     const ta = tw(t, at, 0.5) * (1 - tw(t, tKeep + 0.4, 0.5));
     const p = along(paths[1], 0.72);
     ctx.save();
@@ -2326,11 +4001,17 @@ const level6: Renderer = (s) => {
   const tRecap = has(bRecap) ? bRecap.t0 : D * 0.55;
   // the closing lock-up arrives on "NEBULA enables, through ECI"; until then the conclusion shows what ECI does
   const tLock = has(bEnd) ? wordAt(s, bEnd, /nebula/i, 0.35) : D - 3.6;
+  const sims = ((pl.sims || []) as { name: string; line: string }[]).slice(0, 3);
+  const simName = (i: number) => (sims.length === 3 ? sims[i].name : ['As today', 'The change tested', 'Another option'][i]);
+  const simLine = (i: number) => (sims.length === 3 ? sims[i].line : ['As today', 'The change tested', 'Another option'][i]);
   const rise = tw(t, tRecap - 0.3, Math.max(2, tLock - tRecap), E.io);
   const lockA = tw(t, tLock - 0.2, 0.8, E.io);
   const cam = camera(t, D, { push: 0.05, drift: 12, y: -rise * 40 });
   const sun = lerp(L.sun, L.sun + 0.35, rise);
-  const anchors = environment(s, k, { cam, world: 'real', by: 905, ws: 0.9, dim: 0.3 - rise * 0.22, sun, rays: 1 + rise });
+  // while the 3D twin is on screen the drawn world gives way to it; it returns for the recap
+  const twin3d = (pl.twin_layers || []).length ? tw(t, tWhatIf - 0.8, 0.9) * (1 - tw(t, tRecap - 0.8, 1.0)) : 0;
+  const anchors = environment(s, k, { cam, world: 'real', worldA: 1 - 0.85 * twin3d, by: 905, ws: 0.9, dim: 0.3 - rise * 0.22, sun, rays: 1 + rise });
+  if (s.bgOnly) return; // Round 12: the background layer ends here
   // 0. "finally, with suitable history and validated models": the organisation's own history (an unlabelled trend,
   // values from its data) and a validated-model check, from the first second; they give way to the twin at "what-if"
   {
@@ -2376,9 +4057,111 @@ const level6: Renderer = (s) => {
   if (twin > 0.01) {
     ctx.save();
     ctx.globalAlpha = twin * 0.5;
-    world(ctx, s, L, k, { x: cam.x, y: cam.y, s: cam.s }, { cam, world: 'wire', by: 470, ws: 0.42, bx: -440, dim: 0 });
+    if (!(pl.twin_layers || []).length) world(ctx, s, L, k, { x: cam.x, y: cam.y, s: cam.s }, { cam, world: 'wire', by: 470, ws: 0.42, bx: -440, dim: 0 });
     ctx.restore();
-    mono(ctx, `Digital twin${pl.twin ? `  ·  ${pl.twin}` : ''}  ·  only with suitable data`, 540, 300, DIM, 14, twin, 'center', 820);
+    const layers = ((pl.twin_layers || []) as { name: string; line: string }[]).slice(0, 4);
+    const mine = s.plan.direction.world === 'mining';
+    if (!layers.length) mono(ctx, `Digital twin${pl.twin ? `  ·  ${pl.twin}` : ''}  ·  only with suitable data`, 540, 300, DIM, 14, twin, 'center', 820);
+    if (layers.length) {
+      // the factory digital twin, in 3D: machines on a line, work in progress moving between them, each machine's
+      // energy load as a live column. Then the three simulations from the reference are run inside it, each while
+      // its sentence is read: a new product modelled before tooling is bought; the bottleneck found without stopping
+      // the line; a demand scenario tested before committing. Shapes only: no figures are invented.
+      const tA = has(bEx) ? wordAt(s, bEx, /new product|model/, 0.05) : tWhatIf + 2;
+      const tB = has(bEx) ? wordAt(s, bEx, /bottleneck/, 0.4) : tA + 4;
+      const tC = has(bEx) ? wordAt(s, bEx, /demand/, 0.72) : tB + 4;
+      const simEnd = has(bGuard) ? bGuard.t1 : tC + 5;
+      const ghostA = tw(t, tA + 0.2, 1.2, E.outCubic);
+      const queue = tw(t, tB, 1.6) * (1 - tw(t, tB + 2.6, 1.6));
+      const second = tw(t, tB + 2.0, 1.0, E.outCubic);
+      const demand = tw(t, tC + 0.2, 2.2, E.io);
+      const commit = tw(t, tC + 2.8, 0.5);
+      const speed = 1 + demand * 0.7;
+      const k3 = K3(ctx, { yaw: 0.4, pitch: 0.4, dist: 100, f: 1500, ty: 2, tx: 6, cx: 900, cy: 640 });
+      ctx.save();
+      ctx.globalAlpha *= twin;
+      k3.grid(44, 4, rgba(L.col, 0.08), 1, 0, 1);
+      const xs = [-27, -11, 5, 21];
+      // the line: a conveyor through every station, slats running with production
+      mConveyor(k3, { x: 1, z: 8 }, { len: 66, wid: 4, h: 2.4, off: t * 2.2 * speed });
+      xs.forEach((x, m) => {
+        const ma = tw(t, tWhatIf - 0.3 + m * 0.2, 0.5);
+        const hot = m === 2 ? queue * (1 - second) : 0;
+        if (mine) {
+          if (m === 0) mExcavator(k3, { x, z: 0, s: 0.8, a: ma }, { swing: Math.sin(t * 0.7) * 0.7, dig: (Math.sin(t * 1.3) + 1) / 2 });
+          else if (m === 1) mDrill(k3, { x, z: 0, s: 0.8, a: ma });
+          else if (m === 2) mCrusher(k3, { x, z: 0, s: 0.8, a: ma });
+          else mStockpile(k3, { x, z: 0, a: ma }, { h: 5 + demand * 2 });
+          if (hot > 0.3) k3.light([x, 8, 2], 5, AMBER, 0.6 * hot);
+        } else mMachine(k3, { x, z: 0, s: 0.78, a: ma }, { on: 1, alarm: 0, time: t, accent: hot > 0.3 ? AMBER : undefined });
+        if (hot > 0.05) k3.light([x, 5, 3], 6, AMBER, 0.6 * hot);
+        // energy: a live load column behind each machine
+        const ld = 0.3 + 0.45 * vn(t * 0.7 + m * 3.1, 9) + demand * 0.25;
+        k3.box(x + 4.6, 0, -4.5, 1.1, 1 + 7 * ld, 1.1, L.col, { glow: 0.7, a: ma * 0.9 });
+      });
+      // line balancing: a modelled second station beside the bottleneck (machine 3)
+      if (second > 0.01) {
+        if (mine) mCrusher(k3, { x: 5, z: -11, s: 0.7, a: 0.45 * second });
+        else mMachine(k3, { x: 5, z: -11, s: 0.7, a: 0.45 * second }, { on: 1, time: t, col: '#8fb5bd' });
+      }
+      // on a mine site the queue is loaded trucks waiting at the crusher
+      if (mine) for (let q = 0; q < 3; q++) {
+        const wait = queue * (1 - second) > 0.3 && q < 3;
+        const ph = (t * 0.07 + q / 3) % 1;
+        const tx = wait ? -2 - q * 6.5 : lerp(-30, 2, ph);
+        mHaulTruck(k3, { x: tx, z: 15, s: 0.65 }, { load: 1 });
+      }
+      // new product introduction: a modelled station at the end of the line (not yet bought)
+      if (ghostA > 0.01) {
+        if (mine) mCrusher(k3, { x: 37, z: 0, y: (1 - ghostA) * 6, s: 0.7, a: 0.42 * ghostA });
+        else mMachine(k3, { x: 37, z: 0, y: (1 - ghostA) * 6, s: 0.78, a: 0.42 * ghostA }, { on: 1, time: t, col: '#a9c9ff' });
+      }
+      // work in progress along the line; while the bottleneck builds, cartons wait in front of machine 3
+      const n = 11;
+      for (let w = 0; w < n; w++) {
+        const ph = (t * 0.06 * speed + w / n) % 1;
+        let x = lerp(-33, ghostA > 0.5 ? 40 : 32, ph);
+        const stuck = queue * (1 - second);
+        if (stuck > 0.05 && x > -5 && x < 5) x = lerp(x, 1 - (w % 4) * 2.4, stuck);
+        const isNew = ghostA > 0.5 && w % 3 === 0;
+        mCarton(k3, x, 2.4, 8, 0.8, mine ? (isNew ? '#b39a7a' : '#9a7a58') : isNew ? '#6f93c9' : undefined);
+      }
+      // capacity planning: the demand being tested rises on the right of the line
+      if (demand > 0.01 || commit > 0) {
+        k3.box(46, 0, 8, 2.2, 2 + 10 * demand, 2.2, AMBER, { glow: 0.6, a: tw(t, tC, 0.5) });
+      }
+      k3.flush();
+      // labels on the twin
+      const lab = (v: [number, number, number], text: string, col: string, a: number, size = 15) => {
+        const p = k3.screen(v);
+        if (p && a > 0.01) mono(ctx, text, p[0], p[1], col, size, a, 'center');
+      };
+      // (labels at 17 px: readable at kiosk distance)
+      lab([5, 9.5, 0], 'Bottleneck', AMBER, queue * (1 - second), 17);
+      lab([5, 8.5, -11], 'Modelled second station', mix(L.col, '#ffffff', 0.3), second * (1 - tw(t, tC - 0.2, 0.5)), 17);
+      lab([37, 9.5, 0], 'Modelled · not yet bought', '#bcd3ff', ghostA * (1 - tw(t, tB - 0.2, 0.5)), 17);
+      lab([46, 15, 8], commit > 0.5 ? 'Tested · then commit' : 'Demand scenario', AMBER, tw(t, tC, 0.5), 17);
+      // the simulation being run, named large (from the reference), with its line
+      const cur = t < tB - 0.3 ? 0 : t < tC - 0.3 ? 1 : 2;
+      const ca = tw(t, tA, 0.5) * (1 - tw(t, simEnd, 0.5));
+      if (ca > 0.01 && sims.length === 3) {
+        mono(ctx, `What AI can then simulate  ·  ${cur + 1} of 3`, M, 330, L.col, 14, ca);
+        const sw = tw(t, [tA, tB, tC][cur] - 0.3, 0.5);
+        txt(ctx, simName(cur), M, 384 + (1 - sw) * 8, SANS(800, 44), INK, 'left', ca * sw);
+        txt(ctx, simLine(cur), M, 424 + (1 - sw) * 8, SANS(600, 22), DIM, 'left', ca * sw);
+      }
+      // the twin's layers, named across the bottom (Machines · Material flow · Production · Energy)
+      const lf = SANS(650, 18);
+      const lws = layers.map((l) => mw(ctx, l.name, lf) + 40);
+      let lx = 760 - (lws.reduce((a, b) => a + b, 0) + 12 * (layers.length - 1)) / 2;
+      layers.forEach((l, i) => {
+        chip(ctx, l.name, lx, 930, { fill: 'rgba(20,24,33,0.86)', stroke: rgba(L.col, 0.55), text: INK, size: 18, alpha: twin * tw(t, tWhatIf - 0.2 + i * 0.25, 0.4), dot: L.col });
+        lx += lws[i] + 12;
+      });
+      ctx.restore();
+    }
+    // without the factory layers (other sectors): branching paths and the ECI workspace that compares them
+    if (!layers.length) {
     const now: Pt = [230, 560];
     const ends: Pt[] = [[800, 430], [840, 560], [800, 690]];
     ends.forEach((e2, i) => {
@@ -2390,8 +4173,9 @@ const level6: Renderer = (s) => {
       ctx.restore();
       if (p > 0.95) {
         glow(ctx, e2[0], e2[1], 36, L.glow, 0.8 * twin);
-        txt(ctx, `Scenario ${'ABC'[i]}`, e2[0] + 24, e2[1] + 2, SANS(650, 22), INK, 'left', twin);
-        mono(ctx, ['As today', 'The change tested', 'Another option'][i], e2[0] + 24, e2[1] + 28, DIM, 12, twin, 'left', 300);
+        const nf = fitWrap(ctx, sims.length === 3 ? simName(i) : `Scenario ${'ABC'[i]}`, FONT.eci, 650, 22, 270, 1, 15);
+        txt(ctx, nf.lines[0] || '', e2[0] + 24, e2[1] + 2, nf.f, INK, 'left', twin);
+        mono(ctx, simLine(i), e2[0] + 24, e2[1] + 28, DIM, 12, twin, 'left', 270);
       }
     });
     // the outcome of the change being explained: its path lights amber and is compared with today before committing
@@ -2445,7 +4229,7 @@ const level6: Renderer = (s) => {
         txt(ctx, 'Scenario comparison', main.x + 16, y + 28, SANS(700, 16), ECI.text);
         txt(ctx, 'Assumptions', main.x + main.w * 0.5, y + 28, font(FONT.eciMono, 11, 500), ECI.muted);
         txt(ctx, 'Outcome', main.x + main.w * 0.78, y + 28, font(FONT.eciMono, 11, 500), ECI.muted);
-        ['As today', 'The change tested', 'Another option'].forEach((lab, i) => {
+        [0, 1, 2].map(simName).forEach((lab, i) => {
           const ry = y + 46 + i * 46;
           const ra = tw(t, tCmp + 0.2 + i * 0.2, 0.4);
           ctx.save();
@@ -2487,8 +4271,9 @@ const level6: Renderer = (s) => {
       }
       ctx.restore();
     }
+    }
     // "without that data, it remains a guided discussion": the guardrail, lit as it is said
-    if (pl.guardrail) evidenceTag(ctx, 'ILLUSTRATIVE', pl.guardrail, 540, 870, pal, twin * (0.5 + 0.5 * guided), 'center');
+    if (pl.guardrail) evidenceTag(ctx, 'ILLUSTRATIVE', pl.guardrail, layers.length ? W - M : 540, layers.length ? 330 : 870, pal, twin * (0.5 + 0.5 * guided), layers.length ? 'right' : 'center');
   }
   // 2. sunrise: the whole business connected; each level lights as the narrator names it
   const ca = tw(t, tRecap, 0.8) * (1 - lockA);
@@ -2496,16 +4281,16 @@ const level6: Renderer = (s) => {
     threads(ctx, anchors, { ...pal, brand: L.glow }, t, tw(t, tRecap + 0.3, Math.max(1.5, tLock - tRecap - 0.5), E.io));
     ctx.save();
     ctx.globalAlpha *= ca;
-    mono(ctx, 'What ECI does  ·  shown in this presentation', W / 2, 196, L.col, 16, tw(t, tRecap, 0.5), 'center', W - 2 * M);
+    mono(ctx, 'The six stages  ·  each builds on the last', W / 2, 196, L.col, 16, tw(t, tRecap, 0.5), 'center', W - 2 * M);
     headline(ctx, t, 'Your organisation,', 'connected.', W / 2, 280, 80, L.col, tRecap + 0.1, tRecap + 0.6, W - 2 * M, 'center');
     // the conclusion: the capabilities each level demonstrated (nothing beyond them), lit as the recap is spoken
     const caps: [number, string, string, RegExp][] = [
-      [2, 'Information brought together', 'Documents, emails and systems in one place', /understanding/],
-      [2, 'Connected knowledge', 'Linked, traced to its source, permission-aware', /connected knowledge/],
-      [3, 'Context-aware assistants', 'Answers grounded in your own knowledge', /assistance/],
-      [4, 'Governed agents & workflows', 'Checked against rules, approved and logged', /governed action/],
-      [5, 'Operational visibility', 'Teams and systems coordinated in one view', /coordinated operations/],
-      [6, 'Scenario simulation', 'Options compared first  ·  with suitable data', /every level/],
+      [1, 'AI goals & digital foundation', 'Business outcomes first, data unified', /ai goals|understanding/],
+      [2, 'Enterprise knowledge layer', 'Documents indexed, linked and traceable', /knowledge layer|connected knowledge/],
+      [3, 'Internal AI assistants', 'One per team, answers with sources', /assistants|assistance/],
+      [4, 'Agentic workflows', 'Agents act; a person approves', /agentic|governed action/],
+      [5, 'The multi-agent centre', 'Agents coordinate, people decide', /multi.?agent|coordinated operations/],
+      [6, lv(s.plan, 6).name === 'The Factory AI Layer' ? 'The factory AI layer' : lv(s.plan, 6).name, 'Simulate first, then commit', /every stage|every level/],
     ];
     const gap = 26;
     const cw = (W - 2 * M - 2 * gap) / 3;
@@ -2527,7 +4312,7 @@ const level6: Renderer = (s) => {
       ctx.fillStyle = c;
       rr(ctx, x, y + 22, 5, chh - 44, 3);
       ctx.fill();
-      mono(ctx, `Level ${lvN}`, x + cw - 24, y + 36, c, 13, 1, 'right');
+      mono(ctx, `Stage ${lvN}`, x + cw - 24, y + 36, c, 13, 1, 'right');
       const tf = fitWrap(ctx, title, FONT.eci, 700, 27, cw - 150, 1, 20);
       txt(ctx, tf.lines[0] || title, x + 30, y + 52, tf.f, INK, 'left');
       const lf = fitWrap(ctx, line, FONT.eci, 500, 20, cw - 60, 2, 16, 1.3);
@@ -2580,22 +4365,26 @@ const level6: Renderer = (s) => {
 
 /** the seven master scenes by kind */
 export const LEVEL_SCENES: Record<string, Renderer> = {
+  welcome_foundation: staged(stage1),
   enter_business: arrival,
   understand_establish: level1,
-  knowledge_flow: level2,
-  phase3_assistant: level3,
-  phase4_agents: level4,
-  phase5_operations: level5,
-  simulation_finale: level6,
+  knowledge_flow: staged(level2),
+  phase3_assistant: staged(level3),
+  phase4_agents: staged(level4),
+  phase5_operations: staged(level5),
+  simulation_finale: staged(level6),
 };
 
 // ===================================================================== HUD and transitions
 
-/** the master HUD (ECI template): company mark and "ECI · Company" top left (from level 1 on), the journey's seven
- *  stops along the bottom, the evidence chip bottom right */
+/** the master HUD (ECI template): company mark and "ECI · Company" top left (from stage 2 on), the journey's stops
+ *  along the bottom (one per stage, the current one lit), the evidence chip bottom right */
 export function levelHud(ctx: Ctx, plan: FilmPlan, assets: FilmAssets, pal: Pal, idx: number, t: number, ev?: [string, string]) {
   const a = tw(t, 0.3, 0.6) * 0.95;
-  if (idx > 0) {
+  const k = levelAt(plan, idx);
+  const n = plan.scenes.length;
+  const stages = levelAt(plan, 0) === 1; // the six-stage plan (no separate arrival scene)
+  if (stages ? k > 1 : idx > 0) {
     let x = 60;
     if (assets.logo) {
       const subj = brandSubject(plan, assets, pal, 120, 40);
@@ -2614,11 +4403,12 @@ export function levelHud(ctx: Ctx, plan: FilmPlan, assets: FilmAssets, pal: Pal,
   const y = 1032;
   ctx.save();
   ctx.globalAlpha = a;
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < n; i++) {
+    const ki = levelAt(plan, i);
     const x = x0 + i * step;
-    const c = i ? LEVELS[i].col : mix(pal.brand, '#ffffff', 0.25);
-    if (i < 6) {
-      ctx.fillStyle = i < idx ? rgba(LEVELS[i + 1].col, 0.7) : 'rgba(238,241,247,0.18)';
+    const c = ki ? LEVELS[ki].col : mix(pal.brand, '#ffffff', 0.25);
+    if (i < n - 1) {
+      ctx.fillStyle = i < idx ? rgba(LEVELS[levelAt(plan, i + 1)].col, 0.7) : 'rgba(238,241,247,0.18)';
       ctx.fillRect(x + 9, y - 1, step - 18, 2);
     }
     circ(ctx, x, y, i === idx ? 8 : 5);
@@ -2632,7 +4422,11 @@ export function levelHud(ctx: Ctx, plan: FilmPlan, assets: FilmAssets, pal: Pal,
     }
   }
   ctx.restore();
-  mono(ctx, idx ? `Level ${idx} of 6  ·  ${LEVELS[idx].name}` : 'Your world', x0 + 6 * step + 34, y + 6, DIM, 14, a);
+  const word = stages ? 'Stage' : 'Level';
+  // the phase on screen: stage 1 is Phase 0 (laptop) then Phase 1 (PC1); stage k >= 2 is Phase k
+  const p1At = Number(plan.scenes[0]?.payload?.phase1_at ?? 20);
+  const what = !stages || !k ? null : k === 1 ? (t < p1At ? 'Phase 0  ·  Define AI goals' : 'Phase 1  ·  Build the digital foundation') : `Phase ${k}  ·  ${lv(plan, k).name}`;
+  mono(ctx, what || (k ? `${word} ${k} of 6  ·  ${lv(plan, k).name}` : 'Your world'), x0 + (n - 1) * step + 34, y + 6, DIM, 14, a, 'left', 1100);
   if (ev) chip(ctx, ev[0].toUpperCase(), W - 60, H - 46, { fill: rgba(ev[1], 0.1), stroke: rgba(ev[1], 0.45), text: ev[1], size: 14, mono: true, alpha: a, align: 'right', dot: ev[1] });
 }
 
@@ -2640,18 +4434,16 @@ export function levelHud(ctx: Ctx, plan: FilmPlan, assets: FilmAssets, pal: Pal,
 export function gatewayCut(ctx: Ctx, q: number, A: HTMLCanvasElement, B: HTMLCanvasElement, kA: number, kB: number, plan?: FilmPlan) {
   const N = plan ? lv(plan, kB) : LEVELS[clamp(kB, 0, 6)];
   const [gx, gy] = [GATE[0], GATE[1] - 150];
-  const qb = E.outCubic(clamp((q - 0.3) / 0.7));
-  const kb = lerp(1.22, 1, qb);
-  ctx.drawImage(B, gx - gx * kb, gy - gy * kb, W * kb, H * kb);
-  const qa = clamp(q / 0.62);
-  if (qa < 1) {
-    const ka = 1 + E.inCubic(qa) * 5.5;
+  // the next stage is already in place; the open gateway's light swells and the previous picture dissolves into it
+  ctx.drawImage(B, 0, 0, W, H);
+  const fa = 1 - E.sine(clamp(q / 0.8));
+  if (fa > 0.001) {
     ctx.save();
-    ctx.globalAlpha = 1 - E.inCubic(clamp((q - 0.2) / 0.42));
-    ctx.drawImage(A, gx - gx * ka, gy - gy * ka, W * ka, H * ka);
+    ctx.globalAlpha = fa;
+    ctx.drawImage(A, 0, 0, W, H);
     ctx.restore();
   }
-  const f = Math.sin(Math.PI * clamp(q / 0.85));
-  glow(ctx, gx, gy, lerp(300, 1800, q), mix(N.glow, '#ffffff', 0.45), 0.6 * f);
+  const f = Math.sin(Math.PI * clamp(q / 0.9));
+  glow(ctx, gx, gy, lerp(520, 1300, E.sine(clamp(q))), mix(N.glow, '#ffffff', 0.45), 0.42 * f);
   void kA;
 }

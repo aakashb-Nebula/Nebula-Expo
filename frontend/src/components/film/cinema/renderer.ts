@@ -4,7 +4,7 @@
  */
 import { W, H, E, FONT, clamp, lerp, rgba, mix, tw, label, chip, vignette, grain, circ, rng, font, txt, glow } from './core';
 import { tunnelCut } from './tunnel';
-import { LEVEL_SCENES, levelHud, gatewayCut } from './levels';
+import { LEVEL_SCENES, levelHud, gatewayCut, levelAt } from './levels';
 import { FilmAssets, FilmPlan, Pal, SceneCtx } from './types';
 import { drawScene, CLEAN_MARKS } from './scenes';
 import { makePal, brandSubject } from './brand';
@@ -31,14 +31,15 @@ export const EVIDENCE_HUD: Record<string, [string, string]> = {
 
 let bufA: HTMLCanvasElement | null = null;
 let bufB: HTMLCanvasElement | null = null;
-function buffers() {
-  if (!bufA) {
+/** transition buffers, as large as the canvas they are drawn for (not the full 1920 × 1080 design frame) */
+function buffers(w: number, h: number) {
+  if (!bufA || bufA.width !== w || bufA.height !== h) {
     bufA = document.createElement('canvas');
-    bufA.width = W;
-    bufA.height = H;
+    bufA.width = w;
+    bufA.height = h;
     bufB = document.createElement('canvas');
-    bufB.width = W;
-    bufB.height = H;
+    bufB.width = w;
+    bufB.height = h;
   }
   return [bufA!, bufB!] as const;
 }
@@ -95,7 +96,7 @@ function applyCamera(ctx: CanvasRenderingContext2D, move: string, p: number, int
 function renderScene(ctx: CanvasRenderingContext2D, plan: FilmPlan, assets: FilmAssets, pal: Pal, idx: number, t: number, D: number, sp?: SceneSpeech) {
   const scene = plan.scenes[idx];
   if (!scene) return;
-  const at: SceneCtx['at'] = (what, fallback) => spokenAt(sp, what, fallback);
+  const at: SceneCtx['at'] = (what, fallback, after) => spokenAt(sp, what, fallback, after);
   const sc: SceneCtx = { ctx, at, t, D, p: clamp(t / D), scene, plan, pal, assets, seed: plan.direction.seed + idx * 101 };
   ctx.save();
   const level = plan.template === 'master' ? LEVEL_SCENES[scene.kind] : undefined;
@@ -252,17 +253,17 @@ export function renderFilmFrame(ctx: CanvasRenderingContext2D, plan: FilmPlan, a
   ctx.save();
   ctx.setTransform(ctx.canvas.width / W, 0, 0, ctx.canvas.height / H, 0, 0);
   if (prev && tdur && t < tdur) {
-    const [A, B] = buffers();
+    const [A, B] = buffers(Math.min(W, ctx.canvas.width), Math.min(H, ctx.canvas.height));
     const ga = A.getContext('2d')!;
     const gb = B.getContext('2d')!;
     const Dp = Math.max(3, o.durations[idx - 1] || prev.duration_hint || 10);
-    ga.setTransform(1, 0, 0, 1, 0, 0);
-    gb.setTransform(1, 0, 0, 1, 0, 0);
+    ga.setTransform(A.width / W, 0, 0, A.height / H, 0, 0);
+    gb.setTransform(B.width / W, 0, 0, B.height / H, 0, 0);
     renderScene(ga, plan, assets, pal, idx - 1, Dp + t, Dp, o.speech?.[idx - 1]);
     hud(ga, plan, assets, pal, idx - 1, Dp + t);
     renderScene(gb, plan, assets, pal, idx, t, D, o.speech?.[idx]);
     hud(gb, plan, assets, pal, idx, t);
-    if (tr!.type === 'gateway') gatewayCut(ctx, t / tdur, A, B, idx - 1, idx, plan);
+    if (tr!.type === 'gateway') gatewayCut(ctx, t / tdur, A, B, levelAt(plan, idx - 1), levelAt(plan, idx), plan);
     else if (tr!.type === 'tunnel') tunnelCut(ctx, t / tdur, A, B, pal, idx - 1, idx, t);
     else transition(ctx, tr!.type, t / tdur, A, B, pal);
     CLEAN_MARKS.length = 0; // marks drawn into transition buffers stay inside the transition

@@ -90,7 +90,9 @@ export class FootageReel {
     const named = (s: Shot) => s.tags.some((t) => says(text, t));
     // shots the sector library names for this sector are used even when they belong to another world
     const prefer = new Set(plan.direction.prefer || []);
-    const all = SHOTS.filter((s) => s.worlds.includes(world) || prefer.has(s.id));
+    // a world without shots of its own (a mine) takes the shots that show its work, wherever they are filed
+    const ALIAS: Record<string, RegExp> = { mining: /^(mining|mine|quarry|ore|crusher|haul|earthmoving|tipper)$/ };
+    const all = SHOTS.filter((s) => s.worlds.includes(world) || prefer.has(s.id) || (ALIAS[world] && s.tags.some((g) => ALIAS[world].test(g))));
     const fit = all.filter((s) => !s.only || named(s) || prefer.has(s.id));
     const own = fit.filter((s) => s.kind !== 'twin').length >= 4 ? fit : all;
     const score = (s: Shot) => s.tags.reduce((n, t) => n + (says(text, t) ? 1 : 0), 0) * 3 + (s.worlds[0] === world ? 1 : 0) + (prefer.has(s.id) ? 6 : 0);

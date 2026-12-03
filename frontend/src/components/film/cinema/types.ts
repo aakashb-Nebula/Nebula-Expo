@@ -152,7 +152,7 @@ export interface Pal {
 }
 
 /** scene time at which the narration says `what`; `fallback` when it is not spoken or no timings exist */
-export type SpokenAt = (what: RegExp | string, fallback: number) => number;
+export type SpokenAt = (what: RegExp | string, fallback: number, after?: number) => number;
 
 export interface SceneCtx {
   at: SpokenAt;
@@ -165,4 +165,10 @@ export interface SceneCtx {
   pal: Pal;
   assets: FilmAssets;
   seed: number;
+  /** a part of a stage drawn by another renderer: when its picture has arrived (its own gateway), in its time */
+  arrive?: number;
+  /** Round 12 (exit → clear → tunnel → reveal): draw only the stage's background (sky, ranges, ground, world) */
+  bgOnly?: boolean;
+  /** the stage's gateway is drawn by the caller, over the cleared stage */
+  noGate?: boolean;
 }

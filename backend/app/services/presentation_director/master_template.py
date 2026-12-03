@@ -1,20 +1,20 @@
-"""Master presentation template: one fixed seven-scene film for every visitor, filled from the content library.
+"""Master presentation template: one fixed six-stage film for every visitor, filled from the content library.
 
-Scenes (exactly seven, always in this order; one continuous tunnel journey):
-  1 enter_business        the visitor's business at its true evidence level (VERIFIED / CLASSIFIED / TENTATIVE /
-                          UNKNOWN), the information behind it and the sub-sector's own pain point (playbooks.yaml,
-                          NEBULA_ECI_Subsector_Level_Painpoint_Mappings.pdf; industry context, never claimed)
-  2 understand_establish  Phase 0 (goals and immersion) and Phase 1 (foundation) together
-  3 knowledge_flow        Phase 2: the playbook's unstructured sources become its structured fields
-  4 phase3_assistant      Phase 3
-  5 phase4_agents         Phase 4
-  6 phase5_operations     Phase 5
-  7 simulation_finale     Phase 6, then the whole transformation and the closing lock-up
-The feedback form opens after scene 7 (a separate screen, not a scene). `plan["followup"]` keeps the discovery
-content for later use.
+Stages (exactly six, always in this order; one continuous journey through gateways; captions and pictures only,
+nothing is spoken):
+  1 welcome_foundation  25 s  the visitor's company at its true evidence level (VERIFIED / CLASSIFIED / TENTATIVE /
+                              UNKNOWN), NEBULA and ECI, then Phase 0 (define AI goals) + Phase 1 (digital foundation)
+  2 knowledge_flow      32 s  Phase 2: create an enterprise knowledge layer
+  3 phase3_assistant    32 s  Phase 3: deploy internal AI assistants
+  4 phase4_agents       32 s  Phase 4: agentic workflows
+  5 phase5_operations   32 s  Phase 5: the multi-agent centre
+  6 simulation_finale   34 s  Phase 6: the factory AI layer, the whole journey and the closing lock-up
+The phase content follows the reference presentation (Nebula_KnowLab_New_Ptn_.html, `REFERENCE`). The feedback form
+opens after stage 6 (a separate screen, not a stage). `plan["followup"]` keeps the discovery content for later use.
 
-Only the company name, logo, verified description, sector, sub-sector and playbook vary. Sector-level narration is
-identical for every company with the same sub-sector playbook, so its audio is synthesised once. No LLM is involved.
+The template is shared: one per sector / sub-sector (playbook). Only the company name, logo, verified description and
+the classification shown in stage 1 (and the name on the closing lock-up) vary per company; every other caption and
+picture is identical for all companies of the same sub-sector. No LLM is involved.
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ from .worlds import WORLD_DIRECTION, variant_seed
 
 logger = get_logger("services.master_template")
 
-PLAN_VERSION = "master-1.0"
+PLAN_VERSION = "master-2.0"  # six caption-led stages, no narration
 PHASE_WORD = ["Zero", "One", "Two", "Three", "Four", "Five", "Six"]
 PHASE_SHORT = ["Goals", "Foundation", "Knowledge", "Assistants", "Agents", "Operations", "Simulation"]
 PHASE_KIND = ["phase0_immersion", "phase1_foundation", "phase2_knowledge", "phase3_assistant",
@@ -201,7 +201,9 @@ def build_master_plan(
     world = (sub or {}).get("world") or S.get("world") or "enterprise"
     if world not in WORLD_DIRECTION:
         world = "enterprise"
-    L = lex(world)
+    # a sector that only shares an industrial world's look (a testing lab, an equipment trader) does not get its shop-floor
+    # vocabulary (engineering drawings, CNC programs): its records come from its playbook, else the neutral lexicon
+    L = lex(world) if world not in INDUSTRIAL_WORLDS or S["id"] in PRODUCTION_SECTORS else lex("enterprise")
     wd = WORLD_DIRECTION[world]
     show_name = name if case != "C" or name else ""
     corpus = facts.corpus() if (facts and case == "A") else ""
@@ -209,15 +211,18 @@ def build_master_plan(
 
     ctx = dict(chosen=chosen_by_visitor or (bool(sector_id) and row is None and case != "A"), name=show_name, case=case, cls_status=cls_status, S=S, sub=sub, L=L, world=world, wd=wd, facts=facts,
                row=row, identity_check=identity_check, pains=pains, logo=company.get("logo_url") if case != "C" else None)
+    ctx["titles"] = stage_titles(ctx)
     ctx["pbs"] = lib.playbooks_for(sector_id, sub_key if sub else None, name if case != "C" else "")
-    # exactly seven scenes: business, Phase 0+1, 2, 3, 4, 5, Phase 6 + conclusion (the feedback form follows the film)
-    scenes: List[Dict[str, Any]] = [_enter_business(ctx), _understand(ctx), _knowledge(ctx), _assist(ctx), _agents(ctx),
+    # exactly six stages: welcome + Phase 0 + Phase 1, then Phases 2, 3, 4, 5 and 6 (the feedback form follows the film)
+    scenes: List[Dict[str, Any]] = [_welcome_foundation(ctx), _knowledge(ctx), _assist(ctx), _agents(ctx),
                                     _operations(ctx), _finale(ctx)]
 
+    _attach_statements(scenes, ctx)
     for i, s in enumerate(scenes):
         s["scene_number"] = i + 1
-        s["scene_id"] = f"M{i + 1:02d}-{s['kind'].upper().replace('_', '-')}"
-        s.setdefault("duration_hint", duration_hint(s["narration"]))
+        s["scene_id"] = f"S{i + 1:02d}-{s['kind'].upper().replace('_', '-')}"
+        s["duration_hint"] = STAGE_SECONDS[i]
+        s["caption_window"] = caption_window(i, len(scenes))
         s.setdefault("typography", {})
         for k in ("purpose", "narrative", "visual_concept", "composition", "animation"):
             s.setdefault(k, "")
@@ -229,6 +234,8 @@ def build_master_plan(
     plan = {
         "version": PLAN_VERSION,
         "template": "master",
+        # captions and pictures only: nothing in the presentation is spoken (voice identification is separate)
+        "delivery": "captions",
         "company": {
             "id": company.get("id") or "", "name": show_name or "Your organisation", "legal_name": company.get("legal_name") or "",
             "case": case, "classification_status": cls_status, "identity_check": identity_check,
@@ -254,12 +261,134 @@ def build_master_plan(
     return plan
 
 
-# ------------------------------------------------------------------ the seven scenes
+# ------------------------------------------------------------------ the six stages (captions only, never spoken)
+
+INDUSTRIAL_WORLDS = {"machining", "foundry", "fluid", "textile", "electrical", "mining"}
+# mining keeps the reference's industrial content, with outcomes and systems that belong on a mine site
+MINING_OUTCOMES = ["Self-optimising operations", "Near-zero unplanned downtime", "Real-time supply-chain visibility",
+                   "Faster, better decisions", "Knowledge that stays"]
+# The film's timing (configurable, app.core.config FILM_*_SECONDS; default 170 s): stage 1 is the 5 s welcome + 15 s
+# Phase 0 + 15 s Phase 1 (35 s, on the laptop); stages 2-6 are 27 s each (one display PC each). The film conductor
+# shows each stage for exactly this long; the feedback form opens when stage 6 ends.
+from app.core.config import settings as _settings
+
+OPENING_SECONDS = float(_settings.FILM_WELCOME_SECONDS)
+PHASE0_SECONDS = float(_settings.FILM_PHASE0_SECONDS)
+PHASE1_SECONDS = float(_settings.FILM_PHASE1_SECONDS)
+STAGE_SECONDS = [OPENING_SECONDS + PHASE0_SECONDS + PHASE1_SECONDS] + [float(_settings.FILM_DISPLAY_PHASE_SECONDS)] * 5
+FILM_SECONDS = round(sum(STAGE_SECONDS), 3)
+STAGE_TITLES = ["Define AI Goals + Build the Digital Foundation", "Create an Enterprise Knowledge Layer",
+                "Deploy Internal AI Assistants", "Agentic Workflows", "The Multi-Agent Centre", "The Factory AI Layer"]
+# Phase 6 outside the factory: the official site's own phase title ("Simulation and optimisation") and line ("Model the
+# organisation and test changes before making them."). The reference's "factory AI layer" belongs to manufacturing.
+SIMULATION_TITLE = "Simulation & Optimisation"
+SIMULATION_LINE = "Model the organisation and test changes before making them."
+SIMULATION_LINE_SITE = "Model the operation and test changes before making them."
+# Sectors whose work happens on a shop floor, plant or site: only these get the reference's machine and factory examples
+# (a testing lab or an equipment trader shares a visual world with machining, not its maintenance agent or digital twin).
+PRODUCTION_SECTORS = {"manufacturing", "mining", "energy-utilities"}
+STAGE_KINDS = ["welcome_foundation", "knowledge_flow", "phase3_assistant", "phase4_agents", "phase5_operations",
+               "simulation_finale"]
+# The film conductor's own timing (frontend filmConductor.ts leadOf / TAIL / FINAL_TAIL): picture before the first
+# caption and rest after the last one. The captions fill the stage between them.
+CUT_SECONDS = 1.0
+FIRST_LEAD, LEAD, TAIL, FINAL_TAIL = 0.3, CUT_SECONDS * 0.8 + 0.05, 0.8, 1.5
+
+# Nebula_KnowLab_New_Ptn_.html, "The path · Phase 0-6": the shared presentation content, word for word where shown.
+REFERENCE: Dict[int, Dict[str, Any]] = {
+    0: dict(title="Define AI goals.", line="Start with clear business outcomes — not technology.",
+            question="What should this business become in five years?",
+            outcomes=["Self-optimising factories", "Near-zero unplanned downtime", "Real-time supply-chain visibility",
+                      "Faster product development", "Connected products — recurring revenue"],
+            close="The objective is business value, not AI adoption."),
+    1: dict(title="Build the digital foundation.", line="AI hates process chaos. First unify the data, then standardise the work.",
+            sources=["SAP / ERP", "MES", "Quality", "Maintenance", "Excel", "Email", "Vendor portals", "Machine / IoT"],
+            platform="Industrial data lake", ladder=["Simplify", "Standardize", "Digitize", "Automate", "Agentify"],
+            close="A process that varies by person cannot be automated. Standardise first, then agentify."),
+    2: dict(title="Create an enterprise knowledge layer.",
+            line="Most company knowledge is trapped in documents. Free it — it becomes the brain for every future agent.",
+            trapped=["SOPs", "Manuals", "Drawings", "Quality reports", "Engineering docs", "Vendor contracts",
+                     "Audit reports", "Tribal knowledge"],
+            results=["Every document indexed", "Every machine connected", "Every process linked", "Answers become traceable"],
+            close="This becomes the brain for every agent that follows."),
+    3: dict(title="Deploy internal AI assistants.",
+            line="Assistants before autonomous agents — it builds trust, and employees learn to work with AI.",
+            departments=[("Engineering", ["Previous design history", "Failure analysis", "Component specs", "Lessons learned"]),
+                         ("Quality", ["Defect trends", "CAPA history", "Audit findings", "Supplier quality issues"]),
+                         ("Procurement", ["Vendor performance", "Delivery risks", "Cost trends", "Contract terms"]),
+                         ("HR", ["Policies", "Leave", "Training", "Compliance"])],
+            asks=[("Has this failure happened before?", "Earlier failure analysis found · sources cited"),
+                  ("What are the defect trends this month?", "Defect trend shown · CAPA history linked"),
+                  ("Which vendors carry delivery risk?", "Vendors flagged · contract terms cited"),
+                  ("What is the leave policy for my team?", "Policy section cited · HR confirms")],
+            close="Employees learn to work with AI — before AI works on its own.",
+            why="An assistant answers; an agent acts. Trust has to be earned in that order."),
+    4: dict(title="Agentic workflows.", line="Now introduce agents — not chatbots. Agents that perform work.",
+            agents=[dict(name="Maintenance Agent", watch=["Sensor data", "Vibration", "Temperature"],
+                         actions=["Detect anomaly", "Raise work order", "Schedule technician", "Order spare parts"]),
+                    dict(name="Supplier Risk Agent", watch=["Delivery delays", "News signals", "Financial risk"],
+                         actions=["Flag supplier", "Recommend alternatives", "Notify procurement"], approve="Procurement"),
+                    dict(name="Quality Agent", watch=["Defect data", "Production data"],
+                         actions=["Detect abnormal trends", "Launch investigation", "Assign engineers"], approve="Quality lead"),
+                    dict(name="Inventory Agent", watch=["Demand forecasts", "Stock levels"],
+                         actions=["Predict shortages", "Recommend reorder quantities"], approve="Planner")],
+            close="A human still approves every critical action. Autonomy is granted, never assumed."),
+    5: dict(title="The multi-agent centre.", line="A control room where AI agents collaborate — and escalate to humans.",
+            agents=[("Production", "Optimises throughput"), ("Maintenance", "Optimises machine health"),
+                    ("Energy", "Optimises electricity use"), ("Supply chain", "Optimises inventory"),
+                    ("Quality", "Optimises first-pass yield"), ("Sustainability", "Emissions & resource use")],
+            close="One operations centre — agents negotiate trade-offs, humans hold the final call."),
+    6: dict(title="The factory AI layer.", line="Simulate the factory digitally — before changing anything physical.",
+            twin=[("Machines", "Live state, cycle times, wear"), ("Material flow", "Routing, buffers, WIP"),
+                  ("Production", "Schedule, yield, throughput"), ("Energy", "Load profile, cost per unit")],
+            simulate=[("New product introduction", "Model the line before tooling is bought"),
+                      ("Line balancing", "Find the bottleneck without stopping the line"),
+                      ("Capacity planning", "Test the demand scenario, then commit")],
+            close="Simulate first — the cheapest mistake is the one made in the model."),
+}
+# The reference is written for a factory. Other sector templates keep its structure and wording and swap only the
+# factory-specific examples for neutral ones (still labelled as examples, never as company facts).
+# Phase 6's three simulations on a mine site (the reference's are a factory's: new product, line balancing, capacity)
+MINING_SIMS = [("New pit plan", "Model the sequence before the fleet moves"),
+               ("Fleet & crusher balancing", "Find the bottleneck without stopping haulage"),
+               ("Capacity planning", "Test the demand scenario, then commit")]
+GENERAL_OUTCOMES = ["Faster, better decisions", "Real-time visibility", "Less time spent searching",
+                    "Consistent service", "Knowledge that stays"]
+# what each outcome means, captioned while its milestone rises (the milestone carries the outcome's name; the caption
+# explains it, so the two never repeat each other). Short: each is on screen for about three seconds.
+OUTCOME_LINES = {
+    "Self-optimising factories": "Operations that keep tuning themselves.",
+    "Near-zero unplanned downtime": "Failures caught before they stop production.",
+    "Real-time supply-chain visibility": "Every order and shipment seen as it moves.",
+    "Faster product development": "New products reach launch in less time.",
+    "Connected products — recurring revenue": "Products that keep earning through service.",
+    "Self-optimising operations": "Operations that keep tuning themselves.",
+    "Faster, better decisions": "The right facts at the moment of decision.",
+    "Real-time visibility": "Work, status and risk visible as they happen.",
+    "Less time spent searching": "Answers in seconds, not hours of search.",
+    "Consistent service": "Every customer gets the same standard.",
+    "Knowledge that stays": "Expertise kept when people move on.",
+}
+# the five foundation steps (the reference's ladder), each captioned while its change is shown
+STEP_LINES = [
+    ("Simplify", "Simplify: steps that add no value are removed."),
+    ("Standardise", "Standardise: three team workflows become one."),
+    ("Digitise", "Digitise: paper records become structured data."),
+    ("Automate", "Automate: routine steps run without hand-offs."),
+    ("Agentify", "Agentify: an agent works; a person approves."),
+]
 
 _GREETING_TAG = {"SECTOR_LEVEL": "Sector chosen by you · sector-level presentation",
                  "GIVEN_NAME": "Name as you gave it · not verified · sector-level presentation",
                  "UNKNOWN": "Organisation not yet identified · sector-level presentation"}
 INDUSTRY_TAG = "Industry context · not confirmed for your organisation"
+
+
+def caption_window(i: int, n: int = 6) -> float:
+    """Seconds of captions in stage i: the stage length minus the picture before and the rest after them."""
+    lead = FIRST_LEAD if i == 0 else LEAD
+    tail = FINAL_TAIL if i == n - 1 else TAIL
+    return round(STAGE_SECONDS[i] - lead - tail, 2)
 
 
 def short_explanation(pp: Dict) -> str:
@@ -271,277 +400,610 @@ def _example(S: Dict, n: int) -> str:
     return clean((S["phases"].get(n) or {}).get("example") or "")
 
 
-def _for_example(ex: str) -> str:
-    return f" For example: {spoken(lc(ex)).rstrip('.')}." if ex else ""
-
-
 def _pb(c: Dict) -> Optional[Dict]:
     return (c["pbs"] or [None])[0]
 
 
-def _scene(kind: str, act: str, title: str, narration: str, evidence: str, payload: Dict, move: str, cues: List[Dict],
-           **extra: Any) -> Dict:
-    narration = re.sub(r"\bECI\b", "E C I", narration)  # read as letters
-    return dict(kind=kind, act=act, title=title, subtitle=extra.pop("subtitle", ""), narration=narration,
+def _industrial(c: Dict) -> bool:
+    return c["world"] in INDUSTRIAL_WORLDS and c["S"]["id"] in PRODUCTION_SECTORS
+
+
+def _factory(c: Dict) -> bool:
+    """A manufacturing presentation: the reference's own factory language (Phase 6 is the factory AI layer)."""
+    return _industrial(c) and c["S"]["id"] == "manufacturing"
+
+
+def stage_titles(c: Dict) -> List[str]:
+    t = list(STAGE_TITLES)
+    if not _factory(c):
+        t[5] = SIMULATION_TITLE
+    return t
+
+
+def _beats(captions: List[tuple]) -> List[Dict[str, str]]:
+    """The stage's caption beats in order: id, its first words (`cue`, how the film finds the beat's time) and text."""
+    return [dict(id=i, cue=" ".join(t.split()[:7]), text=t) for i, t in captions if t]
+
+
+def _stage(kind: str, act: str, title: str, captions: List[tuple], evidence: str, payload: Dict, move: str,
+           cues: List[Dict], **extra: Any) -> Dict:
+    beats = _beats(captions)
+    payload["beats"] = beats
+    return dict(kind=kind, act=act, title=title, subtitle=extra.pop("subtitle", ""),
+                narration=" ".join(b["text"] for b in beats),  # the caption script (shown, never spoken)
+                captions=[dict(id=b["id"], text=b["text"]) for b in beats],
                 evidence_level=evidence, payload=payload, camera=dict(move=move, intensity=0.5), cues=cues, **extra)
 
 
-def _enter_business(c: Dict) -> Dict:
-    """Scene 1: the visitor's business, at its true evidence level, the information behind it, and the sub-sector's
-    own pain point from the playbook (industry context, never claimed for the company)."""
+def _lc(label: str) -> str:
+    """'Consumer Electronics & Hardware' -> 'consumer electronics & hardware' (acronyms and names like FinTech kept)."""
+    def low(part: str) -> str:
+        return part if (len(part) > 1 and any(ch.isupper() for ch in part[1:])) else part[:1].lower() + part[1:]
+    return " ".join("-".join(low(p) for p in w.split("-")) for w in clean(label).split())
+
+
+def _and(items: List[str]) -> str:
+    items = [i for i in items if i]
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _short_list(items: List[str], limit: int = 52) -> List[str]:
+    """Up to three short names that fit one readable caption."""
+    out: List[str] = []
+    for it in items:
+        it = clean(it).replace(" and ", " & ")  # "procurement & inventory, quality & inspection" reads as two items
+        if not it or len(it) > 30 or it.lower() in (o.lower() for o in out):
+            continue
+        if len(", ".join(out + [it])) > limit:
+            break
+        out.append(it)
+        if len(out) == 3:
+            break
+    return out
+
+
+def _company_lines(c: Dict, name: str, where: str, case: str, f: Any, flow: List[str]) -> tuple:
+    """Phase 0's first two statements: who the visitor's company is and what it does - from its verified record (case A)
+    only; otherwise the sector, said as the sector (the evidence tag on screen says so). Never invented."""
+    sector_work = _short_list([_lc(x) for x in flow])
+    sector_what = (f"Typical work in this sector: {_and(sector_work)}." if sector_work
+                   else "Every operation in this sector runs on shared knowledge.")
+    if c["identity_check"] or not name:
+        return "Every organisation starts from what it does best.", sector_what
+    if case == "A":
+        ind = _lc(f.industry_label) if getattr(f, "industry_label", "") else _lc(where)
+        who = f"{name} works in {ind}."
+        prods = _short_list([_lc(p["name"]) for p in (f.products or [])])
+        if prods:
+            return who, f"Its business spans {_and(prods)}."
+        ops = _short_list([_lc(o["name"]) for o in (f.operations or [])])
+        return who, (f"Its work includes {_and(ops)}." if ops else sector_what)
+    if c["S"]["id"] == lib.GENERAL:
+        return "Every organisation starts from what it does best.", "Let's begin with what every organisation shares."
+    if case == "B" and c["chosen"]:
+        return f"You told us you work in {where}.", sector_what
+    if case == "B" and c["cls_status"] == "TENTATIVE":
+        return f"{name} is provisionally listed under {where}.", sector_what
+    if case == "B":
+        return f"{name} is listed under {where}.", sector_what
+    return f"You told us you work in {where}.", sector_what
+
+
+def _ops(c: Dict, f: Any, flow: List[str]) -> List[str]:
+    """Two operations to name in Phase 1: the company's own (verified) or the sector's."""
+    own = _short_list([_lc(o["name"]) for o in (f.operations or [])], 60) if c["case"] == "A" and f else []
+    return own[:2] if len(own) >= 2 else _short_list([_lc(x) for x in flow], 60)[:2]
+
+
+def _welcome_foundation(c: Dict) -> Dict:
+    """Stage 1 (25 s): welcome by the verified name, what the company does (verified only), NEBULA and ECI, then
+    Phase 0 (define AI goals) and Phase 1 (build the digital foundation) together."""
     name, case, S, sub, f = c["name"], c["case"], c["S"], c["sub"], c["facts"]
     sub_name = (sub or {}).get("name")
-    where = f"{spoken(sub_name)}, within {spoken(S['name'])}" if sub_name and sub_name != S["name"] else spoken(S["name"])
+    where = sub_name or S["name"]  # short: a caption line, read at a glance
     pb = _pb(c)
     detail, products, place = "", [], ""
-    # the greeting, at the company's true evidence level; each case has a full and a shorter wording
+    # the greeting, at the company's true evidence level
     if case == "A":
         detail = lead_sentence(f.overview, 200) if f.overview else ""
         products = [p["name"] for p in f.products][:6]
         place = f.hq_city or ""
-        greet = [f"Welcome, {spoken(name)}. {sentence(detail)}" if detail and words(detail) <= 24 else "",
-                 f"Welcome, {spoken(name)}."]
+        greet, said = f"Welcome, {name}.", sentence(detail) if detail and words(detail) <= 24 else ""
         ev = "VERIFIED"
     elif c["identity_check"]:
-        greet = [f"Welcome to Nebula KnowLab. Before we say anything about {spoken(name)}, we need to confirm which "
-                 f"organisation this is, so what follows is industry context."]
+        greet, said = "First, a word about your organisation.", (f"Before we say anything about {name}, we need to confirm which "
+                                                     f"organisation this is, so what follows is industry context.")
         ev = "UNKNOWN"
     elif case == "B" and S["id"] == lib.GENERAL:
-        greet = [f"Welcome, {spoken(name)}. We have not classified your organisation yet, so instead of guessing, "
-                 f"we start from what every organisation shares.",
-                 f"Welcome, {spoken(name)}. We have not classified your organisation yet, so we will not guess."]
+        greet, said = f"Welcome, {name}.", "We have not classified your organisation yet, so we will not guess."
         ev = "UNKNOWN"
     elif case == "B" and c["chosen"]:
-        greet = [f"Welcome, {spoken(name)}. You told us you work in {where}. We have not verified your activities, "
-                 f"so we will not describe them.", f"Welcome, {spoken(name)}, from {where}."]
+        greet, said = f"Welcome, {name}.", f"You told us you work in {where} — we have not verified your activities."
         ev = "SECTOR_LEVEL"
     elif case == "B" and c["cls_status"] == "TENTATIVE":
-        greet = [f"Welcome, {spoken(name)}. You are provisionally listed under {where}, so please correct us if "
-                 f"that is wrong.", f"Welcome, {spoken(name)}. Your listing under {where} is provisional.",
-                 f"Welcome, {spoken(name)}. Your listing is provisional."]
+        greet, said = f"Welcome, {name}.", f"You are provisionally listed under {where} — please correct us if that is wrong."
         ev = "TENTATIVE"
     elif case == "B":
-        greet = [f"Welcome, {spoken(name)}. You are listed under {where}. We have no verified details of your "
-                 f"activities, so we will not describe them.", f"Welcome, {spoken(name)}, listed under {where}.",
-                 f"Welcome, {spoken(name)}."]
+        greet, said = f"Welcome, {name}.", f"You are listed under {where} — with no verified details, we will not describe them."
         ev = "CLASSIFIED"
     elif S["id"] == lib.GENERAL:
-        greet = ["Welcome to Nebula KnowLab. Let's start from what every organisation shares.", "Welcome to Nebula KnowLab."]
+        greet, said = "First, a word about your organisation.", "Let's start from what every organisation shares."
         ev = "UNKNOWN"
     else:
-        greet = [f"Welcome to Nebula KnowLab. You told us you work in {where}.", "Welcome to Nebula KnowLab."]
+        # a new company: greeted by the name exactly as the visitor gave it (shown on screen labelled "not verified")
+        greet = f"Welcome, {name}." if name else "First, a word about your organisation."
+        said = f"You told us you work in {where}."
         ev = "SECTOR_LEVEL"
-    world = lc(spoken(pb["name"])) if pb else lc(spoken(sub_name or S["name"]))
-    if pb:
-        pain, pain_label, papers = pb["pain"], f"A common challenge in {pb['name'].lower()}", list(pb["unstructured"])
-        challenge = [f"Every journey begins with a challenge. In {world}, a common one looks like this. {spoken(pain)}",
-                     f"In {world}, a common challenge looks like this. {spoken(pain)}"]
+    R0, R1 = REFERENCE[0], REFERENCE[1]
+    # ---- the 5 s opening: one caption. "Welcome to NEBULA ECI" and its supporting line are on screen with the
+    # company's name and logo; the caption greets the company and says how the journey is shown (never a claim)
+    if c["identity_check"] or not name:
+        greet_cap = "Welcome. What follows is industry context, not a claim about you."
     else:
-        pp = c["pains"][0]
-        pain, pain_label, papers = short_explanation(pp), "A common challenge", list(c["L"]["records"])
-        challenge = [f"Every journey begins with a challenge. A common one looks like this. {spoken(pain)}",
-                     f"A common challenge looks like this. {spoken(pain)}"]
-    enter = [f"Today, we step inside your world, and travel through its transformation together.",
-             "Today, we step inside your world.", ""]
-    hook = ["What if all of that information could finally work together? Let's find out, as NEBULA enters through ECI.",
-            "Let's see what changes when NEBULA enters, through ECI.", "Now, NEBULA enters, through ECI."]
-    cands = [" ".join(x for x in (g, e, ch, h) if x)
-             for g in greet if g for e in enter for ch in challenge for h in hook]
-    narration = fit(cands, SCENE_TARGET[0])
-    intro = [x.replace(f" {spoken(pain)}", "") for x in challenge]
-    greet_s = [g.split(". ", 1)[0] + "." if ". " in g else g for g in greet]
-    detail_s = [g.split(". ", 1)[1] for g in greet if ". " in g]
-    beats = beats_of(narration, [("greet", greet_s), ("detail", detail_s), ("enter", enter), ("challenge", intro),
-                                 ("pain", [spoken(pain)]), ("hook", hook)])
-    # a new company (case C) is named on screen as the visitor gave it, labelled so; the narration stays the shared
-    # sector recording and never says the name
+        greet_cap = f"Welcome, {name}. Here is how ECI could work for you."
+    outcomes = (list(MINING_OUTCOMES) if c["world"] == "mining" else list(R0["outcomes"])) if _industrial(c) \
+        else list(GENERAL_OUTCOMES)
+    flow = list(S["industry"].get("operations") or c["L"]["roles"])[:4]
+    # Phase 0 and Phase 1 tell fewer things, slowly (the stage keeps its length; nothing plays faster): three short
+    # statements each, one message per caption, every one on screen for about five seconds.
+    # ---- Phase 0: who the company is, what it does (verified facts only; otherwise the sector, said as such), and why
+    # we start from outcomes
+    who, what = _company_lines(c, name, where, case, f, flow)
+    goal = "Phase 0: start from the outcomes that matter, not from technology."
+    # ---- Phase 1: where its data comes from, why it must come together, and what that makes possible next
+    ops = _ops(c, f, flow)
+    chaos = (f"From {ops[0]} to {ops[1]}, every step creates data." if len(ops) >= 2
+             else "Every step of the work creates data.")
+    lake = "Today it sits in separate systems; Phase 1 joins it up."
+    nxt = "That one foundation is what the next phases build on."
+    arrival_caps = [("greet", greet_cap)]
+    level_caps = [("p0", who), ("what", what), ("o1", goal), ("chaos", chaos), ("lake", lake), ("s1", nxt)]
+    del greet, said  # the evidence level is shown on screen by the status tag under the name
+    # a new company (case C) is named on screen as the visitor gave it, labelled so
     title = name if (name and not c["identity_check"]) else "Welcome"
     status = None if case == "A" else _GREETING_TAG.get("GIVEN_NAME" if case == "C" and name else ev, EVIDENCE_TEXT.get(ev))
-    return _scene(
-        "enter_business", "Your world", title, narration, ev,
-        dict(name=title, kicker=sub_name or S["name"], sector=S["name"], place=place, logo_url=c["logo"],
-             verified=case == "A", status_tag=status, detail=detail, products=products, world=c["world"],
-             papers=papers[:8], pain=pain, pain_label=pain_label, pain_tag=INDUSTRY_TAG,
-             playbook=(pb or {}).get("id"), playbook_match=(pb or {}).get("match"), playbook_note=(pb or {}).get("note"),
-             reveal=c["wd"]["reveal"], beats=beats),
-        "push_in", [dict(at=0.02, type="riser"), dict(at=0.3, type="impact")], subtitle=sub_name or S["name"],
-        pain_points=[(pb or {}).get("id") or c["pains"][0]["id"]],
-    )
-
-
-def _understand(c: Dict) -> Dict:
-    """Scene 2, level 1: Phase 0 (goals and immersion) and Phase 1 (foundation) together."""
-    S = c["S"]
+    industrial = _industrial(c)
+    sources = (list(dict.fromkeys(["SAP / ERP", *c["L"]["systems"][:5], "Excel", "Email"])) if c["world"] == "mining"
+               else list(R1["sources"])) if industrial else list(dict.fromkeys([*c["L"]["systems"][:5], "Excel", "Email"]))
     d0, d1 = lib.phase_definition(0), lib.phase_definition(1)
-    ex0 = _example(S, 0)
-    learn = ["Level one. Before anything changes, NEBULA first learns how your organisation really works: its goals, "
-             "people, workflows and systems.",
-             "Before anything changes, NEBULA first learns how your organisation really works: its goals, people, "
-             "workflows and systems."]
-    found = ["Then, through ECI, we lay the foundation: identity, access, governance and integration."]
-    close = ["With solid ground beneath us, the first gateway opens.", "The first gateway opens.", ""]
-    cands = [" ".join(x for x in (a, ex, b, z) if x)
-             for ex in (_for_example(ex0).strip(), "") for a in learn for b in found for z in close]
-    narr = fit(cands, SCENE_TARGET[1])
-    beats = beats_of(narr, [("learn", learn), ("example", [_for_example(ex0).strip()]), ("found", found), ("close", close)])
-    p0, p1 = _phase_payload(c, 0), _phase_payload(c, 1)
-    return _scene(
-        "understand_establish", "Level 1 · Understand & establish", "Phase 0 + Phase 1", narr, "ILLUSTRATIVE",
-        dict(p0=dict(n=0, short=PHASE_SHORT[0], title=d0["title"], line=first_sentence(d0["role"], 600)),
-             p1=dict(n=1, short=PHASE_SHORT[1], title=d1["title"], line=first_sentence(d1["role"], 600)),
-             understand=["Goals", "People", "Workflows", "Systems", "Challenges", "Constraints", "Outcomes"],
-             foundation=["Identity", "Access", "Governance", "Integration", "Data boundaries", "Security"],
-             roles=p0.get("roles") or [], records=p1.get("records") or [], examples=[x for x in (ex0, _example(S, 1)) if x],
-             example_title=p0["example_title"], cls="ILLUSTRATIVE", tag="Illustrative example", beats=beats),
-        "crane_down", [dict(at=0.5, type="stamp")], phase_number=0, phase_numbers=[0, 1],
+    arrival = dict(name=title, kicker=sub_name or S["name"], sector=S["name"], place=place, logo_url=c["logo"],
+                   verified=case == "A", status_tag=status, detail=detail, products=products, world=c["world"],
+                   papers=[], pain="", pain_label="", pain_tag=INDUSTRY_TAG, reveal=c["wd"]["reveal"],
+                   flow=flow, flow_label=f"How work flows · {where} · industry example",
+                   scene_label="Industry example · not your site",
+                   beats=_beats(arrival_caps))
+    level = dict(
+        p0=dict(n=0, title=R0["title"], line=R0["line"], question=R0["question"], approved=first_sentence(d0["role"], 600),
+                not_="An “AI-powered company”", but="Measurable business outcomes that create lasting value",
+                objective=R0["close"]),
+        p1=dict(n=1, title=R1["title"], line=R1["line"], approved=first_sentence(d1["role"], 600)),
+        understand=outcomes,
+        understand_label="Outcomes worth naming · examples",
+        sources=sources[:8], platform=R1["platform"] if industrial else "Unified data platform",
+        foundation=[n for n, _ in STEP_LINES],
+        # the processes standardised first: the reference's factory list, or the sector template's own operations
+        foundation_label="Standardise first, then agentify", examples=[],
+        processes=(["Procurement", "Quality", "Maintenance", "Engineering"] if industrial else
+                   list(S["industry"].get("operations") or c["L"]["roles"])[:4]),
+        beats=_beats(level_caps),
     )
+    return _stage(
+        "welcome_foundation", "Stage 1 · Welcome, AI goals & digital foundation", c["titles"][0],
+        arrival_caps + level_caps, ev,
+        dict(arrival=arrival, level=level, name=title, logo_url=c["logo"], stage=1, stage_title=c["titles"][0],
+             phase1_at=round(OPENING_SECONDS + PHASE0_SECONDS, 2),  # where Phase 1 (PC1) begins in this stage
+             cls="ILLUSTRATIVE", playbook=(pb or {}).get("id"), playbook_match=(pb or {}).get("match")),
+        "push_in", [dict(at=0.02, type="riser"), dict(at=0.3, type="impact")], subtitle=sub_name or S["name"],
+        phase_number=0, phase_numbers=[0, 1], pain_points=[(pb or {}).get("id") or c["pains"][0]["id"]],
+        # each part of stage 1 has its own fixed slot (caption time = stage time - FIRST_LEAD): the opening's caption
+        # fills 0-5 s, Phase 0's 5-27 s and Phase 1's 27-55 s, whatever their wording
+        caption_sections=[dict(first="p0", at=round(OPENING_SECONDS - FIRST_LEAD, 2)),
+                          dict(first="chaos", at=round(OPENING_SECONDS + PHASE0_SECONDS - FIRST_LEAD, 2))],
+    )
+
+
+def _st(at: str, a: str, b: str, sub: str) -> Dict[str, str]:
+    return dict(at=at, a=a, b=b, sub=sub)
+
+
+def _attach_statements(scenes: List[Dict[str, Any]], c: Dict) -> None:
+    """Level 1 + 2 text for every stage: what the picture is saying, in the stage's headline slot, beat by beat. The
+    main statement is short (one line at headline size); the supporting line says why it matters. Neither repeats the
+    caption under the picture. Wording from Nebula_KnowLab_New_Ptn_.html where it has a line."""
+    ind = _industrial(c)
+    mine = c["world"] == "mining"
+    by = {s["kind"]: s for s in scenes}
+    lvl = by["welcome_foundation"]["payload"]["level"]
+    lvl["statements"] = [
+        _st("p0", "Your business,", "first.", "Phase 0 · We start from what you do, then the outcomes that matter."),
+        _st("o1", "Outcomes first.", "Not technology.", "Phase 0 · The objective is business value, not AI adoption."),
+        _st("chaos", "One record,", "three versions.",
+            "Phase 1 · Disconnected systems create disconnected decisions."),
+        _st("lake", "One digital", "foundation.", "AI hates process chaos — first unify the data, then connect the work."),
+        _st("s1", "Five steps,", "each builds on the last.", "Simplify → Standardise → Digitise → Automate → Agentify"),
+    ]
+    by["knowledge_flow"]["payload"]["statements"] = [
+        _st("gathered", "Knowledge is trapped", "in documents.",
+            "SOPs, manuals, drawings, reports and contracts — scattered across people and folders." if ind else
+            "Policies, records, reports and emails — scattered across people and folders."),
+        _st("eci", "Every document", "indexed.", "ECI reads each one and pulls out the facts that matter."),
+        _st("link", "Enterprise knowledge,", "connected.",
+            f"Documents, {'machines' if ind else 'systems'} and processes become linked sources of knowledge."),
+        _st("trace", "Every answer", "traceable.", "Answers point to their source — and respect who may see what."),
+        _st("done", "The brain", "for every agent.", "Connected, searchable and traceable — the base for what follows."),
+    ]
+    depts = [d["name"] for d in by["phase3_assistant"]["payload"].get("departments", [])][:4]
+    by["phase3_assistant"]["payload"]["statements"] = [
+        _st("start", "Give every team", "an assistant.", "Assistants build trust — and employees learn to work with AI."),
+        _st("how", "Ask a question,", "get a sourced answer.",
+            "Answers come from approved company knowledge, every source shown."),
+        _st("depts", "One assistant", "for every team.",
+            (", ".join(depts[:-1]) + " and " + depts[-1] + " — each with its own knowledge.") if len(depts) > 1 else
+            "Each team with its own knowledge."),
+        _st("next", "An assistant answers.", "An agent acts.",
+            "Assistants help people find and understand information; people still decide."),
+    ]
+    by["phase4_agents"]["payload"]["statements"] = [
+        _st("move", "From answers", "to authorised action.", "Not chatbots — agents that perform work, step by step."),
+        _st("example", "Detect. Decide.", "Act.",
+            ("A maintenance agent watches the haul fleet's vibration and temperature." if mine else
+             "A maintenance agent watches vibration and temperature on the line.")
+            if ind else "An agent carries a request through each step, using approved systems."),
+        _st("gate", "A person approves", "the critical step.",
+            "The agent prepares the next steps and requests the required approval."),
+        _st("next", "From detection", "to completion.",
+            "Technician scheduled, spare parts reserved, every step recorded." if ind else
+            "Each step is completed with approved systems, and recorded."),
+        _st("log", "The same pattern,", "every team.",
+            "Supplier risk, quality and inventory agents — each with a named approver." if ind else
+            "Autonomy is granted, never assumed."),
+    ]
+    by["phase5_operations"]["payload"]["statements"] = [
+        _st("view", "One coordinated", "operation.",
+            "Several agents, each with its own responsibility, in one operations centre."),
+        _st("talk", "Every agent", "has a goal.",
+            "Throughput, machine health, energy, inventory, first-pass yield, emissions." if ind else
+            "Each team's agent works towards its own goal — and they share what they see."),
+        _st("vis", "Exceptions go", "to people.",
+            "Owners, approvals and hand-offs stay visible; anything outside the rules is escalated."),
+        _st("trade", "Agents coordinate.", "People decide.", "Important trade-offs stay with the people who own them."),
+        _st("keep", "Potential", "outcome.", "A potential outcome, not a promise — on the systems you already use."),
+    ]
+    by["simulation_finale"]["payload"]["statements"] = [
+        _st("what", "See the impact", "before you change.",
+            ("A digital twin of the pit, the haul fleet, the crusher and the energy they use." if mine else
+             "A digital twin of machines, material flow, production and energy.") if ind else
+            "A digital model of how the organisation runs."),
+        _st("example", "Test the change", "in the model first.", "The cheapest mistake is the one made in the model."),
+        _st("guard", "Grounded", "in your data.",
+            "Only with suitable history and validated models — otherwise it stays a guided discussion."),
+    ]
+
+
+def _means(where: str, sources: List[str]) -> str:
+    """The sub-sector's own documents, named while they enter (short enough to read in about four seconds)."""
+    for n in (3, 2):
+        items = spoken_list([lc(x) for x in sources[:n]])
+        for line in ([f"In {where}: {items}."] if where and len(where) < 32 else []) + [f"For example: {items}."]:
+            if len(line) <= 66:
+                return line
+    return f"For example: {lc(sources[0])}." if sources else ""
+
+
+def _graph_nodes(c: Dict) -> List[Dict[str, str]]:
+    """The systems and processes that join the knowledge graph: the sector's own (lexicon systems, library operations);
+    machines and sensors where the reference says "every machine connected". Generic names only when the sector has
+    none of its own."""
+    S = c["S"]
+    ops = [o for o in (S["industry"].get("operations") or []) if o][:2]
+    systems = [x for x in (c["L"].get("systems") or []) if x and x.lower() not in ("excel", "email")][:2]
+    machines = ["Machines", "Sensors / IoT"] if _industrial(c) else (systems + ["Systems", "Applications"])[:2]
+    procs = (ops + (["Production process", "Quality process"] if _industrial(c) else ["Service process", "Approval process"]))[:2]
+    return [dict(kind="machine", name=m) for m in machines] + [dict(kind="process", name=p) for p in procs]
 
 
 def _knowledge(c: Dict) -> Dict:
-    """Scene 3, level 2: the playbook's unstructured sources become its structured fields, linked and traceable."""
+    """Stage 2: the playbook's unstructured sources become a knowledge graph, indexed, linked and traceable."""
     S, L = c["S"], c["L"]
     pb = _pb(c)
+    R = REFERENCE[2]
     sources = list(pb["unstructured"]) if pb else list(L["records"])
     fields = list(pb["structured"]) if pb else ["Owner", "Status", "Version", "Due date", "Source", "Approver"]
-    gathered = ["Your organisation has gathered years of valuable knowledge. Yet much of it lies scattered across "
-                "documents, emails and systems."]
-    means = [f"In {lc(spoken(pb['name']))}, that means {spoken_list([lc(spoken(x)) for x in sources[:n]])}."
-             for n in (3, 2)] if pb else [f"For you, that means {spoken_list([lc(spoken(x)) for x in sources[:3]])}."]
-    means.append("")
-    ask = ["What if this knowledge could finally work together?", ""]
-    eci = ["Through ECI, NEBULA connects it all, extracting what matters, linking it together, and tracing every "
-           "answer to its source, with the right permissions.",
-           "Through ECI, NEBULA connects it all, links it together, and traces every answer to its source, with the "
-           "right permissions."]
-    done = ["Now, it does.", ""]
-    cands = [" ".join(x for x in (g, m, q, e, z) if x)
-             for m in means for q in ask for g in gathered for e in eci for z in done if (z == "" or q)]
-    narr = fit(cands, SCENE_TARGET[2])
-    beats = beats_of(narr, [("gathered", gathered), ("means", means), ("ask", ask), ("eci", eci), ("done", done)])
+    where = lc(pb["name"]) if pb else ""
+    caps = [
+        # the stage's challenge (industry-level: never claimed as this company's problem)
+        ("gathered", "Phase 2 · The challenge: knowledge scattered in documents, emails and systems."),
+        ("means", _means(where if pb else "", sources)),
+        ("eci", "ECI indexes each document and extracts the facts that matter."),
+        ("link", f"Documents, {'machines' if _industrial(c) else 'systems'} and processes are connected as one "
+                 f"graph."),
+        ("trace", "Each answer traces back to its source and respects permissions."),
+        ("done", "This becomes the brain for every assistant and agent."),
+    ]
+    results = list(R["results"]) if _industrial(c) else [x.replace("machine", "system") for x in R["results"]]
     d = lib.phase_definition(2)
-    return _scene(
-        "knowledge_flow", "Level 2 · Knowledge", f"Phase 2 — {d['title']}", narr, "ILLUSTRATIVE",
-        dict(n=2, short=PHASE_SHORT[2], title=d["title"], line=first_sentence(d["role"], 600), sources=sources[:8],
-             fields=fields[:10], steps=["Connect", "Extract", "Link", "Trace", "Permissions"],
+    return _stage(
+        "knowledge_flow", "Stage 2 · Phase 2", c["titles"][1], caps, "ILLUSTRATIVE",
+        dict(n=2, stage=2, stage_title=c["titles"][1], short=PHASE_SHORT[2], title=d["title"], ref_line=R["line"],
+             line=first_sentence(d["role"], 600), sources=sources[:8], fields=fields[:10],
+             steps=[results[0], results[1], results[2], "Answers traceable", "Permission-aware"],
+             graph="Knowledge graph",
+             nodes=_graph_nodes(c),
              note="Validated with your people  ·  source and version kept  ·  permission-aware",
              playbook=(pb or {}).get("id"), sub_name=(pb or {}).get("name") or S["name"],
-             cls="ILLUSTRATIVE", tag="Illustrative example", beats=beats),
+             cls="ILLUSTRATIVE", tag="Illustrative example"),
         "pan_right", [dict(at=0.4, type="scan")], phase_number=2,
+        typography=dict(style="chapter", headline="Phase 2", kicker=PHASE_SHORT[2], title=c["titles"][1]),
     )
 
 
+def _amp(text: str) -> str:
+    """'Appointments and front desk' -> 'Appointments & front desk' (shorter on screen, the same words)"""
+    return text.replace(" and ", " & ")
+
+
+def _rec(name: str) -> str:
+    """A record type as it reads inside a sentence: lower case except acronyms ('Approved SOPs' -> 'SOPs')."""
+    words = [w for w in re.sub(r"^approved\s+", "", name, flags=re.I).split()]
+    return " ".join(w if sum(ch.isupper() for ch in w) >= 2 else w.lower() for w in words)
+
+
 def _assist(c: Dict) -> Dict:
-    """Scene 4, level 3."""
-    S = c["S"]
-    start = ["With knowledge connected, people stop searching, and start asking.", "Now, people stop searching, and start asking."]
-    how = ["Contextual assistants understand each role, and answer from approved company knowledge, with every source shown.",
-           "Assistants understand each role, and answer from approved knowledge, with every source shown."]
-    trust = ["No more digging through folders, inboxes and old files. Every answer can be checked, and every source "
-             "opened.", "Every answer can be checked, and every source opened.", ""]
-    nxt = ["But answers are only the beginning.", ""]
-    cands = [" ".join(x for x in (a, b, ex, tr, z) if x)
-             for ex in (_for_example(_example(S, 3)).strip(), "") for tr in trust for a in start for b in how for z in nxt]
-    narr = fit(cands, SCENE_TARGET[3])
-    beats = beats_of(narr, [("start", start), ("how", how), ("example", [_for_example(_example(S, 3)).strip()]),
-                            ("trust", trust), ("next", nxt)])
-    return _phase_scene(c, 3, "Level 3 · Assistants", narr, beats)
+    """Stage 3: internal assistants, one per team, answering from approved knowledge with sources."""
+    S, L = c["S"], c["L"]
+    R = REFERENCE[3]
+    if _industrial(c):
+        depts = [dict(name=n, topics=list(t), ask=q, answer=a) for (n, t), (q, a) in zip(R["departments"], R["asks"])]
+        teams = "Engineering, quality, procurement and HR"
+    else:
+        # Outside the factory the reference's engineering / quality / procurement teams give way to the sector's own
+        # areas of work (sector library) and the sub-sector playbook's own records (else the world lexicon's): domain
+        # context, labelled as illustrative, never a claim about the company
+        ops = [_amp(o) for o in ((S.get("industry") or {}).get("operations") or [])][:3] or [r for r in L["roles"][:3]]
+        pb = _pb(c)
+        # record types only (a bare system name such as "WMS" or "POS" is not something one asks the latest version of)
+        recs = [r for r in ((pb or {}).get("unstructured") or L["records"]) if r and not re.fullmatch(r"[A-Z]{2,5}", r.strip())]
+        recs = recs or ["Policies", "Reports", "Procedures"]
+        depts = []
+        for i, area in enumerate(ops):
+            rec = _rec(recs[i % len(recs)])
+            depts.append(dict(name=area, topics=[recs[(i + j) % len(recs)] for j in range(3)],
+                              ask=f"Where {'are' if rec.endswith('s') and not rec.endswith(('us', 'ss')) else 'is'} the latest approved {rec}?",
+                              answer="Approved version found · source cited"))
+        n, t = R["departments"][3]
+        q, a = R["asks"][3]
+        depts.append(dict(name=n, topics=list(t), ask=q, answer=a))
+        teams = None
+        first = ops[0][0].lower() + ops[0][1:] if ops else "every area"
+    caps = [
+        ("start", "Phase 3 · A colleague asks the assistant a question in plain words."),
+        ("how", "It searches approved company knowledge and answers with its sources."),
+        ("depts", f"{teams} each get their own assistant." if teams else f"Every team gets its own assistant, starting with {first}."),
+        ("asks", "Each team asks; each answer comes back with its source."),
+        ("next", "An answer informs the decision; it does not carry out the task."),
+    ]
+    p = _phase_payload(c, 3)
+    p.update(stage=3, stage_title=c["titles"][2], ref_line=R["line"], departments=depts,
+             departments_label="Internal assistants · one per team", why=R["why"], close=R["close"])
+    return _stage("phase3_assistant", "Stage 3 · Phase 3", c["titles"][2], caps, "ILLUSTRATIVE", p,
+                  "rack_focus", [dict(at=0.5, type="send")], subtitle=PHASE_SHORT[3], phase_number=3,
+                  typography=dict(style="chapter", headline="Phase 3", kicker=PHASE_SHORT[3], title=c["titles"][2]))
 
 
 def _agents(c: Dict) -> Dict:
-    """Scene 5, level 4: governed execution, with the playbook's ECI journey for the sub-sector."""
+    """Stage 4: agents that perform work, step by step, with a person approving every critical action."""
     S = c["S"]
     pb = _pb(c)
-    move = ["An organisation needs more than answers. Next, work begins to move. Through ECI, agents carry out "
-            "multi-step tasks with approved tools, within clear permissions.",
-            "Next, work begins to move. Through ECI, agents carry out multi-step tasks with approved tools, within "
-            "clear permissions.",
-            "Through ECI, agents carry out multi-step tasks with approved tools, within clear permissions."]
-    gate = ["And before anything important is committed, a person approves.", "And a person approves before anything is committed."]
-    journey = clean((pb or {}).get("journey") or "")
-    examples: List[str] = []
-    if journey and not journey.startswith("Phase"):
-        first = journey.split(";")[0].split(". ")[0].rstrip(".")
-        examples.append(f"In {lc(spoken(pb['name']))}, {spoken(lc(first))}.")
-        if "," in first:
-            examples.append(f"In {lc(spoken(pb['name']))}, {spoken(lc(first.split(',')[0]))}.")
-    if _example(S, 4):
-        examples.append(_for_example(_example(S, 4)).strip())
-    examples.append("")
-    log = ["", "Every step is recorded, so nothing happens out of sight."]
-    nxt = ["Now, every team can move together.", ""]
-    cands = [" ".join(x for x in (a, g, lg, ex, z) if x)
-             for ex in examples for lg in log for a in move for g in gate for z in nxt]
-    narr = fit(cands, SCENE_TARGET[4])
-    beats = beats_of(narr, [("move", move), ("gate", gate), ("log", log), ("example", examples), ("next", nxt)])
-    return _phase_scene(c, 4, "Level 4 · Agents", narr, beats)
+    R = REFERENCE[4]
+    p = _phase_payload(c, 4)
+    if _industrial(c):
+        m = R["agents"][0]
+        example = ("The agent spots abnormal vibration on a haul truck and raises a work order."
+                   if c["world"] == "mining" else
+                   "The agent spots abnormal vibration on a machine and raises a work order.")
+        done = "Approved, it schedules the technician and reserves the spare parts."
+        log = "The same pattern serves supplier risk, quality and inventory agents."
+        p.update(steps=list(m["actions"]), systems=["Sensor data · vibration · temperature", "Maintenance", "Maintenance",
+                                                     "SAP / ERP"],
+                 gate="Maintenance manager", handover="The approved maintenance procedure, with its source cited",
+                 agents=[dict(name=a["name"], watch=list(a["watch"]), actions=list(a["actions"]), approve=a.get("approve", ""))
+                         for a in R["agents"]],
+                 agents_label="Agents that perform work · examples")
+    else:
+        journey = clean((pb or {}).get("journey") or "")
+        example = ""
+        if journey and not journey.startswith("Phase"):
+            first = journey.split(";")[0].split(". ")[0].rstrip(".")
+            example = f"In {lc(pb['name'])}, {lc(first)}."
+        elif _example(S, 4):
+            example = f"For example: {lc(_example(S, 4)).rstrip('.')}."
+        if len(example) > 84:  # a caption is read in about four seconds; a long example becomes the plain one
+            example = "It works through each step using the approved systems."
+        done = "Approved, it completes the remaining steps and records each one."
+        log = "Autonomy is granted, never assumed — every step stays on record."
+    caps = [
+        ("move", "Phase 4 · The answer becomes a task, and an agent picks it up."),
+        ("example", example),
+        ("gate", "Then it waits: a person approves before the work goes on."),
+        ("next", done),
+        ("log", log),
+    ]
+    p.update(stage=4, stage_title=c["titles"][3], ref_line=R["line"], close=R["close"])
+    return _stage("phase4_agents", "Stage 4 · Phase 4", c["titles"][3], caps, "ILLUSTRATIVE", p,
+                  "track_right", [dict(at=0.62, type="stamp")], subtitle=PHASE_SHORT[4], phase_number=4,
+                  typography=dict(style="chapter", headline="Phase 4", kicker=PHASE_SHORT[4], title=c["titles"][3]))
+
+
+def _impact(c: Dict) -> str:
+    """The potential outcome Phase 5 names: the reference's 'outcomes worth naming' (a mine's own list on a mine site)
+    for production sectors, the general list otherwise."""
+    if c["world"] == "mining":
+        return MINING_OUTCOMES[1]
+    return REFERENCE[0]["outcomes"][1] if _factory(c) else GENERAL_OUTCOMES[0]
 
 
 def _operations(c: Dict) -> Dict:
-    """Scene 6, level 5."""
-    S = c["S"]
-    view = ["With knowledge and action connected, the whole organisation comes into view."]
-    vis = ["Owners, approvals, hand-offs and exceptions become visible, so every team sees what is happening, who owns "
-           "the next action, and where attention is needed.",
-           "Owners, approvals, hand-offs and exceptions become visible, so every team knows what comes next.",
-           "Owners, approvals and hand-offs become visible."]
-    keep = ["And ECI works with the systems you already use. It does not replace them.",
-            "And ECI works with the systems you already use."]
-    nxt = ["So, what could all of this tell us about tomorrow?", ""]
-    cands = [" ".join(x for x in (a, b, ex, k, z) if x)
-             for ex in (_for_example(_example(S, 5)).strip(), "") for a in view for b in vis for k in keep for z in nxt]
-    narr = fit(cands, SCENE_TARGET[5])
-    beats = beats_of(narr, [("view", view), ("vis", vis), ("example", [_for_example(_example(S, 5)).strip()]),
-                            ("keep", keep), ("next", nxt)])
-    return _phase_scene(c, 5, "Level 5 · Operations", narr, beats)
+    """Stage 5: the multi-agent centre: agents collaborate in one operations view and escalate to people."""
+    R = REFERENCE[5]
+    caps = [
+        ("view", "Phase 5 · Agents for each area work side by side in one operations centre."),
+        ("talk", "Production, maintenance, energy and quality agents share what they see." if _industrial(c) else
+                 "Each team's agent works toward its own goal and shares updates."),
+        ("vis", "Owners, approvals and hand-offs stay visible; exceptions are escalated."),
+        ("trade", "A person weighs the trade-off and makes the call."),
+        # the potential business impact: one of the reference's own outcomes (general ones outside industry), said
+        # as a potential outcome - never a figure, never a promise
+        ("keep", f"Potential outcome: {lc(_impact(c))}, with the systems you already use."),
+    ]
+    p = _phase_payload(c, 5)
+    if _industrial(c):
+        p["lanes"] = [a for a, _ in R["agents"]][:4]
+        p["agents"] = [dict(name=f"{a} agent", line=l) for a, l in R["agents"]]
+        p["network"] = [a for a, _ in R["agents"]]
+        p["tradeoff"] = ["Production", "Energy"]
+        p["escalate"] = "Quality"
+    else:
+        p["agents"] = [dict(name=x, line="") for x in p["lanes"]]
+        p["network"] = list(p["lanes"])[:6]
+        p["tradeoff"] = list(p["lanes"])[:2]
+        p["escalate"] = (list(p["lanes"])[2:3] or list(p["lanes"])[:1])[0]
+    p.update(stage=5, stage_title=c["titles"][4], ref_line=R["line"], close=R["close"],
+             centre="Operations centre  ·  agents + people")
+    return _stage("phase5_operations", "Stage 5 · Phase 5", c["titles"][4], caps, "ILLUSTRATIVE", p,
+                  "pull_back", [dict(at=0.55, type="ping")], subtitle=PHASE_SHORT[5], phase_number=5,
+                  typography=dict(style="chapter", headline="Phase 5", kicker=PHASE_SHORT[5], title=c["titles"][4]))
 
 
 def _finale(c: Dict) -> Dict:
-    """Scene 7, level 6: Phase 6 simulation, then the whole transformation, then the closing lock-up (one scene).
-    Sector-level wording only, so one recording serves every company of the sector."""
+    """Stage 6: simulation (the factory AI layer for manufacturing), the whole journey, and the closing lock-up. The feedback form
+    opens when this stage ends."""
     S = c["S"]
-    name = c["name"] if c["case"] != "C" and not c["identity_check"] else ""
+    R = REFERENCE[6]
+    # Case C: the name the visitor gave (their own words, used only to address them); never a name whose identity is
+    # in question
+    name = c["name"] if not c["identity_check"] else ""
+    industrial = _industrial(c)
     ex6 = _example(S, 6)
-    what = ["Finally, with suitable history and validated models, you can explore what-if scenarios before committing "
-            "to a change.",
-            "Finally, with suitable history and validated models, you can explore what-if scenarios."]
-    guard = ["Without that data, it remains a guided discussion."]
-    recap = ["From understanding, to connected knowledge, assistance, governed action and coordinated operations, every "
-             "level builds on the last.",
-             "Every level builds on the last."]
-    end = ["This is the transformation NEBULA enables, through ECI."]
-    cands = [" ".join(x for x in (a, ex, g, r, e) if x)
-             for r in recap for ex in (_for_example(ex6).strip(), "") for a in what for g in guard for e in end]
-    narr = fit(cands, SCENE_TARGET[6])
-    beats = beats_of(narr, [("what", what), ("example", [_for_example(ex6).strip()]), ("guard", guard), ("recap", recap),
-                            ("end", end)])
+    mine = c["world"] == "mining"
+    if industrial:
+        what = ("Phase 6 · A digital twin mirrors the pit, the haul fleet, the crusher and energy use." if mine else
+                "Phase 6 · A digital twin mirrors machines, material flow, production and energy.")
+        example = ("Model a new pit plan, find the crusher bottleneck, test demand — before committing." if mine else
+                   "Model a new product, find the bottleneck, test demand — before committing.")
+    else:
+        what = "Phase 6 · A digital model of how the organisation runs, built on its history."
+        example = f"For example: {lc(ex6).rstrip('.')}." if ex6 else ""
+        if len(example) > 84:
+            example = "Try a change in the model, compare the outcomes, then decide."
+    caps = [
+        ("what", what),
+        ("example", example),
+        ("guard", "It needs good history and validated models; otherwise it guides discussion."),
+        ("recap", "Seven phases, one journey — each builds on the one before."),
+        ("end", f"This is the transformation NEBULA can enable for {name}, through ECI." if name and len(name) <= 30
+                else "This is the transformation NEBULA enables, through ECI."),
+    ]
     p = _phase_payload(c, 6)
     d = lib.phase_definition(6)
     p.update(
+        stage=6, stage_title=c["titles"][5],
+        ref_line=R["line"] if _factory(c) else (SIMULATION_LINE_SITE if industrial else SIMULATION_LINE), close=R["close"],
+        twin_layers=[dict(name=a, line=b) for a, b in R["twin"]] if industrial else [],
+        recap_stages=[dict(n=i + 1, title=c["titles"][i]) for i in range(6)],
+        sims=([dict(name=a, line=b) for a, b in MINING_SIMS] if mine else
+              [dict(name=a, line=b) for a, b in R["simulate"]]) if industrial else [],
         recap=[dict(n=k, short=PHASE_SHORT[k]) for k in range(7)],
         recap_words=["Understood", "Established", "Connected", "Assisted", "Executed", "Coordinated", "Explored"],
         name=name or "Your organisation", logo_url=c["logo"], reveal=c["wd"]["reveal"], world=c["world"],
         tagline="Intelligence connected to the way you work", next_step="Start by understanding your organisation, together.",
-        cta="Share your feedback", nebula_logo="/nebula-logo.png", contact=CONTACT,
-        guardrail="Only with suitable historical data, integrations and validated models", beats=beats,
+        cta="Let's stay connected", nebula_logo="/nebula-logo.png", contact=CONTACT,
+        guardrail="Only with suitable historical data, integrations and validated models",
         headline="Your own central intelligence.",
     )
-    return _scene(
-        "simulation_finale", "Level 6 · Simulation & transformation", f"Phase 6 — {d['title']}", narr, "ILLUSTRATIVE", p,
+    return _stage(
+        "simulation_finale", "Stage 6 · Phase 6", c["titles"][5], caps, "ILLUSTRATIVE", p,
         "orbit", [dict(at=0.4, type="riser"), dict(at=0.75, type="impact")], phase_number=6,
-        typography=dict(style="chapter", headline="Phase 6", kicker=PHASE_SHORT[6], title=d["title"]),
+        typography=dict(style="chapter", headline="Phase 6", kicker=PHASE_SHORT[6], title=c["titles"][5]),
     )
 
 
-def _phase_scene(c: Dict, n: int, act: str, narr: str, beats: Optional[List[Dict]] = None) -> Dict:
-    d = lib.phase_definition(n)
-    vis = _PHASE_CAMERA[n]
-    payload = _phase_payload(c, n)
-    payload["beats"] = beats or []
-    return _scene(
-        PHASE_KIND[n], act, f"Phase {n} — {d['title']}", narr, "ILLUSTRATIVE", payload, vis[0], vis[1],
-        subtitle=PHASE_SHORT[n], phase_number=n,
-        typography=dict(style="chapter", headline=f"Phase {n}", kicker=PHASE_SHORT[n], title=d["title"]),
-    )
+def caption_track(scene: Dict[str, Any], window: float) -> List[Dict[str, Any]]:
+    """Timed caption phrases for a stage: its caption beats, long ones split at sentence or clause marks, spread over
+    the stage's caption window in proportion to their length (with a floor, so short captions stay readable). Each
+    word gets the time it appears on screen, so the film keys its visuals to captions exactly as it keyed them to
+    spoken words."""
+    parts: List[str] = []
+    starts = {sec["first"]: float(sec["at"]) for sec in scene.get("caption_sections") or []}
+    groups: List[tuple] = [(0.0, [])]  # (start, parts): a section begins at its first beat, at its fixed time
+    for b in scene.get("captions") or []:
+        ps = _caption_parts(b["text"])
+        if b.get("id") in starts and groups[-1][1]:
+            groups.append((starts[b["id"]], []))
+        groups[-1][1].extend(ps)
+        parts += ps
+    if not parts:
+        return []
+    durs: List[float] = []
+    for g, (g0, gp) in enumerate(groups):
+        g1 = groups[g + 1][0] if g + 1 < len(groups) else window
+        durs += _shares([len(p) + 12.0 for p in gp], g1 - g0, MIN_CAPTION_SECONDS)
+    out, t = [], 0.0
+    for n, (p, dur) in enumerate(zip(parts, durs)):
+        toks = p.split()
+        reach = min(dur * 0.85, len(p) / 15.0 + 0.3)  # where a reader is in the line
+        pos, ws = 0, []
+        for i, tok in enumerate(toks):
+            s = t + reach * pos / max(1, len(p))
+            pos += len(tok) + 1
+            e = t + reach * min(1.0, pos / max(1, len(p)))
+            ws.append(dict(t=tok, s=round(s, 3), e=round(e if i + 1 < len(toks) else t + dur * 0.95, 3)))
+        out.append(dict(text=p, start=round(t, 3), end=round(t + dur, 3), sentence=n, exact=False, words=ws))
+        t += dur
+    return out
+
+
+MIN_CAPTION_SECONDS = 3.0  # no caption line is on screen for less than this (time to read it at kiosk distance)
+
+
+def _shares(weights: List[float], total: float, floor: float) -> List[float]:
+    """Split `total` seconds in proportion to `weights`, giving every share at least `floor` (taken from the others)."""
+    fixed: Dict[int, float] = {}
+    while True:
+        free = [i for i in range(len(weights)) if i not in fixed]
+        rest = total - sum(fixed.values())
+        wsum = sum(weights[i] for i in free) or 1.0
+        short = [i for i in free if rest * weights[i] / wsum < floor]
+        if not short or len(fixed) + len(short) >= len(weights):
+            break
+        fixed.update({i: floor for i in short})
+    rest = total - sum(fixed.values())
+    wsum = sum(weights[i] for i in range(len(weights)) if i not in fixed) or 1.0
+    return [fixed.get(i, rest * weights[i] / wsum) for i in range(len(weights))]
+
+
+def _caption_parts(text: str, limit: int = 84, least: int = 26) -> List[str]:
+    """A caption beat as on-screen lines: short sentences joined into one line, a long sentence split at the clause
+    mark nearest its middle, never leaving a fragment shorter than `least` characters (no lone "For example:")."""
+    lines: List[str] = []
+    for sent in re.split(r"(?<=[.!?])\s+(?=[A-Z\"“])", clean(text)):
+        if lines and len(lines[-1]) + 1 + len(sent) <= limit:
+            lines[-1] += " " + sent
+        else:
+            lines.append(sent)
+    out: List[str] = []
+    for ln in lines:
+        if len(ln) <= limit:
+            out.append(ln)
+            continue
+        marks = [m.end() for m in re.finditer(r"[,;:—·]\s", ln) if least <= m.end() <= len(ln) - least]
+        if not marks:
+            if len(ln) <= limit * 1.5:
+                out.append(ln)  # one long line rather than a broken thought
+                continue
+            marks = [m.end() for m in re.finditer(r"\s", ln) if least <= m.end() <= len(ln) - least]
+        cut = min(marks, key=lambda i: abs(i - len(ln) / 2))
+        out += _caption_parts(ln[:cut].strip(), limit, least) + _caption_parts(ln[cut:].strip(), limit, least)
+    return [p for p in out if p]
 
 
 _MEASURED: Dict[str, float] = {}

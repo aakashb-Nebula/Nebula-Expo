@@ -10,6 +10,7 @@ import { CineStage, KineticTitle, Kicker, Lockup } from '../cinema-ui/CineKit';
 import { assistantBus } from '../../assistant/assistantBus';
 import { globalAudioManager } from '../../services/globalAudioManager';
 import { warmFilmImages } from '../film/cinema/brand';
+import { soundEngine } from '../film/core/soundEngine';
 
 interface FilmPreparationScreenProps {
   sessionId: string;
@@ -54,12 +55,28 @@ export const FilmPreparationScreen: React.FC<FilmPreparationScreenProps> = ({ se
             // Give the first scenes' narration a moment to finish (it is recorded in scene order in the background);
             // the film itself never starts a scene's narration before it exists.
             const t1 = Date.now();
-            setMessage('Recording the narration for your film');
             setProgress((pct) => Math.max(pct, 92));
             while (Date.now() - t1 < 12000 && !done.current) {
               try {
                 const tl = await visitorApi.getFilmTimeline(sessionId);
                 const sc = tl.scenes || [];
+                // the six-stage presentation: its captions are spoken by the narrator (Round 12). The lines are
+                // usually recorded already; the film starts once the first stage's lines exist (or after 8 s, when a
+                // line still missing joins as soon as it is ready; the timings never wait for the voice)
+                if (sc.length && sc.every((x) => x?.validation_status === 'CAPTIONS')) {
+                  warmFilmImages((tl as unknown as { plan?: { company?: { logo_url?: string } } }).plan?.company?.logo_url);
+                  const first = sc[0];
+                  if (first?.voice_status === 'PENDING' && Date.now() - t1 < 8000) {
+                    setMessage('Preparing the narration for your film');
+                    await new Promise((r) => window.setTimeout(r, 400));
+                    continue;
+                  }
+                  const clips = (first?.voice || []).filter((c) => c.audio_url);
+                  clips.forEach((c) => void soundEngine.loadVoice(c.audio_url));
+                  if (clips[0]) await Promise.race([soundEngine.loadVoice(clips[0].audio_url), new Promise((r) => window.setTimeout(r, 1500))]);
+                  break;
+                }
+                setMessage('Recording the narration for your film');
                 // the reusable template is already narrated: fetch the first scenes' recordings and the logo now,
                 // so the film starts speaking the moment it opens
                 warmFilmImages((tl as unknown as { plan?: { company?: { logo_url?: string } } }).plan?.company?.logo_url);

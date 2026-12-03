@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Camera, Mic, Search, ArrowRight, Play, Factory, ScanLine, BadgeCheck, Clapperboard } from 'lucide-react';
+import { Camera, Mic, Search, ArrowRight, Play, Factory, ScanLine, BadgeCheck, Clapperboard, Layers } from 'lucide-react';
+import { HomeSearch } from './HomeSearch';
 import { voiceService } from '../../services/voiceService';
 import { NEBULA, ECI } from '../../content/nebulaContent';
 import { warmEciFilm } from './eciFilm';
@@ -14,6 +15,12 @@ interface HomeScreenProps {
   onStartVoice: () => void;
   onStartSearch: () => void;
   onQuickSelect: (companyName: string) => void;
+  /** a company picked from the homepage search (goes to confirmation) */
+  onCompanySelected: (c: { id: string; name: string }) => void;
+  /** not listed: sector -> sub-sector -> the name as typed */
+  onAddCompany: (typed: string) => void;
+  /** no company name: sector -> sub-sector -> the industry-level presentation */
+  onExploreByIndustry: () => void;
 }
 
 const QUICK = ['CRI Pumps', 'KaarTech', 'Thriveni', 'Aqua Group', 'Apex Coco', 'LG Electronics'];
@@ -33,6 +40,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onStartVoice,
   onStartSearch,
   onQuickSelect,
+  onCompanySelected,
+  onAddCompany,
+  onExploreByIndustry,
 }) => {
   // The hub is reached on purpose (the exhibition opens on identification), so it stays quiet: no greeting.
   useEffect(() => () => voiceService.stop(), []);
@@ -90,10 +100,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 parts={[{ text: 'Your organisation is' }, { text: 'the story.', accent: true }]}
               />
               <p className="mt-3 text-sm sm:text-base max-w-xl" style={{ color: CINE.dim }}>
-                Show your badge, say your company name or search for it. After you confirm, a film made for your
+                Search for your company, show your badge or say its name. After you confirm, a film made for your
                 organisation shows where ECI could fit, phase by phase.
               </p>
-              <div className="mt-6 flex flex-wrap gap-3">
+              <div className="mt-6">
+                <HomeSearch onPick={onCompanySelected} onAdd={onAddCompany} />
+              </div>
+              <div className="mt-4 flex flex-wrap gap-3">
                 <button
                   onClick={onStartCamera}
                   className="group inline-flex items-center gap-3 rounded-2xl bg-[#a63826] hover:bg-[#7a232e] text-white font-semibold px-6 py-4 text-base transition-all active:scale-95 shadow-[0_12px_40px_-14px_rgba(199,166,153,0.8)]"
@@ -108,10 +121,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   <Mic className="w-5 h-5 text-[#c7a699]" /> Say your company
                 </button>
                 <button
-                  onClick={onStartSearch}
+                  onClick={onExploreByIndustry}
                   className="inline-flex items-center gap-3 rounded-2xl border border-white/12 bg-white/[0.03] hover:bg-white/[0.07] text-white px-6 py-4 text-base transition-all active:scale-95"
+                  data-testid="home-explore-by-industry"
+                  title="An industry-level presentation: choose an industry and sub-sector, no company name needed"
                 >
-                  <Search className="w-5 h-5 text-[#c7a699]" /> Search
+                  <Layers className="w-5 h-5 text-[#c7a699]" /> Explore by industry
+                </button>
+                <button
+                  onClick={onStartSearch}
+                  className="inline-flex items-center gap-2 rounded-2xl px-4 py-4 text-sm text-[#9ca4a6] hover:text-white transition-colors"
+                  title="The full search screen"
+                >
+                  <Search className="w-4 h-4" /> More search options
                 </button>
               </div>
               <div className="mt-6 flex flex-wrap items-center gap-2">

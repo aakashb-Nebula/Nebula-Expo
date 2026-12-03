@@ -1,6 +1,6 @@
 // Contact sheets for director films, rendered by the real renderer in headless Chrome.
 // usage: node scripts/film_stills.cjs <outDir> <slug> [slug ...]   (needs `npm run dev` on :5173)
-// env: PER_SCENE=3 (frames per scene at 25/55/90 % of the scene), COLS=3, SCENES=1,4,7 (subset, 1-based)
+// env: FRACS=0.1,0.5 (explicit points, fractions of each scene), PER_SCENE=3 (frames per scene at 25/55/90 % of the scene), COLS=3, SCENES=1,4,7 (subset, 1-based)
 const fs = require('fs');
 const path = require('path');
 const puppeteer = require('../node_modules/puppeteer-core');
@@ -14,7 +14,7 @@ if (!outDir || !slugs.length) {
 const PER = Number(process.env.PER_SCENE || 3);
 const COLS = Number(process.env.COLS || 3);
 const ONLY = (process.env.SCENES || '').split(',').filter(Boolean).map(Number);
-const FRACS = PER === 1 ? [0.6] : PER === 2 ? [0.3, 0.8] : PER === 4 ? [0.12, 0.35, 0.6, 0.92] : [0.25, 0.55, 0.9];
+const FRACS = process.env.FRACS ? process.env.FRACS.split(',').map(Number) : PER === 1 ? [0.6] : PER === 2 ? [0.3, 0.8] : PER === 4 ? [0.12, 0.35, 0.6, 0.92] : [0.25, 0.55, 0.9];
 
 (async () => {
   fs.mkdirSync(outDir, { recursive: true });

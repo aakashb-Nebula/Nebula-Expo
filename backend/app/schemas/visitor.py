@@ -2,7 +2,9 @@
 from enum import Enum
 from typing import Any, Dict, List, Optional
 from datetime import datetime, timezone
-from pydantic import BaseModel, EmailStr, Field
+import re
+
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 from app.schemas.storyline import ECIStoryline
 
@@ -280,3 +282,83 @@ class NewCompanyRegisterRequest(BaseModel):
     website_url: Optional[str] = Field(default=None, max_length=300)
     overview: Optional[str] = Field(default=None, max_length=2000)
 
+
+
+# -------------------------------------------------------------
+# Visitor contact form (after Phase 6 on PC6, or after the single-screen film). Replaces the star rating.
+# -------------------------------------------------------------
+
+CONTACT_INTERESTS = ["Data Analytics", "Artificial Intelligence", "Automation", "Software Development",
+                     "Digital Transformation", "Cloud and Infrastructure", "Other"]
+
+
+class VisitorContactRequest(BaseModel):
+    """'Let's Stay Connected': validated on the server (never trusted from the page)."""
+    session_id: str = Field(..., min_length=1, max_length=80)
+    full_name: str = Field(..., max_length=120)
+    company_name: str = Field(..., max_length=160)
+    designation: str = Field(..., max_length=120)
+    work_email: str = Field(..., max_length=254)
+    mobile_number: str = Field(..., max_length=32)
+    area_of_interest: str = Field(..., max_length=60)
+    additional_requirements: Optional[str] = Field(default=None, max_length=2000)
+    consent_given: bool = False
+    # PC6 only: the station generation the form was opened under (a stale page cannot complete another visitor)
+    generation: Optional[int] = None
+
+    @field_validator("full_name", "company_name", "designation", mode="before")
+    @classmethod
+    def _required_text(cls, v: Any, info: Any) -> str:
+        v = " ".join(str(v or "").split())
+        if len(v) < 2:
+            raise ValueError(f"{info.field_name.replace('_', ' ').capitalize()} is required.")
+        return v
+
+    @field_validator("work_email", mode="before")
+    @classmethod
+    def _email(cls, v: Any) -> str:
+        v = str(v or "").strip().lower()
+        if not re.fullmatch(r"[a-z0-9._%+\-']+@[a-z0-9\-]+(\.[a-z0-9\-]+)*\.[a-z]{2,}", v):
+            raise ValueError("Enter a valid email address.")
+        return v
+
+    @field_validator("mobile_number", mode="before")
+    @classmethod
+    def _mobile(cls, v: Any) -> str:
+        digits = re.sub(r"[\s\-().]", "", str(v or "").strip())
+        if not re.fullmatch(r"\+?\d{7,15}", digits):
+            raise ValueError("Enter a valid mobile number (with the country code for numbers outside India).")
+        bare = digits.lstrip("+")
+        if not digits.startswith("+") and len(bare) == 10 and bare[0] not in "6789":
+            raise ValueError("An Indian mobile number has 10 digits and starts with 6, 7, 8 or 9.")
+        return digits
+
+    @field_validator("area_of_interest", mode="before")
+    @classmethod
+    def _interest(cls, v: Any) -> str:
+        v = str(v or "").strip()
+        if v not in CONTACT_INTERESTS:
+            raise ValueError("Choose an area of interest.")
+        return v
+
+    @field_validator("additional_requirements", mode="before")
+    @classmethod
+    def _notes(cls, v: Any) -> Optional[str]:
+        v = str(v or "").strip()
+        return v or None
+
+    @field_validator("consent_given")
+    @classmethod
+    def _consent(cls, v: bool) -> bool:
+        if not v:
+            raise ValueError("Please agree to be contacted so our team can follow up.")
+        return v
+
+
+class VisitorContactResponse(BaseModel):
+    contact_id: str
+    session_id: str
+    saved: bool
+    duplicate: bool = False
+    completed: bool = False
+    message: str

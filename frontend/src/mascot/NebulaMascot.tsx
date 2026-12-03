@@ -66,9 +66,12 @@ export const NebulaMascot: React.FC<Props> = ({
       if (talk.current > 0.02 && pose.mouthOpen < talk.current * 0.8) pose.mouthOpen = talk.current * 0.8;
       if (headOnly) drawNeb(ctx, W / 2, H * 0.98 - size * 0.02, size, pose, { headOnly: true, flip });
       else drawNeb(ctx, W / 2, H - size * 0.03, size, pose, { flip });
-      if (visible && !document.hidden) raf = requestAnimationFrame(draw);
+      if (alive && visible && !document.hidden) raf = requestAnimationFrame(draw);
     };
+    let alive = true;
     loadNebAssets(() => {
+      // the assets may arrive after this mascot has left the screen: never restart a loop that was cleaned up
+      if (!alive) return;
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(draw);
     });
@@ -85,6 +88,7 @@ export const NebulaMascot: React.FC<Props> = ({
     };
     document.addEventListener('visibilitychange', onVis);
     return () => {
+      alive = false;
       cancelAnimationFrame(raf);
       io.disconnect();
       document.removeEventListener('visibilitychange', onVis);

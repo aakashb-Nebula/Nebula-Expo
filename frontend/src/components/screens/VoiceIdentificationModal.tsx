@@ -4,12 +4,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useSpeechRecognition } from '../../hooks/useSpeechRecognition';
 import { visitorApi } from '../../services/api';
 import { voiceService } from '../../services/voiceService';
-import { CompanySearchItem } from '../../types/visitor';
+import { CompanySearchItem, IdentifiedBy, SPOKEN_MATCH } from '../../types/visitor';
 
 interface VoiceIdentificationModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onCompanyIdentified: (company: { id: string; name: string }) => void;
+  onCompanyIdentified: (company: { id: string; name: string }, by?: IdentifiedBy) => void;
   onSwitchToSearch: () => void;
   /** a company that is not listed: continue with the name as heard (the sector screen lets the visitor correct it) */
   onContinueAsNew?: (name: string) => void;
@@ -81,14 +81,39 @@ export const VoiceIdentificationModal: React.FC<VoiceIdentificationModalProps> =
 
   // A finished utterance is resolved by the shared rule (backend company_directory): the same one search and camera use.
   const handledRef = useRef<number>(0);
+  // Round 12: a name that is not in the directory: keep it and go on to the industry choice (after 1.5 s, or 5 s while
+  // similar listed names are shown to tap). False when this screen cannot hand a new name on.
+  const continueAsNew = (nm: string, id: number, similar: boolean) => {
+    if (!onContinueAsNew || !nm) return false;
+    setStatusMessage(
+      similar
+        ? `“${nm}” is not in our directory. Tap your company above if it is listed; otherwise we continue with “${nm}” and you choose its industry.`
+        : `“${nm}” is not in our directory. Continuing with this name: choose its industry next.`,
+    );
+    if (!similar) stopListening();
+    if (autoAdvanceTimerRef.current) clearTimeout(autoAdvanceTimerRef.current);
+    autoAdvanceTimerRef.current = setTimeout(() => {
+      if (handledRef.current !== id) return; // the visitor said something else meanwhile
+      stopListening();
+      onClose();
+      onContinueAsNew(nm);
+    }, similar ? 5000 : 1500);
+    return true;
+  };
   useEffect(() => {
     if (!isOpen || !utterance || utterance.id === handledRef.current) return;
     handledRef.current = utterance.id;
     // the local engine also says what was meant: "show LG" -> LG; a bare command is not a company name
     const meant = heard && heard.text === utterance.text ? heard : null;
+    if (meant && meant.intent === 'unclear') {
+      // greetings, fillers or room noise: nothing was named - never searched for, never offered as a company name
+      setUnmatchedName('');
+      setStatusMessage(`We heard "${utterance.text}", which is not a company name. Please say your company name again, or type it.`);
+      return;
+    }
     if (meant && meant.intent !== 'company') return;
     const spoken = meant?.query || utterance.text;
-    setStatusMessage(`Recognized: "${spoken}". Searching...`);
+    setStatusMessage(`You said: "${spoken}". Looking it up...`);
     setIsSearching(true);
     setUnmatchedName('');
     if (autoAdvanceTimerRef.current) {
@@ -96,47 +121,67 @@ export const VoiceIdentificationModal: React.FC<VoiceIdentificationModalProps> =
       autoAdvanceTimerRef.current = null;
     }
     // the voice endpoint already resolved the name with the same rule: use that answer instead of asking again
-    const already =
-      meant?.company && ['exact', 'alias', 'unique'].includes(meant.status)
-        ? Promise.resolve({ company: meant.company as any, candidates: [] as CompanySearchItem[] })
-        : null;
+    const already = meant ? Promise.resolve(meant as any) : null;
     (already || visitorApi.resolveCompany(spoken, 'voice'))
       .then(async (res: any) => {
         if (handledRef.current !== utterance.id) return; // the visitor has said something else since
         setIsSearching(false);
-        if (res.company) {
+        if (res.status === 'unclear') {
+          setStatusMessage(`We heard "${utterance.text}", which is not a company name. Please say your company name again, or type it.`);
+          return;
+        }
+        if (res.company && SPOKEN_MATCH.includes(res.status)) {
+          // the whole name (or a listed alias) was heard: proposed on the confirmation screen, where the visitor
+          // sees what was heard next to what it matched, and confirms it
           const top = res.company;
           setCandidates([top]);
-          stopListening(); // our own "Identified …" must not be heard as a new company name
-          setStatusMessage(`Identified ${top.display_name}. Preparing your experience...`);
-          voiceService.speak(`Identified ${top.display_name}.`);
+          stopListening(); // our own voice must not be heard as a new company name
+          setStatusMessage(`You said "${spoken}". That matches ${top.display_name}. Please confirm on the next screen.`);
           autoAdvanceTimerRef.current = setTimeout(() => {
-            onCompanyIdentified({ id: top.id, name: top.display_name });
+            onCompanyIdentified({ id: top.id, name: top.display_name }, { source: 'voice', heard: utterance.text, certain: false });
             onClose();
           }, 1200);
-        } else if (res.candidates.length) {
+        } else if ((res.candidates || []).length) {
+          // part of a name ("Cauvery"), or a name several companies share: the visitor chooses, nothing is picked
           setCandidates(res.candidates);
-          setStatusMessage(`"${spoken}" fits more than one company. Please select yours.`);
+          setStatusMessage(
+            res.status === 'partial'
+              ? `You said "${spoken}". That is only part of a name. Is it one of these? Tap yours, or say the full name.`
+              : res.status === 'sounds_like'
+                ? `You said "${spoken}". Did you mean one of these? Tap yours, or say it again.`
+                : `"${spoken}" fits more than one company. Please select yours.`,
+          );
+          if (res.status !== 'ambiguous') setUnmatchedName(spokenName(spoken, utterance.text));
+          // Round 12: names that only sound alike (often one shared word, "Polymers") do not stop the visitor: after a
+          // few seconds they go on with the name as heard (a tap on a listed company still picks it)
+          if (res.status === 'sounds_like') continueAsNew(spokenName(spoken, utterance.text), utterance.id, true);
         } else if (meant?.candidates?.length) {
           // nothing matched as heard: the names that sound closest, for the visitor to confirm
           setCandidates(meant.candidates as unknown as CompanySearchItem[]);
-          setStatusMessage('Did you mean one of these? Please select yours.');
-          setUnmatchedName(spokenName(spoken, utterance.text));
+          const nm = spokenName(spoken, utterance.text);
+          setUnmatchedName(nm);
+          if (!continueAsNew(nm, utterance.id, true)) setStatusMessage('Did you mean one of these? Please select yours.');
         } else {
           const near = await visitorApi.searchCompanies(spoken, 5).catch(() => [] as CompanySearchItem[]);
           if (handledRef.current !== utterance.id) return;
           setCandidates(near);
-          setStatusMessage(
-            near.length ? `Found ${near.length} similar names. Please select yours.` : `No exact match for "${spoken}". Try again or search manually.`
-          );
-          setUnmatchedName(spokenName(spoken, utterance.text));
+          // Round 12: a company that is not in the directory never stops the visitor here. The name as heard is
+          // kept and the visitor goes on to choose the industry (the sector screen can correct a misheard name).
+          // Similar listed names stay tappable for a few seconds first, in case one of them was meant.
+          const nm = spokenName(spoken, utterance.text);
+          setUnmatchedName(nm);
+          if (!continueAsNew(nm, utterance.id, near.length > 0)) {
+            setStatusMessage(
+              near.length ? `Found ${near.length} similar names. Please select yours.` : `No exact match for "${spoken}". Try again or search manually.`
+            );
+          }
         }
       })
       .catch((err) => {
         setIsSearching(false);
         console.warn('Voice company search error:', err);
       });
-  }, [utterance, heard, isOpen, onCompanyIdentified, onClose, stopListening]);
+  }, [utterance, heard, isOpen, onCompanyIdentified, onClose, stopListening, onContinueAsNew]);
 
   if (!isOpen) return null;
 
@@ -220,10 +265,8 @@ export const VoiceIdentificationModal: React.FC<VoiceIdentificationModalProps> =
                     key={cand.id}
                     onClick={() => {
                       if (autoAdvanceTimerRef.current) clearTimeout(autoAdvanceTimerRef.current);
-                      onCompanyIdentified({
-                        id: cand.id,
-                        name: cand.display_name,
-                      });
+                      // the visitor tapped it: their own choice
+                      onCompanyIdentified({ id: cand.id, name: cand.display_name }, { source: 'tap', heard: transcript || undefined, certain: true });
                       onClose();
                     }}
                     className="w-full p-3 rounded-xl bg-nebula-surface-800 hover:bg-nebula-teal-dark/60 border border-nebula-teal-dark/40 hover:border-nebula-sage/50 flex items-center justify-between text-xs text-nebula-warmgrey transition-all cursor-pointer group"

@@ -53,17 +53,41 @@ function indexOf(phrases: CaptionPhrase[]): Index {
  * Scene time (seconds since the scene appeared) at which the narration reaches `what`: a regular expression on the
  * spoken words (lower case, no punctuation) or a plain phrase. Returns `fallback` when it is not spoken or untimed.
  */
-export function spokenAt(sp: SceneSpeech | undefined, what: RegExp | string, fallback: number): number {
+export function spokenAt(sp: SceneSpeech | undefined, what: RegExp | string, fallback: number, after?: number): number {
   if (!sp || !sp.phrases.length) return fallback;
   const ix = indexOf(sp.phrases);
   if (!ix.at.length) return fallback;
+  // the answer never changes for a scene's words: renderers ask the same questions every frame, so each is worked
+  // out once (a long scene asks dozens per frame; scanning its whole text each time cost frames on slower machines)
+  const key = `${typeof what === 'string' ? 's:' + what : 'r:' + what.source + '/' + what.flags}|${after ?? ''}|${sp.lead}`;
+  let memo = answers.get(ix);
+  if (!memo) answers.set(ix, (memo = new Map()));
+  const hit = memo.get(key);
+  if (hit !== undefined) return Number.isNaN(hit) ? fallback : hit;
+  const v = find(sp, ix, what, after);
+  memo.set(key, v);
+  return Number.isNaN(v) ? fallback : v;
+}
+
+const answers = new WeakMap<Index, Map<string, number>>();
+
+/** the scene time of `what` (NaN when it is not in the words) */
+function find(sp: SceneSpeech, ix: Index, what: RegExp | string, after?: number): number {
+  const fallback = NaN;
+  // `after` (scene time): only words from then on, so a word heard earlier in another sentence is not taken
+  let from = 0;
+  if (after !== undefined) {
+    const w = ix.at.findIndex((x) => sp.lead + x >= after);
+    if (w < 0) return fallback;
+    from = ix.offs[w];
+  }
   let pos = -1;
   if (typeof what === 'string') {
     const q = plain(what);
-    if (q) pos = ix.text.indexOf(q);
+    if (q) pos = ix.text.indexOf(q, from);
   } else {
-    const m = ix.text.match(what);
-    pos = m && m.index !== undefined ? m.index : -1;
+    const m = ix.text.slice(from).match(what);
+    pos = m && m.index !== undefined ? m.index + from : -1;
   }
   if (pos < 0) return fallback;
   let i = 0;

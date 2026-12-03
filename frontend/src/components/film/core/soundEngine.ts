@@ -58,6 +58,7 @@ const AMBIENCE: Record<string, string> = {
   healthcare: 'amb_clinical',
   software: 'amb_office',
   logistics: 'amb_port',
+  mining: 'amb_plant',
   agri: 'amb_outdoor',
   construction: 'amb_outdoor',
   retail: 'amb_office',
@@ -285,6 +286,105 @@ class FilmSound {
   }
   stopAll() {
     this.stopFilm(0.5);
+    this.stopVoice(0.15);
+  }
+
+  // -------------------------------------------------------------- narration (Round 12)
+  // The presentation's captions spoken by the exhibition narrator (Kokoro af_sarah), one clip per caption line, each
+  // started when its line appears. One clip at a time: starting a clip ends the previous one. A clip that cannot be
+  // loaded is never replaced by another voice: its caption is shown without sound.
+  private vbuf = new Map<string, AudioBuffer>();
+  private vjob = new Map<string, Promise<AudioBuffer | null>>();
+  private vnow: { key: string; src: AudioBufferSourceNode; gain: GainNode; t0: number; off: number; dur: number } | null = null;
+
+  /** fetch and decode a narration clip (cached; a failed fetch is retried on the next request) */
+  loadVoice(url: string): Promise<AudioBuffer | null> {
+    const ctx = this.open();
+    if (!ctx || !url) return Promise.resolve(null);
+    let job = this.vjob.get(url);
+    if (!job) {
+      job = fetch(url)
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+        .then((b) => ctx.decodeAudioData(b))
+        .then((buf) => {
+          this.vbuf.set(url, buf);
+          return buf;
+        })
+        .catch((e) => {
+          console.warn('[FilmSound] narration clip unavailable (caption shown without voice):', url, e);
+          window.setTimeout(() => this.vjob.delete(url), 4000);
+          return null;
+        });
+      this.vjob.set(url, job);
+    }
+    return job;
+  }
+
+  /** the clip playing now and how far into it (seconds), or null */
+  voiceNow(): { key: string; pos: number; left: number } | null {
+    const v = this.vnow;
+    if (!v || !this.ctx) return null;
+    const pos = v.off + (this.ctx.currentTime - v.t0);
+    if (pos >= v.dur) return null;
+    return { key: v.key, pos, left: v.dur - pos };
+  }
+
+  /** play clip `url` from `offset` seconds (false while it is still loading: the caller asks again next frame) */
+  playVoice(key: string, url: string, offset: number): boolean {
+    const ctx = this.open();
+    const buf = this.vbuf.get(url);
+    if (!ctx || !buf) {
+      void this.loadVoice(url);
+      return false;
+    }
+    if (offset >= buf.duration - 0.05) return true; // already over
+    this.stopVoice(0.04);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const gain = ctx.createGain();
+    const off = Math.max(0, offset);
+    // a clip joined part-way (a reload, a late screen) fades in instead of starting on a cut-off syllable
+    gain.gain.setValueAtTime(off > 0.05 ? 0 : 1, ctx.currentTime);
+    if (off > 0.05) gain.gain.linearRampToValueAtTime(1, ctx.currentTime + 0.12);
+    src.connect(gain);
+    gain.connect(this.master);
+    const v = { key, src, gain, t0: ctx.currentTime, off, dur: buf.duration };
+    src.onended = () => {
+      if (this.vnow === v) {
+        this.vnow = null;
+        this.setVoice(false);
+      }
+      try {
+        src.disconnect();
+        gain.disconnect();
+      } catch {
+        /* already disconnected */
+      }
+    };
+    src.start(0, off);
+    this.vnow = v;
+    this.setVoice(true);
+    // what was spoken and when (read by the exhibition tests; the last 200 clips)
+    const log: { key: string; url: string; offset: number; at: number; dur: number }[] = ((window as any).__FILM_VOICE_LOG__ ||= []);
+    log.push({ key, url, offset: off, at: performance.now() / 1000, dur: buf.duration });
+    if (log.length > 200) log.shift();
+    return true;
+  }
+
+  stopVoice(fade = 0.08) {
+    const v = this.vnow;
+    if (!v || !this.ctx) return;
+    this.vnow = null;
+    const now = this.ctx.currentTime;
+    try {
+      v.gain.gain.cancelScheduledValues(now);
+      v.gain.gain.setValueAtTime(v.gain.gain.value, now);
+      v.gain.gain.linearRampToValueAtTime(0, now + fade);
+      v.src.stop(now + fade + 0.02);
+    } catch {
+      /* already stopped */
+    }
+    this.setVoice(false);
   }
 }
 

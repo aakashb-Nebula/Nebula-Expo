@@ -56,6 +56,12 @@ PRONUNCIATION_OVERRIDES = [
 ]
 
 
+
+def _captions_only(tl: Dict[str, Any]) -> bool:
+    """The master presentation is shown with captions only: no scene of it is ever narrated."""
+    return (tl.get("plan") or {}).get("delivery") == "captions"
+
+
 class FilmTimelineService:
     """Manages the deterministic 14-scene cinematic timeline and audio validation."""
 
@@ -432,18 +438,32 @@ class FilmTimelineService:
         once, so the film can start immediately."""
         items = []
         t = 0.0
+        captions_only = plan.get("delivery") == "captions"
         for sc in plan["scenes"]:
             text = sc["narration"]
             dur = float(sc.get("duration_hint") or 6.0)
-            items.append({
+            item = {
                 "scene_id": sc["scene_id"], "narration_id": f"NARR-{sc['scene_number']:02d}",
                 "scene_number": sc["scene_number"], "phase_number": sc.get("phase_number"),
                 "title": sc["title"], "subtitle": sc.get("subtitle", ""), "text": text,
                 "caption": narration_timing.caption_text(text), "spoken_text": self.apply_pronunciation_overrides(text),
                 "phrases": [], "audio_url": "", "audio_file": "", "start_time": round(t, 2), "duration": round(dur, 2),
                 "validation_status": "PENDING", "cue_intent": sc.get("visual_concept", ""), "kind": sc["kind"],
-            })
-            t += dur + 0.8
+            }
+            if captions_only:
+                # nothing is spoken: the stage is shown for its fixed length, its captions timed on screen
+                from app.services.presentation_director.master_template import caption_track
+                window = float(sc.get("caption_window") or dur)
+                phrases = caption_track(sc, window)
+                item.update(caption=text, spoken_text="", duration=round(window, 2), stage_seconds=dur,
+                            phrases=phrases, validation_status="CAPTIONS",
+                            # each caption line is also spoken, starting when the line appears (Round 12); the clips
+                            # are filled in by `start_background_synthesis`
+                            voice=[dict(start=p["start"], end=p["end"], text=p["text"], audio_url="", duration=0.0)
+                                   for p in phrases],
+                            voice_status="PENDING" if self.voice_enabled() else "OFF")
+            items.append(item)
+            t += dur if captions_only else dur + 0.8
         c = plan["company"]
         return {
             "session_id": session_id, "company_id": c.get("id"), "company_name": c.get("name"),
@@ -460,7 +480,13 @@ class FilmTimelineService:
         narration before it exists.
         """
         tl = getattr(presentation, "film_timeline", None)
-        if not tl or "pytest" in sys.modules or not kokoro_tts_service.is_available():
+        if not tl or "pytest" in sys.modules:
+            return
+        captions = _captions_only(tl)
+        if captions and not self.voice_enabled():
+            return
+        # the caption narration checks the engine on its own thread (loading the model never holds up the request)
+        if not captions and not kokoro_tts_service.is_available():
             return
         sid = presentation.session_id
         with self._jobs_lock:
@@ -468,7 +494,8 @@ class FilmTimelineService:
             if sid in self._jobs:
                 return
             self._jobs[sid] = time.time()
-        threading.Thread(target=self._synthesize_timeline, args=(tl, sid), daemon=True).start()
+        job = self._voice_timeline if captions else self._synthesize_timeline
+        threading.Thread(target=job, args=(tl, sid), daemon=True).start()
 
     def touch(self, presentation: CustomerPresentationContent) -> None:
         """A film is reading this timeline: keep its narration going (or resume it if it was set aside)."""
@@ -476,6 +503,10 @@ class FilmTimelineService:
         if not tl:
             return
         self._seen[presentation.session_id] = time.time()
+        if _captions_only(tl):
+            if any(s.get("voice_status") == "PENDING" for s in tl.get("scenes") or []):
+                self.start_background_synthesis(presentation)
+            return
         if any(not s.get("audio_url") and s.get("validation_status") != "SYNTHESIS_ERROR" for s in tl.get("scenes") or []):
             self.start_background_synthesis(presentation)
 
@@ -518,11 +549,87 @@ class FilmTimelineService:
             with self._jobs_lock:
                 self._jobs.pop(session_id, None)
 
+    # ------------------------------------------------------------------ the captions, spoken (Round 12)
+    def voice_enabled(self) -> bool:
+        return bool(getattr(settings, "FILM_NARRATION", True))
+
+    # a line that would outlast its caption is said a little faster, never faster than this (the same voice)
+    VOICE_MAX_SPEED = 1.35
+
+    def voice_clip(self, text: str, session_id: Optional[str] = None, slot: Optional[float] = None) -> Dict[str, Any]:
+        """One caption line as the exhibition narrator says it: Kokoro `FILM_NARRATION_VOICE` (af_sarah) at the
+        narration pace, with the same pronunciations as before (ECI as letters). Cached by text, so a line shared by
+        many presentations is recorded once. When the line would outlast its caption (`slot` seconds, e.g. a long
+        company name), it is recorded again at a slightly faster pace, up to VOICE_MAX_SPEED; the film starts the
+        next line only after it. Raises when the voice cannot be made: it is never swapped for another."""
+        voice = getattr(settings, "FILM_NARRATION_VOICE", "af_sarah") or "af_sarah"
+        # the English narrator cannot read other scripts: such a line is shown without voice, not mispronounced
+        if re.search(r"[^\u0000-ɏḀ-ỿ -⁯₠-⃏℀-⅏]", text):
+            raise ValueError("caption contains a script the English narrator cannot read")
+        tokens = narration_timing.tokens_for(text, self.apply_pronunciation_overrides)
+        base = kokoro_tts_service.default_speed
+        r = kokoro_tts_service.synthesize_timed(tokens, voice=voice, speed=base, session_id=session_id)
+        if slot:
+            words = [w for p in r.get("phrases") or [] for w in p.get("words") or []]
+            speech = float(words[-1]["e"]) if words else float(r["duration"])
+            room = max(0.5, float(slot) - 0.15)
+            if speech > room:
+                fast = round(min(self.VOICE_MAX_SPEED, base * speech / room), 2)
+                if fast > base:
+                    r = kokoro_tts_service.synthesize_timed(tokens, voice=voice, speed=fast, session_id=session_id)
+        if r.get("voice") != voice:
+            raise RuntimeError(f"narration voice {r.get('voice')!r} is not {voice!r}")
+        path = os.path.join(kokoro_tts_service.cache_dir, f"{r['audio_id']}.wav")
+        if not (os.path.exists(path) and os.path.getsize(path) > 500):
+            raise RuntimeError(f"narration clip missing: {path}")
+        words = [w for p in r.get("phrases") or [] for w in p.get("words") or []]
+        speech = float(words[-1]["e"]) if words else float(r["duration"])  # the last word ends (the file has a tail)
+        return dict(audio_url=r["audio_url"], duration=round(float(r["duration"]), 3), speech=round(speech, 3),
+                    voice=r["voice"], speed=r["speed"])
+
+    def _voice_timeline(self, tl: Dict[str, Any], session_id: str) -> None:
+        """Record the spoken captions scene by scene, in playback order (each line usually already in the cache)."""
+        scenes = tl.get("scenes") or []
+        try:
+            if not kokoro_tts_service.is_available():
+                for sc in scenes:
+                    if sc.get("voice_status") == "PENDING":
+                        sc["voice_status"] = "UNAVAILABLE"
+                logger.warning("presentation narration unavailable (Kokoro not ready): captions are shown without voice")
+                return
+            for sc in scenes:
+                if sc.get("voice_status") != "PENDING":
+                    continue
+                clips = sc.get("voice") or []
+                failed = 0
+                for c in clips:
+                    if c.get("audio_url"):
+                        continue
+                    if self._set_aside(session_id):
+                        logger.info("narration set aside for inactive session %s", session_id)
+                        return
+                    try:
+                        v = self.voice_clip(c["text"], session_id, slot=float(c["end"]) - float(c["start"]))
+                        c["duration"], c["speech"], c["voice"], c["speed"] = v["duration"], v["speech"], v["voice"], v["speed"]
+                        c["audio_url"] = v["audio_url"]  # set last: the film treats a url as "ready to play"
+                    except Exception as exc:  # noqa: BLE001 - that line is shown without voice
+                        failed += 1
+                        c["failed"] = True
+                        logger.warning("narration clip failed for %s: %s", sc.get("scene_id"), exc)
+                sc["voice_status"] = "READY" if not failed else ("PARTIAL" if failed < len(clips) else "FAILED")
+            logger.info("presentation narration ready for session %s", session_id)
+        finally:
+            with self._jobs_lock:
+                self._jobs.pop(session_id, None)
+
     @staticmethod
     def narration_view(tl: Dict[str, Any]) -> Dict[str, Any]:
-        """Only what the film needs while it plays: per-scene audio, duration, phrase times and status."""
+        """Only what the film needs while it plays: per-scene audio, duration, phrase times and status, and (caption-led
+        presentation) the spoken caption clips."""
         keys = ("scene_id", "audio_url", "duration", "phrases", "validation_status")
-        return {"session_id": tl.get("session_id"), "scenes": [{k: s.get(k) for k in keys} for s in tl.get("scenes") or []]}
+        extra = ("voice", "voice_status")  # only a caption-led presentation has them
+        return {"session_id": tl.get("session_id"), "scenes": [
+            {**{k: s.get(k) for k in keys}, **{k: s[k] for k in extra if k in s}} for s in tl.get("scenes") or []]}
 
     def _build_validation_report_md(
         self,

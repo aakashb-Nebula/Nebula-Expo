@@ -19,7 +19,7 @@ const streamUrl = () => {
 
 export interface VoiceResult {
   text: string;
-  intent: 'next' | 'back' | 'replay' | 'pause' | 'confirm' | 'reject' | 'home' | 'company' | 'none';
+  intent: 'next' | 'back' | 'replay' | 'pause' | 'confirm' | 'reject' | 'home' | 'company' | 'unclear' | 'none';
   query: string;
   status: string;
   company: { id: string; display_name: string } | null;

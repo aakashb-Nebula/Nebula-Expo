@@ -16,6 +16,7 @@ from typing import Any, Dict, List
 from .facts import CompanyFacts
 
 NUM_RE = re.compile(r"\d[\d,.]*\+?")
+PHASE_LABEL_RE = re.compile(r"\b(Phase|Stage|Level)s?\s+\d(\s*[–+-]\s*\d)?\b")
 BANNED = [
     r"\bguarantee", r"\bzero[- ](risk|downtime|defects?)", r"\b100\s*%", r"\binstant(ly)?\b", r"\bdefinitively\b",
     r"\bseconds instead of hours\b", r"\bwill (save|cut|reduce|increase)\b", r"\bROI of\b", r"%",
@@ -59,7 +60,9 @@ def review_plan(plan: Dict[str, Any], f: CompanyFacts) -> Dict[str, Any]:
         # 1. unsupported figures -> drop the sentence that carries them
         kept = []
         for sent in _split_sentences(s["narration"]):
-            bad = [m.rstrip(".,+") for m in NUM_RE.findall(sent) if m.rstrip(".,+") not in allowed]
+            # "Phase 2" / "Stage 3" in captions are the journey's own labels, not figures about the company
+            bare = PHASE_LABEL_RE.sub("", sent)
+            bad = [m.rstrip(".,+") for m in NUM_RE.findall(bare) if m.rstrip(".,+") not in allowed]
             if bad:
                 fixes.append(dict(scene=sid, fix=f"removed sentence with unsupported figure(s) {bad}: {sent[:80]}"))
             else:

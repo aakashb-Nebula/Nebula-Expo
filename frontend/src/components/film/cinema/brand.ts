@@ -6,6 +6,8 @@ import { loadNebAssets } from '../../../mascot/neb';
  */
 import { FONT, E, W, H, clamp, lerp, rgba, mix, glow, neon, circ, rr, rng, tw, font, fitSize, luminance, liftForDark, trim, Pt } from './core';
 import { EciAssets, FilmAssets, FilmPlan, Pal } from './types';
+import { familyOf } from './dioramas';
+import { prepareCgi } from './cgi';
 
 /** mascot sprites rendered offline by scripts/render_mascot.cjs (RobotExpressive.glb, CC0 Tomás Laulhé) */
 export const MASCOT_POSES = ['idle', 'wave', 'thumbsup', 'yes', 'thinking', 'point', 'walking', 'cheer'] as const;
@@ -135,7 +137,7 @@ export async function loadFilmAssets(plan: FilmPlan): Promise<FilmAssets> {
   jobs.push(loadImage('/eci/eci-icon.png').then((img) => void (eci.icon = img)));
   jobs.push(loadImage('/eci/brand-light.png').then((img) => void (eci.lockup = img)));
   // industry footage for this company (real photographs and films)
-  // The master presentation draws its sector visuals in code (worlds.ts) and needs no video files at all.
+  // The master presentation draws every visual in code (worlds.ts, dioramas.ts, industry icons) and never uses footage.
   const reel = plan.template === 'master' ? null : new FootageReel(plan);
   if (reel?.available) {
     assets.footage = reel;
@@ -146,6 +148,10 @@ export async function loadFilmAssets(plan: FilmPlan): Promise<FilmAssets> {
   // last sentence), so it never holds up the first frame
   if (plan.template !== 'master') jobs.push(new Promise<void>((res) => loadNebAssets(() => res())));
   else loadNebAssets(() => {});
+  // Round 11: the sector's CGI scene (three.js loads on demand, the scene is built and its shaders compiled now so
+  // the first frame does not stall). Never holds the film for long: after 5 s the original diorama is used instead.
+  const fam = familyOf(plan.direction?.world || '', [plan.company?.sub_industry, plan.company?.industry_label].join(' ').toLowerCase());
+  jobs.push(Promise.race([prepareCgi(fam, '#5fc9c0').then(() => undefined), new Promise<void>((res) => setTimeout(res, 5000))]));
   for (const s of plan.scenes) {
     if (s.keyframe?.url) jobs.push(loadImage(s.keyframe.url, 8000).then((img) => void (img && (assets.plates[s.scene_id] = img))));
   }

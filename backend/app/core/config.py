@@ -30,6 +30,19 @@ class Settings(BaseSettings):
     DEEPGRAM_API_KEY: Optional[str] = Field(default=None, description="Deepgram API key (online voice, Nova-3 streaming; optional)")
     GEMINI_MODEL: str = Field(default="gemini-2.5-flash", description="Default Gemini model")
 
+    # Visitor film timing (seconds). Film stage 1 = welcome + Phase 0 + Phase 1; the exhibition plays welcome + Phase 0
+    # on the laptop and Phase 1 on display PC1; Phases 2-6 each play on their own display PC (PC2-PC6). Every timer
+    # (film conductor, captions, multi-screen clocks) is derived from these.
+    FILM_WELCOME_SECONDS: float = Field(default=5.0, description="Welcome (opening of stage 1)")
+    FILM_PHASE0_SECONDS: float = Field(default=15.0, description="Phase 0 (stage 1; laptop)")
+    FILM_PHASE1_SECONDS: float = Field(default=15.0, description="Phase 1 (stage 1; display PC1)")
+    FILM_DISPLAY_PHASE_SECONDS: float = Field(default=27.0, description="Each of Phases 2-6 (PC2-PC6)")
+    # Presentation narration (Round 12): every caption of the visitor presentation is also spoken, at its own start
+    # time, by the exhibition's Kokoro narrator. The voice is never replaced by another one: when a clip cannot be made
+    # or played, that caption is shown without sound. The timings above are unchanged by it.
+    FILM_NARRATION: bool = Field(default=True, description="Speak the presentation captions (Kokoro)")
+    FILM_NARRATION_VOICE: str = Field(default="af_sarah", description="Kokoro voice of the presentation narration")
+
     # Supabase Credentials
     SUPABASE_URL: Optional[str] = Field(default=None, description="Supabase Project URL")
     SUPABASE_SERVICE_ROLE_KEY: Optional[str] = Field(default=None, description="Supabase Service Role Key")

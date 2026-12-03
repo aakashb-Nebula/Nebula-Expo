@@ -6,6 +6,8 @@ from pydantic import BaseModel
 from app.core.logging import get_logger
 from app.schemas.visitor import (
     CompanyConfirmRequest,
+    VisitorContactRequest,
+    VisitorContactResponse,
     CompanyConfirmResponse,
     CompanySearchItem,
     CompanySearchResponse,
@@ -125,8 +127,33 @@ async def search_companies(
     summary="Which listed company a spoken, typed or read name refers to",
 )
 async def resolve_company(q: str = Query(..., min_length=1, max_length=200), source: str = Query("search")):
-    """The single resolution rule for voice, manual search and camera: exact, alias, unique, ambiguous or none."""
+    """The single resolution rule for voice, manual search and camera: exact, alias, unique, partial, ambiguous or none
+    (and, for speech, unclear: a greeting, filler or noise that names nothing)."""
+    if source == "voice":
+        from app.services.local_speech import interpret
+
+        if interpret(q)["intent"] == "unclear":
+            return dict(status="unclear", company=None, candidates=[], matched_on="", query=q, source=source)
     return visitor_orchestrator.resolve_company(q, source if source in ("voice", "search", "camera") else "search")
+
+
+@router.get(
+    "/company/profile",
+    summary="What NEBULA can say about an identified company, at once, from verified sources (called at identification)",
+)
+async def company_profile(company_id: Optional[str] = Query(None), name: str = Query("", max_length=200)):
+    """Directory record + NEBULA knowledge base (the same company record the presentation is built from) + the official
+    website's own description when those do not say what the company does (fetched in the background: status
+    'partial' means ask again shortly). Unknown companies get a generic, clearly unverified introduction."""
+    from app.services.company_profile import build_profile
+
+    try:
+        return build_profile(company_id, name)
+    except Exception as exc:  # noqa: BLE001 - the visitor flow never waits on this
+        logger.error("Company profile failed for %s: %s", company_id or name, exc)
+        from app.services.company_profile import generic_profile
+
+        return generic_profile(name)
 
 
 @router.post(
@@ -226,6 +253,26 @@ async def proxy_logo(url: str = Query(..., description="Target image URL")):
 
 
 _cached_domains_response: Optional[List[DomainChoice]] = None
+
+@router.get("/industries", summary="Explore Industries: the ten industries with their sectors and sub-sectors")
+async def list_industries():
+    from app.services import industry_presentation
+
+    return {"industries": industry_presentation.catalogue()}
+
+
+@router.get("/industry-presentation", summary="Explore Industries: the eight-chapter presentation for a sector / sub-sector")
+async def get_industry_presentation(sector: str = Query(..., max_length=60), subsector: Optional[str] = Query(None, max_length=60),
+                                    company: str = Query("", max_length=80)):
+    """Built only from the sector library, its playbooks and the official NEBULA site (see industry_presentation.py).
+    `company` only personalises the wording; nothing about the company is stated."""
+    from app.services import industry_presentation
+
+    try:
+        return industry_presentation.build(sector, subsector or None, company)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc).strip("'"))
+
 
 @router.get(
     "/domains",
@@ -389,6 +436,10 @@ def voice_result(text: str) -> Dict[str, Any]:
 
     meaning = interpret(text)
     out: Dict[str, Any] = dict(text=text, **meaning, status="none", company=None, candidates=[])
+    if meaning["intent"] == "unclear":
+        # greetings, fillers or noise: nothing that names a company - the kiosk asks the visitor to say it again
+        out["status"] = "unclear"
+        return out
     if meaning["intent"] == "company" and meaning["query"]:
         res = visitor_orchestrator.resolve_company(meaning["query"], "voice")
         out.update(status=res["status"], company=res.get("company"), candidates=res.get("candidates") or [])
@@ -539,6 +590,22 @@ async def submit_feedback(request: VisitorFeedbackRequest):
     except Exception as exc:
         logger.error("Feedback submission failed: %s", exc)
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
+
+
+@router.post(
+    "/contact",
+    summary="Visitor contact form (single-screen kiosk): validated on the server and saved locally",
+)
+async def submit_contact(request: VisitorContactRequest):
+    """'Let's Stay Connected' after the film on the single-screen kiosk. (On the exhibition's PC6 the form goes to
+    /api/v1/show/contact, which also completes the visitor's journey.) One record per session."""
+    try:
+        record, created = lead_service.record_contact(request)
+    except Exception as exc:  # noqa: BLE001
+        logger.error("Contact not saved: %s", exc)
+        raise HTTPException(status_code=500, detail="Your details could not be saved. Please try again.")
+    return VisitorContactResponse(contact_id=record["id"], session_id=request.session_id, saved=True,
+                                  duplicate=not created, completed=False, message="Thank you. Our team will be in touch.")
 
 
 @router.post(

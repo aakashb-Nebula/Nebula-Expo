@@ -10,6 +10,8 @@ Test E: Source validation & evidence classification
 import pytest
 import os
 import json
+
+from app.core.config import settings
 from app.agents.company_understanding import company_understanding_agent
 from app.agents.opportunity_analysis import opportunity_analysis_agent
 from app.agents.solution_matching import solution_matching_agent
@@ -121,42 +123,99 @@ async def test_scenario_b_company_with_limited_information():
 # ---------------------------------------------------------------------------
 # Test C — Completely unknown company
 # ---------------------------------------------------------------------------
-@pytest.mark.asyncio
-async def test_scenario_c_unknown_company_generic_fallback():
-    """Verify that an unknown company does not crash, gracefully confirms
+class _FakeGemini:
+    """A stand-in for google.genai.Client: no network, no quota. `answers` maps a phrase of the prompt to the text the
+    model returns; an exception instance is raised instead (e.g. the 429 the free tier gives when its quota is used)."""
 
-    the visitor, and delivers the full Generic Transformation Experience.
-    """
+    def __init__(self, answers):
+        self.models = self
+        self._answers = answers
+
+    def generate_content(self, model=None, contents="", config=None):
+        for key, value in self._answers.items():
+            if key in str(contents):
+                if isinstance(value, Exception):
+                    raise value
+                return type("Resp", (), {"text": value})()
+        raise RuntimeError("unexpected Gemini prompt in test")
+
+
+_QUOTA = RuntimeError("429 RESOURCE_EXHAUSTED (test double)")
+_NOT_VERIFIABLE = json.dumps({"verifiable": False, "reason": "No public sources describe this organisation"})
+_TWO_OPPORTUNITIES = json.dumps([
+    {"opportunity_id": "OPP-001", "title": "Shared scheduling and dispatch visibility",
+     "related_company_activity": "General business operations", "supporting_evidence": ["Visitor-provided company name"],
+     "potential_improvement_area": "Scheduling and dispatch planning", "relevance_explanation": "Applies to any organisation",
+     "proposed_approach": "Enterprise knowledge layer", "expected_business_benefit": "Faster access to information",
+     "visitor_confirmation_required": ["Which documents matter most?"], "confidence_level": 0.5,
+     "classification": "RECOMMENDED", "evidence_references": ["Visitor input"], "improvement_approach": "hybrid",
+     "without_ai_alternative": "Shared folder structure", "with_ai_enhancement": "Semantic search",
+     "prerequisites_and_dependencies": ["Document inventory"], "priority_score": 0.6, "feasibility": "HIGH"},
+    {"opportunity_id": "OPP-002", "title": "Customer support desk assistant",
+     "related_company_activity": "General business operations", "supporting_evidence": ["Visitor-provided company name"],
+     "potential_improvement_area": "Customer service automation", "relevance_explanation": "Applies to any organisation",
+     "proposed_approach": "Agentic workflow with human approval", "expected_business_benefit": "Fewer hand-offs",
+     "visitor_confirmation_required": ["Which approvals repeat most?"], "confidence_level": 0.5,
+     "classification": "RECOMMENDED", "evidence_references": ["Visitor input"], "improvement_approach": "with_ai",
+     "without_ai_alternative": "Checklists", "with_ai_enhancement": "Approval agent",
+     "prerequisites_and_dependencies": ["Process map"], "priority_score": 0.55, "feasibility": "MEDIUM"},
+])
+
+
+def _use_gemini(monkeypatch, answers):
+    """Route every Gemini call made by this flow to the stand-in (the research client and the opportunity agent)."""
+    import google.genai
+    from app.services.company_researcher import company_researcher
+
+    fake = _FakeGemini(answers)
+    monkeypatch.setattr(google.genai, "Client", lambda *a, **k: fake)
+    monkeypatch.setattr(company_researcher, "gemini_client", fake)
+    monkeypatch.setattr(type(settings), "is_gemini_configured", property(lambda self: True), raising=False)
+
+
+async def _unknown_company_journey():
     session_id = visitor_orchestrator.start_session()
-    confirm_res = visitor_orchestrator.confirm_company(
-        session_id=session_id,
-        company_name="Acme Quantum Dynamics 99999",
-    )
+    confirm_res = visitor_orchestrator.confirm_company(session_id=session_id, company_name="Acme Quantum Dynamics 99999")
     # Must succeed without throwing 400 Bad Request
     assert confirm_res["confirmed"] is True
     assert confirm_res["verification_status"] == "unverified"
     assert len(confirm_res["domains_available"]) == 10
-
-    # Full analysis must complete with Generic Transformation Journey
-    req = IntelligenceAnalysisRequest(
-        company_id=confirm_res["company_id"],
-        company_name="Acme Quantum Dynamics 99999",
-        selected_domain="general",
-    )
+    req = IntelligenceAnalysisRequest(company_id=confirm_res["company_id"], company_name="Acme Quantum Dynamics 99999",
+                                      selected_domain="general")
     analysis = await intelligence_orchestrator.run_analysis(req)
     assert analysis.status == "completed"
-    assert len(analysis.opportunities) >= 2
-    assert len(analysis.solution_matches) >= 2
+    return session_id, analysis
 
+
+def _complete_roadmap(session_id, analysis):
     # Presentation generation must succeed with complete Phase 0-6 journey
-    presentation = customer_presentation_generator.generate_presentation(
-        session_id=session_id,
-        analysis_result=analysis,
-    )
+    presentation = customer_presentation_generator.generate_presentation(session_id=session_id, analysis_result=analysis)
     sec_map = {s.section_id: s for s in presentation.sections}
     assert sec_map["SEC-09-ROADMAP"].is_presentable is True
-    roadmap = sec_map["SEC-09-ROADMAP"].structured_content.get("phases", [])
-    assert len(roadmap) >= 6
+    assert len(sec_map["SEC-09-ROADMAP"].structured_content.get("phases", [])) >= 6
+
+
+@pytest.mark.asyncio
+async def test_scenario_c_unknown_company_generic_fallback(monkeypatch):
+    """An unknown company does not crash, is confirmed as unverified, and gets the full generic transformation
+    experience. Gemini is replaced by a deterministic stand-in (no network, no quota): public research finds nothing
+    for the company, and the opportunity agent answers in the exact format the application parses."""
+    _use_gemini(monkeypatch, {"verifiable": _NOT_VERIFIABLE, "Business Opportunity Analysis Agent": _TWO_OPPORTUNITIES})
+    session_id, analysis = await _unknown_company_journey()
+    assert len(analysis.opportunities) >= 2
+    assert len(analysis.solution_matches) >= 2
+    _complete_roadmap(session_id, analysis)
+
+
+@pytest.mark.asyncio
+async def test_scenario_c_unknown_company_when_gemini_is_unavailable(monkeypatch):
+    """The same journey when Gemini answers 429 (quota used up): nothing fails; the deterministic, evidence-grounded
+    synthesis provides the opportunities and the presentation still has its complete Phase 0-6 roadmap."""
+    _use_gemini(monkeypatch, {"verifiable": _QUOTA, "Business Opportunity Analysis Agent": _QUOTA})
+    session_id, analysis = await _unknown_company_journey()
+    assert len(analysis.opportunities) >= 1
+    assert all(o.expected_business_benefit for o in analysis.opportunities)
+    _complete_roadmap(session_id, analysis)
 
 
 # ---------------------------------------------------------------------------

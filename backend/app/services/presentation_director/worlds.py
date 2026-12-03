@@ -33,6 +33,9 @@ WORLD_KEYWORDS: List[Tuple[str, Dict[str, float]]] = [
     ("software", {"software": 4, "saas": 4, "it services": 3, "it consulting": 3, "sap": 3, "cloud": 3, "app development": 3,
                   "digital transformation": 2, "erp": 2, "tally": 2, "plm": 2, "data analytics": 2, "web development": 3,
                   "fintech": 2, "ai ": 1, "product studio": 3, "devops": 3}),
+    ("mining", {"mining": 7, "mine": 4, "mines": 4, "quarry": 5, "quarrying": 5, "ore": 3, "iron ore": 4, "coal": 4,
+                "mineral": 4, "minerals": 4, "earthmov": 4, "overburden": 5, "excavation": 3, "bauxite": 4,
+                "limestone": 3, "natural resources": 3}),
     ("logistics", {"logistics": 5, "freight": 4, "fleet": 4, "transport": 3, "supply chain": 4, "warehouse": 3,
                    "warehousing": 3, "shipping": 3, "courier": 4, "cargo": 4, "travel": 2, "dispatch": 2}),
     ("agri", {"agri": 4, "agriculture": 4, "agro": 4, "farm": 3, "crop": 3, "coconut": 4, "plantation": 3,
@@ -52,7 +55,7 @@ WORLD_KEYWORDS: List[Tuple[str, Dict[str, float]]] = [
 DOMAIN_FALLBACK = {
     "manufacturing": "machining", "it-saas": "software", "healthcare": "healthcare", "logistics": "logistics",
     "agri": "agri", "hospitality": "hospitality", "education": "education", "marketing": "agency",
-    "agencies": "agency", "other": "enterprise", "general": "enterprise",
+    "agencies": "agency", "other": "enterprise", "general": "enterprise", "mining": "mining",
 }
 
 # Grades use the ten NEBULA palette colours (bg is the palette's plum/teal taken towards black); a company's own logo
@@ -83,6 +86,9 @@ WORLD_DIRECTION: Dict[str, Dict] = {
     "logistics": dict(label="Logistics & supply chain", reveal="route_draw", transition="route_swipe", mood="pulse",
                       grade=dict(bg="#0f0d0d", primary="#c7a699", secondary="#686779", accent="#bdd1cf", ink="#f3efed"),
                       motifs=["routes", "fleet", "warehouse racks", "dispatch"]),
+    "mining": dict(label="Mining & natural resources", reveal="blueprint_build", transition="grid_build", mood="industrial",
+                   grade=dict(bg="#0f0c0a", primary="#c7a699", secondary="#686779", accent="#a63826", ink="#f3efed"),
+                   motifs=["open pit", "haul road", "crusher", "stockpile"]),
     "agri": dict(label="Agriculture & agri-products", reveal="growth_rise", transition="leaf_dissolve", mood="organic",
                  grade=dict(bg="#0b0f0f", primary="#bdd1cf", secondary="#335a64", accent="#c7a699", ink="#f3efed"),
                  motifs=["field rows", "crop cycle", "sun arc", "harvest"]),

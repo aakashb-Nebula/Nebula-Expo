@@ -12,7 +12,7 @@ import { drawNeb, poseFor, blendPose, NebState } from '../../../mascot/neb';
  *
  * No invented telemetry: dashboards show labelled empty fields, every document or file is marked SAMPLE.
  */
-import { FONT, E, Pt, W, H, clamp, lerp, rgba, mix, rr, circ, glow, neon, txt, label, font, wrap, mw, icon, chip, tw, typed, trim, along } from './core';
+import { FONT, E, Pt, W, H, clamp, lerp, rgba, mix, rr, circ, glow, neon, txt, label, font, wrap, mw, icon, chip, tw, typed, trim, along, mark } from './core';
 import { EciAssets, Pal } from './types';
 
 type Ctx = CanvasRenderingContext2D;
@@ -235,6 +235,7 @@ export function appWindow(ctx: Ctx, o: WindowOpts): { x: number; y: number; w: n
   ctx.fillStyle = ECI.bg;
   ctx.fill();
   ctx.restore();
+  mark(ctx, 'window', o.x, o.y, o.w, o.h);
   ctx.save();
   rr(ctx, o.x, o.y, o.w, o.h, 20);
   ctx.clip();
@@ -793,6 +794,7 @@ export function mascot(
   // in the live film the mouth is the narration: it opens with the audible voice and closes in every pause
   if (filmTalk !== null) p.mouthOpen = Math.min(1, filmTalk * 0.8);
   drawNeb(ctx, x, y, h * 1.08, p, { alpha: a, flip: o.flip });
+  mark(ctx, 'mascot', x - h * 0.36, y - h * 1.08, h * 0.72, h * 1.08, a);
   if (o.say) {
     if (o.above) speech(ctx, o.say, x, y - h * 1.08, o.sayA ?? a, 'above', o.sayW ?? 380);
     else speech(ctx, o.say, o.flip ? x + h * 0.3 : x - h * 0.3, y - h * 1.0, o.sayA ?? a, o.flip ? 'right' : 'left', o.sayW ?? 380);
@@ -1093,15 +1095,27 @@ export function sampleDoc(ctx: Ctx, d: DocSpec, x: number, y: number, w: number,
   ctx.fillStyle = '#f7f5f0';
   ctx.fillRect(x, y, w, h);
   ctx.restore();
+  mark(ctx, 'doc', x, y, w, h);
   ctx.translate(x, y);
   // header band
   ctx.fillStyle = mix(pal.brand, '#1d2430', 0.55);
   ctx.fillRect(0, 0, w, 70);
   txt(ctx, company.toUpperCase(), 32, 30, font(FONT.mono, 13, 600), 'rgba(255,255,255,0.85)');
-  txt(ctx, d.title, 32, 56, font(FONT.display, 22, 700), '#ffffff');
+  // long titles (a sector's full name) shrink to fit the page, then end in an ellipsis: never past the paper's edge
+  const fitLine = (s: string, family: string, size: number, weight: number, maxW: number, min: number) => {
+    let sz = size;
+    while (sz > min && mw(ctx, s, font(family, sz, weight)) > maxW) sz -= 1;
+    const f = font(family, sz, weight);
+    let out = s;
+    while (out.length > 4 && mw(ctx, out + '…', f) > maxW) out = out.slice(0, -1);
+    return { text: out === s ? s : out.trimEnd() + '…', f };
+  };
+  const tl = fitLine(d.title, FONT.display, 22, 700, w - 64 - 150, 15);
+  txt(ctx, tl.text, 32, 56, tl.f, '#ffffff');
   txt(ctx, 'Doc. ref. ' + d.kind.toUpperCase().slice(0, 3) + '-SAMPLE', w - 32, 30, font(FONT.mono, 12, 500), 'rgba(255,255,255,0.7)', 'right');
   txt(ctx, 'Rev. —', w - 32, 54, font(FONT.mono, 12, 500), 'rgba(255,255,255,0.7)', 'right');
-  txt(ctx, d.subject, 32, 112, font(FONT.serif, 28, 600), ink);
+  const sl = fitLine(d.subject, FONT.serif, 28, 600, w - 64, 18);
+  txt(ctx, sl.text, 32, 112, sl.f, ink);
   ctx.fillStyle = mix(pal.brand, '#ffffff', 0.2);
   ctx.fillRect(32, 126, 90, 3);
   const heads: number[] = [];

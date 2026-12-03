@@ -4,7 +4,8 @@ import { voiceService } from '../../services/voiceService';
 import { useSpeechRecognition } from '../../hooks/useSpeechRecognition';
 import { FollowupCluster, PlanFollowup } from '../film/cinema/types';
 import { CineStage, Kicker, KineticTitle } from '../cinema-ui/CineKit';
-import { FeedbackPanel } from './FeedbackPanel';
+import { ContactForm } from './ContactForm';
+import { visitorApi } from '../../services/api';
 
 interface DiscoveryJourneyScreenProps {
   sessionId: string;
@@ -299,7 +300,7 @@ export const DiscoveryJourneyScreen: React.FC<DiscoveryJourneyScreenProps> = ({
             <KineticTitle className="mt-2 text-3xl sm:text-4xl" period={false} parts={[{ text: 'Shall we continue' }, { text: 'the conversation?', accent: true }]} />
             <p className="mt-3 text-base text-[#c9c1be] max-w-4xl">{followup.closing_line}</p>
             <div className="mt-6">
-              <FeedbackPanel sessionId={sessionId} companyName={named === 'your organisation' ? 'you' : named} onFollowUp={onRequestFollowUp} onReturnHome={onReturnHome} />
+              <ContactForm companyName={named} onSubmit={(d) => visitorApi.submitContact(sessionId, d)} />
             </div>
             <div className="mt-5 flex flex-col sm:flex-row gap-3">
               <button
