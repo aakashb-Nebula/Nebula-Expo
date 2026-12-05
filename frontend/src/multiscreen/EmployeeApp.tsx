@@ -7,6 +7,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BellRing, LogOut, UserCheck, UserMinus } from 'lucide-react';
 import { ShowClient, VisitorSession, useShowClient, useTick, fmtTime } from './showClient';
+import { backendApiUrl } from '../services/backendUrl';
 import { Btn, CompanyInfo, Logo, Progress, SessionControls, StateBadge, phaseLeft, phaseText, readiness, useAction, whereText } from './ui';
 
 const KEY = 'nebula.employee';
@@ -22,7 +23,7 @@ export const EmployeeApp: React.FC = () => {
   const [emp, setEmp] = useState<string | null>(readId);
   const [known, setKnown] = useState<{ id: string; name: string }[] | null>(null);
   useEffect(() => {
-    fetch('/api/v1/show/config')
+    fetch(backendApiUrl('/api/v1/show/config'))
       .then((r) => r.json())
       .then((c) => setKnown(c.employees || []))
       .catch(() => setKnown([]));

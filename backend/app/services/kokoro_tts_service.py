@@ -222,6 +222,84 @@ class KokoroTTSService:
             logger.error("Kokoro synthesis error: %s", exc, exc_info=True)
             raise RuntimeError(f"Kokoro synthesis failed: {exc}") from exc
 
+    # ---------------------------------------------------------------- sentence-level reuse (final round)
+    # The narrator's own pause between sentences in a whole-line recording: 0.20 s from the end of one sentence's last
+    # word to the start of the next one's first word (measured on af_sarah at 1.15x, 2026-12-05). Joined sentences keep
+    # exactly that pause, so a line built from sentences sounds as if recorded in one take.
+    SENTENCE_GAP = 0.20
+
+    @staticmethod
+    def _sentence_groups(tokens: List[Tuple[str, str]]) -> List[List[Tuple[str, str]]]:
+        groups: List[List[Tuple[str, str]]] = [[]]
+        for i, tok in enumerate(tokens):
+            groups[-1].append(tok)
+            nxt = tokens[i + 1][0] if i + 1 < len(tokens) else None
+            if nxt is not None and narration_timing.ends_sentence(tok[0], nxt):
+                groups.append([])
+        return [g for g in groups if g]
+
+    def _sentence_part(self, group: List[Tuple[str, str]], voice_id: str, speed: float) -> Tuple[Any, int, List[Dict[str, Any]], bool]:
+        """One sentence, recorded once per voice and pace (cached in tts_cache/sentences). Returns (samples, rate,
+        aligned words, reused)."""
+        k = self._kokoro_instance
+        spoken = " ".join(s for _, s in group)
+        display = " ".join(d for d, _ in group)
+        sdir = os.path.join(self.cache_dir, "sentences")
+        os.makedirs(sdir, exist_ok=True)
+        key = self._compute_cache_key(f"timed-sentence-v1|{spoken}|{display}", voice_id, speed)
+        wav, side = os.path.join(sdir, f"{key}.wav"), os.path.join(sdir, f"{key}.json")
+        if os.path.exists(wav) and os.path.getsize(wav) > 500 and os.path.exists(side):
+            try:
+                a, rate = sf.read(wav, dtype="float32")
+                with open(side, encoding="utf-8") as fh:
+                    words = json.load(fh)["words"]
+                if words:
+                    return a, int(rate), words, True
+            except Exception as exc:  # noqa: BLE001 - recorded again below
+                logger.warning("unreadable cached sentence %s, recording it again: %s", key, exc)
+        with _SYNTH_LOCK:
+            a, rate, spans = k.create_timed(spoken, voice=voice_id, speed=speed, lang=self.default_lang)
+        words = narration_timing.align(group, narration_timing.phoneme_words(spans),
+                                       lambda s: k.tokenizer.phonemize(s, self.default_lang))
+        a = np.asarray(a, dtype=np.float32)
+        if len(a) / float(rate) < 0.2 or not words:
+            raise RuntimeError(f"sentence recording is empty: {display!r}")
+        tmp = wav + ".tmp.wav"
+        sf.write(tmp, a, rate)
+        os.replace(tmp, wav)
+        with open(side, "w", encoding="utf-8") as fh:
+            json.dump(dict(text=display, spoken=spoken, voice=voice_id, speed=speed, words=words), fh, ensure_ascii=False)
+        return a, int(rate), words, False
+
+    def _assemble_sentences(self, groups: List[List[Tuple[str, str]]], voice_id: str, speed: float) -> Tuple[Any, int, List[Dict[str, Any]], int]:
+        parts = [self._sentence_part(g, voice_id, speed) for g in groups]
+        rate = parts[0][1]
+        if any(p[1] != rate for p in parts):
+            raise RuntimeError("sentence recordings differ in sample rate")
+        out: List[Any] = []
+        words: List[Dict[str, Any]] = []
+        t = 0.0
+        for i, (a, _, ws, _) in enumerate(parts):
+            seg = a
+            pad = 0.0
+            if i + 1 < len(parts):
+                last_e = float(ws[-1]["e"])
+                nxt_lead = float(parts[i + 1][2][0]["s"])
+                tail = len(a) / rate - last_e
+                keep = max(0.0, min(tail, self.SENTENCE_GAP - nxt_lead))
+                seg = a[: int(round((last_e + keep) * rate))].copy()
+                fade = min(len(seg), int(0.006 * rate))  # no click where the sentence's own tail is cut
+                if fade:
+                    seg[-fade:] *= np.linspace(1.0, 0.0, fade, dtype=np.float32)
+                pad = max(0.0, self.SENTENCE_GAP - nxt_lead - keep)
+            words += [dict(w, s=round(float(w["s"]) + t, 3), e=round(float(w["e"]) + t, 3)) for w in ws]
+            out.append(seg)
+            t += len(seg) / rate
+            if pad > 0:
+                out.append(np.zeros(int(round(pad * rate)), dtype=np.float32))
+                t += pad
+        return np.concatenate(out), rate, words, sum(1 for p in parts if p[3])
+
     def synthesize_timed(
         self,
         tokens: List[Tuple[str, str]],
@@ -258,12 +336,20 @@ class KokoroTTSService:
 
         t0 = time.time()
         k = self._kokoro_instance
+        reused = 0
         if timed:
-            with _SYNTH_LOCK:
-                samples, rate, spans = k.create_timed(spoken, voice=voice_id, speed=speech_speed, lang=self.default_lang)
-            words = narration_timing.align(
-                tokens, narration_timing.phoneme_words(spans), lambda s: k.tokenizer.phonemize(s, self.default_lang)
-            )
+            groups = self._sentence_groups(tokens)
+            if len(groups) > 1:
+                # Final round (hybrid narration): a line is built from its sentences, each recorded once and cached on
+                # its own, so the sentences every company shares ("Let's explore how technology can help your business
+                # move forward.") are never recorded again and only the sentence with the company's own details is new
+                samples, rate, words, reused = self._assemble_sentences(groups, voice_id, speech_speed)
+            else:
+                with _SYNTH_LOCK:
+                    samples, rate, spans = k.create_timed(spoken, voice=voice_id, speed=speech_speed, lang=self.default_lang)
+                words = narration_timing.align(
+                    tokens, narration_timing.phoneme_words(spans), lambda s: k.tokenizer.phonemize(s, self.default_lang)
+                )
             phr = narration_timing.phrases(words)
         else:
             parts: List[Any] = []
@@ -288,8 +374,8 @@ class KokoroTTSService:
                     timing_source="kokoro_durations" if timed else "sentences", phrases=phr)
         with open(side, "w", encoding="utf-8") as fh:
             json.dump(meta, fh, ensure_ascii=False)
-        logger.info("Timed narration %.1fs in %.2fs (%d phrases, %s)", meta["duration"], time.time() - t0, len(phr),
-                    meta["timing_source"])
+        logger.info("Timed narration %.1fs in %.2fs (%d phrases, %s%s)", meta["duration"], time.time() - t0, len(phr),
+                    meta["timing_source"], f", {reused} shared sentence(s) reused" if reused else "")
         return dict(meta, audio_id=key, audio_url=f"/api/v1/tts/audio/{key}.wav", cached=False, session_id=session_id)
 
     def synthesize_batch(

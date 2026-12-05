@@ -7,6 +7,15 @@ import { NEBULA, ECI } from '../../content/nebulaContent';
 import { warmEciFilm } from './eciFilm';
 import { CineStage, KineticTitle, Kicker, CINE } from '../cinema-ui/CineKit';
 
+/**
+ * Homepage palette (Round 14, the owner's dark maroon theme; this page only - presentation, admin, employee and display
+ * screens keep theirs): near-black maroon stage #150a0e, muted wine panels #2b1219, deep burgundy primary action
+ * #7c1d2e (hover #962a3d), warm ivory text #f2e8dc, dusty rose secondary text #d4b5b9 on panels and mauve #c4a4aa on
+ * the page, one restrained champagne accent #d4b98c. Contrast: ivory 14-16:1, secondary 7.7-10:1, ivory on the button
+ * 6.4-8.4:1 (WCAG AA/AAA).
+ */
+const HP = { bg: '#150a0e', panel: '#2b1219', ink: '#f2e8dc', soft: '#d4b5b9', dim: '#c4a4aa', accent: '#d4b98c', primary: '#7c1d2e' };
+
 interface HomeScreenProps {
   onAboutNebula: () => void;
   onDiscoverEci: () => void;
@@ -51,23 +60,25 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   useEffect(() => warmEciFilm(), []);
 
   return (
-    <CineStage className="min-h-[calc(100vh-65px)]" glow="rgba(166,56,38,0.20)" at="50% 18%">
+    <CineStage className="min-h-[calc(100vh-65px)]" glow="rgba(124,29,46,0.38)" at="50% 18%" bg={HP.bg}>
       <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-8 pt-9 pb-14 flex flex-col items-center">
         {/* Official NEBULA lockup on its native light plate */}
         <motion.div
           initial={{ opacity: 0, y: -10, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.9, ease: [0.2, 0.8, 0.2, 1] }}
-          className="rounded-[18px] bg-white px-6 py-3 shadow-[0_20px_70px_-25px_rgba(199,166,153,0.55)]"
+          className="rounded-[18px] bg-white px-6 py-3 shadow-[0_20px_70px_-25px_rgba(212,185,140,0.55)]"
         >
           <img src="/nebula-logo.png" alt="Nebula KnowLab" className="h-11 sm:h-14 w-auto" draggable={false} />
         </motion.div>
 
-        <Kicker delay={0.4} className="mt-7" color="#c7a699">
+        <Kicker delay={0.4} className="mt-7" color="#d4b98c">
           {NEBULA.brandLine}
         </Kicker>
         <KineticTitle
           as="h1"
+          ink={HP.ink}
+          accent={HP.accent}
           delay={0.55}
           className="mt-3 text-center text-4xl sm:text-6xl lg:text-7xl"
           parts={[{ text: 'From AI curiosity to' }, { text: 'real capability.', accent: true }]}
@@ -77,7 +88,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           animate={{ opacity: 1 }}
           transition={{ delay: 1.1, duration: 0.8 }}
           className="mt-4 max-w-2xl text-center text-base sm:text-lg leading-relaxed"
-          style={{ color: CINE.dim }}
+          style={{ color: HP.dim }}
         >
           {NEBULA.heroSub}
         </motion.p>
@@ -87,19 +98,21 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 1.2, duration: 0.8 }}
-          className="relative mt-10 w-full rounded-[28px] border border-[#c7a699]/15 bg-gradient-to-br from-[#171215] via-[#0e0b0d] to-[#171215] p-6 sm:p-9 overflow-hidden"
+          className="relative mt-10 w-full rounded-[28px] border border-[#d4b98c]/15 bg-gradient-to-br from-[#2b1219] via-[#150a0e] to-[#2b1219] p-6 sm:p-9 overflow-hidden"
         >
           <div className="grid gap-8 lg:grid-cols-[1.25fr_1fr] items-center">
             <div>
-              <Kicker color={CINE.copper} delay={1.3}>
+              <Kicker color={HP.accent} delay={1.3}>
                 Explore your organisation
               </Kicker>
               <KineticTitle
                 delay={1.4}
+                ink={HP.ink}
+                accent={HP.accent}
                 className="mt-2 text-3xl sm:text-5xl"
                 parts={[{ text: 'Your organisation is' }, { text: 'the story.', accent: true }]}
               />
-              <p className="mt-3 text-sm sm:text-base max-w-xl" style={{ color: CINE.dim }}>
+              <p className="mt-3 text-sm sm:text-base max-w-xl" style={{ color: HP.soft }}>
                 Search for your company, show your badge or say its name. After you confirm, a film made for your
                 organisation shows where ECI could fit, phase by phase.
               </p>
@@ -109,42 +122,42 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <div className="mt-4 flex flex-wrap gap-3">
                 <button
                   onClick={onStartCamera}
-                  className="group inline-flex items-center gap-3 rounded-2xl bg-[#a63826] hover:bg-[#7a232e] text-white font-semibold px-6 py-4 text-base transition-all active:scale-95 shadow-[0_12px_40px_-14px_rgba(199,166,153,0.8)]"
+                  className="group inline-flex items-center gap-3 rounded-2xl bg-[#7c1d2e] hover:bg-[#962a3d] text-[#f2e8dc] font-semibold px-6 py-4 text-base transition-all active:scale-95 shadow-[0_12px_40px_-14px_rgba(212,185,140,0.8)]"
                 >
                   <Camera className="w-5 h-5" /> Scan badge
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </button>
                 <button
                   onClick={onStartVoice}
-                  className="inline-flex items-center gap-3 rounded-2xl border border-white/12 bg-white/[0.03] hover:bg-white/[0.07] text-white px-6 py-4 text-base transition-all active:scale-95"
+                  className="inline-flex items-center gap-3 rounded-2xl border border-white/12 bg-white/[0.03] hover:bg-white/[0.07] text-[#f2e8dc] px-6 py-4 text-base transition-all active:scale-95"
                 >
-                  <Mic className="w-5 h-5 text-[#c7a699]" /> Say your company
+                  <Mic className="w-5 h-5 text-[#d4b98c]" /> Say your company
                 </button>
                 <button
                   onClick={onExploreByIndustry}
-                  className="inline-flex items-center gap-3 rounded-2xl border border-white/12 bg-white/[0.03] hover:bg-white/[0.07] text-white px-6 py-4 text-base transition-all active:scale-95"
+                  className="inline-flex items-center gap-3 rounded-2xl border border-white/12 bg-white/[0.03] hover:bg-white/[0.07] text-[#f2e8dc] px-6 py-4 text-base transition-all active:scale-95"
                   data-testid="home-explore-by-industry"
                   title="An industry-level presentation: choose an industry and sub-sector, no company name needed"
                 >
-                  <Layers className="w-5 h-5 text-[#c7a699]" /> Explore by industry
+                  <Layers className="w-5 h-5 text-[#d4b98c]" /> Explore by industry
                 </button>
                 <button
                   onClick={onStartSearch}
-                  className="inline-flex items-center gap-2 rounded-2xl px-4 py-4 text-sm text-[#9ca4a6] hover:text-white transition-colors"
+                  className="inline-flex items-center gap-2 rounded-2xl px-4 py-4 text-sm text-[#d4b5b9] hover:text-white transition-colors"
                   title="The full search screen"
                 >
                   <Search className="w-4 h-4" /> More search options
                 </button>
               </div>
               <div className="mt-6 flex flex-wrap items-center gap-2">
-                <span className="text-[11px] uppercase tracking-[0.3em] text-[#9ca4a6] mr-1" style={{ fontFamily: CINE.mono }}>
+                <span className="text-[11px] uppercase tracking-[0.3em] text-[#d4b5b9] mr-1" style={{ fontFamily: CINE.mono }}>
                   Demonstrations
                 </span>
                 {QUICK.map((name) => (
                   <button
                     key={name}
                     onClick={() => onQuickSelect(name)}
-                    className="rounded-full border border-white/10 px-3 py-1 text-xs text-[#c9c1be] hover:text-white hover:border-[#c7a699]/60 transition-colors"
+                    className="rounded-full border border-white/10 px-3 py-1 text-xs text-[#f2e8dc] hover:text-white hover:border-[#d4b98c]/60 transition-colors"
                   >
                     {name}
                   </button>
@@ -157,9 +170,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <svg viewBox="0 0 400 200" className="absolute inset-0 w-full h-full" preserveAspectRatio="none">
                 <defs>
                   <linearGradient id="homePath" x1="0" x2="1">
-                    <stop offset="0" stopColor="#335a64" />
-                    <stop offset="0.55" stopColor="#592d58" />
-                    <stop offset="1" stopColor="#c7a699" />
+                    <stop offset="0" stopColor="#5a1322" />
+                    <stop offset="0.55" stopColor="#7c1d2e" />
+                    <stop offset="1" stopColor="#d4b98c" />
                   </linearGradient>
                 </defs>
                 <path d="M 48 150 C 130 150, 150 60, 200 90 S 270 50, 300 55" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="2" />
@@ -190,11 +203,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ delay: 2 + i * 0.7, duration: 0.6 }}
                   >
-                    <span className="w-12 h-12 rounded-full border border-[#c7a699]/50 bg-[#171215] flex items-center justify-center shadow-[0_0_30px_-6px_rgba(199,166,153,0.7)]">
-                      <Icon className="w-5 h-5 text-[#c9c1be]" />
+                    <span className="w-12 h-12 rounded-full border border-[#d4b98c]/50 bg-[#150a0e] flex items-center justify-center shadow-[0_0_30px_-6px_rgba(212,185,140,0.7)]">
+                      <Icon className="w-5 h-5 text-[#f2e8dc]" />
                     </span>
-                    <span className="mt-2 text-sm font-semibold text-white whitespace-nowrap">{p.label}</span>
-                    <span className="text-[10px] tracking-[0.2em] uppercase text-[#9ca4a6] whitespace-nowrap" style={{ fontFamily: CINE.mono }}>
+                    <span className="mt-2 text-sm font-semibold text-[#f2e8dc] whitespace-nowrap">{p.label}</span>
+                    <span className="text-[10px] tracking-[0.2em] uppercase text-[#d4b5b9] whitespace-nowrap" style={{ fontFamily: CINE.mono }}>
                       {p.note}
                     </span>
                   </motion.div>
@@ -223,7 +236,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             text="Watch the ECI film, then look around the workbench, ORION and the seven phases."
             cta="Play the ECI film"
             icon={<img src={ECI.assets.icon} alt="" className="w-14 h-14 rounded-2xl" />}
-            accent="#bdd1cf"
+            accent="#d4b5b9"
           />
           <HomeTile
             delay={1.6}
@@ -232,12 +245,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             title="Ten industries, one framework."
             text="Watch Nebula's industry films one at a time: manufacturing, healthcare, logistics and more."
             cta="Choose an industry"
-            icon={<Factory className="w-12 h-12 text-[#c7a699]" strokeWidth={1.3} />}
-            accent="#c7a699"
+            icon={<Factory className="w-12 h-12 text-[#d4b98c]" strokeWidth={1.3} />}
+            accent="#d4b98c"
           />
         </div>
 
-        <p className="mt-8 text-[11px] tracking-[0.5em] text-[#686779]" style={{ fontFamily: CINE.mono }}>
+        <p className="mt-8 text-[11px] tracking-[0.5em] text-[#c4a4aa]" style={{ fontFamily: CINE.mono }}>
           {NEBULA.motto}
         </p>
       </div>
@@ -255,18 +268,18 @@ const HomeTile: React.FC<{
   image?: string;
   icon?: React.ReactNode;
   accent?: string;
-}> = ({ delay, onClick, eyebrow, title, text, cta, image, icon, accent = '#c7a699' }) => (
+}> = ({ delay, onClick, eyebrow, title, text, cta, image, icon, accent = '#d4b98c' }) => (
   <motion.button
     initial={{ opacity: 0, y: 20 }}
     animate={{ opacity: 1, y: 0 }}
     transition={{ delay, duration: 0.7 }}
     onClick={onClick}
-    className="group relative text-left rounded-[24px] border border-white/[0.08] bg-[#171215] overflow-hidden min-h-[16rem] p-6 flex flex-col justify-end hover:border-[#c7a699]/35 transition-colors"
+    className="group relative text-left rounded-[24px] border border-white/[0.08] bg-[#2b1219] overflow-hidden min-h-[16rem] p-6 flex flex-col justify-end hover:border-[#d4b98c]/35 transition-colors"
   >
     {image && (
       <>
         <img src={image} alt="" className="absolute inset-0 w-full h-full object-cover opacity-40 group-hover:opacity-55 group-hover:scale-105 transition-all duration-[1400ms]" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0e0b0d] via-[#0e0b0d]/75 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#2b1219] via-[#2b1219]/75 to-transparent" />
       </>
     )}
     {icon && <div className="absolute top-6 left-6">{icon}</div>}
@@ -274,11 +287,11 @@ const HomeTile: React.FC<{
       <span className="text-[11px] tracking-[0.32em] uppercase" style={{ color: accent, fontFamily: CINE.mono }}>
         {eyebrow}
       </span>
-      <h3 className="mt-2 text-xl font-bold text-white leading-snug">{title}</h3>
-      <p className="mt-2 text-sm leading-relaxed" style={{ color: CINE.dim }}>
+      <h3 className="mt-2 text-xl font-bold text-[#f2e8dc] leading-snug">{title}</h3>
+      <p className="mt-2 text-sm leading-relaxed" style={{ color: HP.soft }}>
         {text}
       </p>
-      <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-white">
+      <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#f2e8dc]">
         <Play className="w-4 h-4" style={{ color: accent }} /> {cta}
         <ArrowRight className="w-4 h-4 opacity-60 group-hover:translate-x-1 transition-transform" />
       </span>

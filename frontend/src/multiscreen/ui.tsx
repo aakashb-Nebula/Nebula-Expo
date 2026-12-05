@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight, MessageCircle, Pause, Play, RotateCcw, CheckCircle2, Loader2 } from 'lucide-react';
 import { ShowClient, VisitorSession, STAGE_LABELS, STATE_LABELS, fmtTime } from './showClient';
+import { backendApiUrl } from '../services/backendUrl';
 
 /** the last display PC (Phase 6 and the contact form) */
 export const LAST_PC = 6;
@@ -317,7 +318,7 @@ export const SessionControls: React.FC<{ client: ShowClient; s: VisitorSession; 
 export const Logo: React.FC<{ s: VisitorSession; size?: number }> = ({ s, size = 36 }) => (
   <div className="shrink-0 rounded-lg bg-white/95 flex items-center justify-center overflow-hidden" style={{ width: size, height: size }}>
     {s.logo_url ? (
-      <img src={s.logo_url} alt="" className="max-w-[85%] max-h-[85%] object-contain" />
+      <img src={backendApiUrl(s.logo_url)} alt="" className="max-w-[85%] max-h-[85%] object-contain" />
     ) : (
       <span className="text-[#0e0b0d] font-bold text-sm">{s.company_name.slice(0, 1)}</span>
     )}
@@ -357,7 +358,7 @@ export async function fetchProfile(companyId: string | null | undefined, name: s
   if (hit && hit.status === 'ready') return hit;
   const q = new URLSearchParams({ name });
   if (companyId) q.set('company_id', companyId);
-  const r = await fetch(`/api/v1/visitor/company/profile?${q}`);
+  const r = await fetch(backendApiUrl(`/api/v1/visitor/company/profile?${q}`));
   const p = (await r.json()) as CompanyProfile;
   profileCache.set(key, p);
   return p;

@@ -7,7 +7,7 @@
      A wording that measures outside 20-25 s is replaced by the next candidate at the following round.
 
 Usage (from the repo root):
-  backend/.venv/Scripts/python.exe backend/scripts/prepare_presentations.py [--sectors-only] [--no-audio] [--limit N]
+  backend/.venv/Scripts/python.exe backend/scripts/prepare_presentations.py [--sectors-only] [--no-audio] [--limit N] [--count]
 """
 from __future__ import annotations
 
@@ -95,6 +95,66 @@ def record_caption_voice(plans) -> None:
         print(line.encode("ascii", "replace").decode())
 
 
+def record_story_voice(make_plans, sectors_only: bool = False, count_only: bool = False) -> None:
+    """The narration (the story told over the captions), spoken by the presentation narrator and cached by text.
+
+    Round 15 (audit): the sector plans are shared by every visitor, so every wording of their lines is recorded (each
+    plan then chooses the fullest wording that fits, from measured lengths). A listed company's plan differs only in
+    its own lines (its name, its business); recording every alternative wording of those for ~400 companies (about
+    4,800 clips in Round 14) recorded mostly lines that are never said. Each company plan now records only the lines
+    it will say (master_template.measure_voice, the same step a visitor's preparation runs), re-planning until every
+    line it says is measured. `count_only` reports what would be recorded, and records nothing."""
+    from app.services.film_timeline_service import film_timeline_service as fts
+    from app.services.presentation_director import narration
+    from app.services.presentation_director.master_template import measure_voice
+
+    t0 = time.time()
+
+    def record(w: str) -> float:
+        try:
+            return fts.voice_clip(w)["speech"]
+        except ValueError:  # a script the English narrator cannot read: never chosen with a voice
+            return 99.0
+
+    narration.reload()
+    sector = list(sector_plans())
+    lines = sorted({w for _, p in sector for sc in p["scenes"] for v in sc.get("voice_script") or [] for w in v["alternatives"]})
+    new = [w for w in lines if not narration.is_measured(w)]
+    print(f"sector plans: {len(sector)} plans, {len(lines)} wordings, {len(new)} to record", flush=True)
+    companies = [] if sectors_only else list(company_plans(0))
+    if count_only:
+        todo = {v["text"] for _, p in companies for sc in p["scenes"] for v in sc.get("voice_script") or []
+                if not narration.is_measured(v["text"])}
+        print(f"company plans: {len(companies)} plans, about {len(todo)} lines to record (only the lines each plan "
+              f"says; shorter wordings chosen after a measurement may add a few)", flush=True)
+        return
+    for i, w in enumerate(new):
+        narration.save_measurements({w: record(w)})
+        if (i + 1) % 100 == 0:
+            print(f"  sector wordings {i + 1}/{len(new)} ({time.time() - t0:.0f} s)", flush=True)
+    narration.reload()
+    plans = list(sector_plans())
+    done = 0
+    for k, (key, plan) in enumerate(companies):
+        done += measure_voice(plan, record)["recorded"]
+        if (k + 1) % 25 == 0:
+            print(f"  company plans {k + 1}/{len(companies)}: {done} lines recorded ({time.time() - t0:.0f} s)", flush=True)
+    plans += companies
+    rows = [dict(plan=k, scene=sc["kind"], beat=v["beat"], choice=v["choice"], options=v["options"], over=bool(v.get("over")),
+                 measured=narration.is_measured(v["text"]), text=v["text"])
+            for k, p in plans for sc in p["scenes"] for v in sc.get("voice_script") or []]
+    full = sum(1 for r in rows if r["choice"] == 0)
+    plain = sum(1 for r in rows if r["choice"] == r["options"] - 1 and r["options"] > 1)
+    report = dict(voice=settings.FILM_NARRATION_VOICE, plans=len(plans), lines=len(rows), fullest=full, shorter=len(rows) - full - plain,
+                  caption_wording=plain, over=sum(1 for r in rows if r["over"]), unmeasured=sum(1 for r in rows if not r["measured"]),
+                  over_lines=[r for r in rows if r["over"]][:200])
+    path = os.path.join(settings.STORAGE_PROCESSED_DIR, "presentation_story_report.json")
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(report, fh, indent=1, ensure_ascii=False)
+    print(f"story: {len(rows)} lines over {len(plans)} plans; fullest wording {full}, shorter {report['shorter']}, caption wording "
+          f"{plain}, still longer than their time {report['over']}, unmeasured {report['unmeasured']} ({time.time() - t0:.0f} s)", flush=True)
+
+
 def tts_speed() -> float:
     from app.services.kokoro_tts_service import kokoro_tts_service as tts
 
@@ -106,6 +166,7 @@ def main() -> None:
     ap.add_argument("--sectors-only", action="store_true")
     ap.add_argument("--no-audio", action="store_true")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--count", action="store_true", help="report how many narration lines would be recorded; record nothing")
     a = ap.parse_args()
 
     from app.services.presentation_director import master_template as mt
@@ -130,8 +191,10 @@ def main() -> None:
             # the six-stage presentation: its captions keep their times and are spoken by the narrator (Round 12).
             # Record every distinct caption line once, so a visitor's film never waits for its voice, and check that
             # each line is said within the time its caption is on screen.
-            if not a.no_audio:
-                record_caption_voice(plans)
+            if not a.no_audio or a.count:
+                record_story_voice(None, sectors_only=a.sectors_only, count_only=a.count)
+            if a.count:
+                return  # a count changes nothing: no report is written
             break
         if a.no_audio:
             break

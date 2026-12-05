@@ -93,11 +93,13 @@ function applyCamera(ctx: CanvasRenderingContext2D, move: string, p: number, int
   ctx.translate(-W / 2, -H / 2);
 }
 
-function renderScene(ctx: CanvasRenderingContext2D, plan: FilmPlan, assets: FilmAssets, pal: Pal, idx: number, t: number, D: number, sp?: SceneSpeech) {
+function renderScene(ctx: CanvasRenderingContext2D, plan: FilmPlan, assets: FilmAssets, pal: Pal, idx: number, t: number, D: number, sp?: SceneSpeech, o?: FrameOpts) {
   const scene = plan.scenes[idx];
   if (!scene) return;
   const at: SceneCtx['at'] = (what, fallback, after) => spokenAt(sp, what, fallback, after);
-  const sc: SceneCtx = { ctx, at, t, D, p: clamp(t / D), scene, plan, pal, assets, seed: plan.direction.seed + idx * 101 };
+  // every scene's speech and length are passed on: the Phase 0 and Phase 1 scenes draw their parts of one stage
+  const sc: SceneCtx = { ctx, at, t, D, p: clamp(t / D), scene, plan, pal, assets, seed: plan.direction.seed + idx * 101,
+    speechAll: o?.speech, durations: o?.durations };
   ctx.save();
   const level = plan.template === 'master' ? LEVEL_SCENES[scene.kind] : undefined;
   if (level) level(sc); // the master journey moves its own camera through each level
@@ -259,16 +261,16 @@ export function renderFilmFrame(ctx: CanvasRenderingContext2D, plan: FilmPlan, a
     const Dp = Math.max(3, o.durations[idx - 1] || prev.duration_hint || 10);
     ga.setTransform(A.width / W, 0, 0, A.height / H, 0, 0);
     gb.setTransform(B.width / W, 0, 0, B.height / H, 0, 0);
-    renderScene(ga, plan, assets, pal, idx - 1, Dp + t, Dp, o.speech?.[idx - 1]);
+    renderScene(ga, plan, assets, pal, idx - 1, Dp + t, Dp, o.speech?.[idx - 1], o);
     hud(ga, plan, assets, pal, idx - 1, Dp + t);
-    renderScene(gb, plan, assets, pal, idx, t, D, o.speech?.[idx]);
+    renderScene(gb, plan, assets, pal, idx, t, D, o.speech?.[idx], o);
     hud(gb, plan, assets, pal, idx, t);
     if (tr!.type === 'gateway') gatewayCut(ctx, t / tdur, A, B, levelAt(plan, idx - 1), levelAt(plan, idx), plan);
     else if (tr!.type === 'tunnel') tunnelCut(ctx, t / tdur, A, B, pal, idx - 1, idx, t);
     else transition(ctx, tr!.type, t / tdur, A, B, pal);
     CLEAN_MARKS.length = 0; // marks drawn into transition buffers stay inside the transition
   } else {
-    renderScene(ctx, plan, assets, pal, idx, t, D, o.speech?.[idx]);
+    renderScene(ctx, plan, assets, pal, idx, t, D, o.speech?.[idx], o);
     hud(ctx, plan, assets, pal, idx, t);
   }
   if (o.post !== false) {

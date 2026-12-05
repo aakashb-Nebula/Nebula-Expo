@@ -154,7 +154,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(sm, "show_manager", mgr)
     (tmp_path / "leads").mkdir()
     monkeypatch.setattr(lead_service, "leads_dir", str(tmp_path / "leads"))
-    with TestClient(app) as c:
+    with TestClient(app, client=("127.0.0.1", 50000)) as c:  # requests arrive through the laptop's own proxy (Vite)
         c.mgr = mgr
         yield c
 

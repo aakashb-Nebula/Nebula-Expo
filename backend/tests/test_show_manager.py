@@ -1,6 +1,7 @@
 """Exhibition scheduler: independent visitor sessions on one laptop and six independent display stations.
 
-The laptop plays Welcome + Phase 0 (20 s); PC1 plays Phase 1 (15 s); PC2..PC6 play Phases 2..6 (27 s each).
+The laptop plays Welcome + Phase 0 (26 s); PC1 plays Phase 1 (19 s); PC2..PC6 play Phases 2..6 (27 s each). Round 14:
+the film has seven scenes, one per screen (180 s).
 
 Scenarios (the task's A-G): two visitors on different stations at once, six visitors through the whole pipeline in
 order, employee isolation, simultaneous phase completions, an offline station, feedback on PC6, restart and recovery -
@@ -17,9 +18,9 @@ from app.main import app
 from app.services import show_manager as sm
 from app.services.show_manager import DISPLAYS, STATIONS, ShowManager
 
-DUR = [35.0, 27.0, 27.0, 27.0, 27.0, 27.0]  # the film's six scene lengths, as the visitor application sends them
-SPLIT = [20.0, 15.0, 27.0, 27.0, 27.0, 27.0, 27.0]  # one length per screen: laptop (Welcome + Phase 0), PC1..PC6
-INTRO, P1, P = SPLIT[0], SPLIT[1], SPLIT[2]  # laptop 20 s, PC1 (Phase 1) 15 s, PC2..PC6 27 s
+DUR = [26.0, 19.0, 27.0, 27.0, 27.0, 27.0, 27.0]  # the film's seven scene lengths, as the visitor application sends them
+SPLIT = DUR  # one length per screen: laptop (Welcome + Phase 0), PC1..PC6 (Round 14: the film's own scenes)
+INTRO, P1, P = SPLIT[0], SPLIT[1], SPLIT[2]  # laptop 26 s, PC1 (Phase 1) 19 s, PC2..PC6 27 s
 ADMIN = sm.ADMIN
 E1, E2, E3 = {"id": "NKL1", "admin": False}, {"id": "NKL2", "admin": False}, {"id": "NKL3", "admin": False}
 LAPTOP = {"X-Forwarded-For": "127.0.0.1"}  # what Vite forwards for a request made on the laptop itself
@@ -125,9 +126,9 @@ async def submit_feedback(m, sid):
 
 def test_timeline_maths():
     assert ShowManager.stage_at(SPLIT, 0) == (0, 0)
-    i, t = ShowManager.stage_at(SPLIT, 20.4)
+    i, t = ShowManager.stage_at(SPLIT, 26.4)
     assert i == 1 and abs(t - 0.4) < 1e-9
-    i, t = ShowManager.stage_at(SPLIT, 35.4)
+    i, t = ShowManager.stage_at(SPLIT, 45.4)
     assert i == 2 and abs(t - 0.4) < 1e-9
     assert ShowManager.stage_at(SPLIT, sum(SPLIT) + 0.01)[0] == 7
     s = dict(started_at=100.0, paused_at=None, paused_total=5.0, base=35.0)
@@ -145,19 +146,20 @@ def test_stations_are_pc1_to_pc6_with_fixed_phases():
 
 
 def test_the_film_is_split_at_the_start_of_phase_1():
-    assert sm.split_film(DUR) == SPLIT and sum(sm.split_film(DUR)) == sum(DUR) == 170.0
-    assert sm.split_film(SPLIT) == SPLIT  # already one length per screen
+    # Round 14: the film has one scene per screen; an older six-scene film is still cut where Phase 1 begins
+    assert sm.split_film(DUR) == SPLIT and sum(sm.split_film(DUR)) == 180.0
+    assert sm.split_film([45.0, 27.0, 27.0, 27.0, 27.0, 27.0]) == SPLIT
     for bad in ([35.0, 27.0, 27.0], [21.0, 27.0, 27.0, 27.0, 27.0, 27.0], []):
         with pytest.raises(ValueError):
             sm.split_film(bad)
 
 
-def test_film_timing_is_unchanged_170_seconds():
+def test_film_timing_is_the_approved_180_seconds():
     from app.core.config import settings
     from app.services.presentation_director import master_template as mt
     assert (settings.FILM_WELCOME_SECONDS, settings.FILM_PHASE0_SECONDS, settings.FILM_PHASE1_SECONDS,
-            settings.FILM_DISPLAY_PHASE_SECONDS) == (5.0, 15.0, 15.0, 27.0)
-    assert mt.STAGE_SECONDS == [35.0, 27.0, 27.0, 27.0, 27.0, 27.0] and mt.FILM_SECONDS == 170.0
+            settings.FILM_DISPLAY_PHASE_SECONDS) == (8.0, 18.0, 19.0, 27.0)
+    assert mt.STAGE_SECONDS == [26.0, 19.0, 27.0, 27.0, 27.0, 27.0, 27.0] and mt.FILM_SECONDS == 180.0
 
 
 def test_scenario_a_two_visitors_on_two_stations(m, clock):
@@ -497,7 +499,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(sm, "show_manager", mgr)
     (tmp_path / "feedback").mkdir()
     monkeypatch.setattr(lead_service, "feedback_dir", str(tmp_path / "feedback"))
-    with TestClient(app) as c:
+    with TestClient(app, client=("127.0.0.1", 50000)) as c:  # requests arrive through the laptop's own proxy (Vite)
         yield c
 
 
@@ -595,3 +597,19 @@ def test_company_profile_uses_the_official_website_when_records_are_thin(client,
 def test_company_profile_unknown_company_is_generic_and_unverified(client):
     p = client.get("/api/v1/visitor/company/profile", params={"name": "Zyxqv Works"}).json()
     assert p["generic"] and not p["verified"] and p["sources"] == []
+
+
+def test_a_device_calling_the_backend_directly_cannot_claim_to_be_the_laptop():
+    # Final round: LAN pages may call the backend directly (backendUrl.ts; backend on 0.0.0.0). The forwarded address is
+    # believed only from the laptop's own proxy: a phone that sends "X-Forwarded-For: 127.0.0.1" itself is no admin.
+    from app.api.v1.show import actor_of
+
+    class _Req:
+        def __init__(self, peer, fwd=None):
+            self.client = type("C", (), {"host": peer})()
+            self.headers = {"x-forwarded-for": fwd} if fwd else {}
+
+    assert actor_of(_Req("127.0.0.1", "127.0.0.1"))["admin"]  # the laptop's browser through Vite
+    assert not actor_of(_Req("127.0.0.1", "192.168.1.50"))["admin"]  # a phone through Vite
+    assert not actor_of(_Req("192.168.1.50", "127.0.0.1"))["admin"]  # a phone calling :8000 directly, header forged
+    assert not actor_of(_Req("192.168.1.50"))["admin"]

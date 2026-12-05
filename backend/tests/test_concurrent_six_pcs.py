@@ -14,7 +14,7 @@ from app.core.config import settings
 from app.services import show_manager as sm
 from app.services.show_manager import DISPLAYS, STATIONS, ShowManager
 
-FILM = [35.0, 27.0, 27.0, 27.0, 27.0, 27.0]  # the film's six scenes as the laptop's film engine reports them
+FILM = [26.0, 19.0, 27.0, 27.0, 27.0, 27.0, 27.0]  # the film's seven scenes (Round 14) as the laptop's engine reports them
 P0 = settings.FILM_WELCOME_SECONDS + settings.FILM_PHASE0_SECONDS  # laptop: Welcome + Phase 0
 P1 = settings.FILM_PHASE1_SECONDS  # PC1: Phase 1
 PD = settings.FILM_DISPLAY_PHASE_SECONDS  # PC2..PC6: Phases 2-6
@@ -96,10 +96,10 @@ def test_layout_is_laptop_plus_six_pcs_and_timing_is_unchanged():
         (k, k, f"Phase {k}", f"phase-{k}") for k in range(1, 7)]
     assert STATIONS == [1, 2, 3, 4, 5, 6] and sm.FEEDBACK_SCREEN == "phase-6" and sm.LAST == 6
     assert (settings.FILM_WELCOME_SECONDS, settings.FILM_PHASE0_SECONDS, settings.FILM_PHASE1_SECONDS,
-            settings.FILM_DISPLAY_PHASE_SECONDS) == (5.0, 15.0, 15.0, 27.0)
+            settings.FILM_DISPLAY_PHASE_SECONDS) == (8.0, 18.0, 19.0, 27.0)
     parts = sm.split_film(FILM)
-    assert parts == [P0, P1, PD, PD, PD, PD, PD] == [20.0, 15.0, 27.0, 27.0, 27.0, 27.0, 27.0]
-    assert sum(parts) == sum(FILM) == 170.0  # the film is exactly as long as before
+    assert parts == [P0, P1, PD, PD, PD, PD, PD] == [26.0, 19.0, 27.0, 27.0, 27.0, 27.0, 27.0]
+    assert sum(parts) == sum(FILM) == 180.0  # the approved three-minute journey
     assert sm.split_film(parts) == parts  # one length per screen is accepted as it is
     with pytest.raises(ValueError):
         sm.split_film([35.0, 27.0])
@@ -108,7 +108,7 @@ def test_layout_is_laptop_plus_six_pcs_and_timing_is_unchanged():
 def test_cri_on_phase_2_while_lg_is_identified_and_plays_phase_0(m, clock):
     async def go():
         await arrive(m, "cri", "CRI")
-        assert m.sessions["cri"]["durations"] == [20.0, 15.0, 27.0, 27.0, 27.0, 27.0, 27.0]
+        assert m.sessions["cri"]["durations"] == [26.0, 19.0, 27.0, 27.0, 27.0, 27.0, 27.0]
         await tick(m, clock, P0 + 0.2)
         assert where(m)[1] == "CRI" and m.laptop["owner"] is None  # Phase 1 on PC1; the homepage is free at once
         await tick(m, clock, P1)
@@ -162,9 +162,9 @@ def test_many_companies_flow_through_all_six_pcs_independently(m, clock):
     names = ["CRI", "LG", "TCS", "Thriveni", "Kanini", "Magna", "Infosys"]
 
     async def go():
-        # a new company every 21 s: faster than the 27 s display phases (the PCs are contended and visitors queue
-        # for them), slower than one Phase 0 on the single laptop (20 s)
-        arrivals = {i: (P0 + 1.0) * i for i in range(len(names))}
+        # a new company every 26.5 s: faster than the 27 s display phases (the PCs are contended and visitors queue
+        # for them), slower than one Welcome + Phase 0 on the single laptop (26 s)
+        arrivals = {i: (P0 + 0.5) * i for i in range(len(names))}
         pending = list(range(len(names)))
         waited_for_laptop = []
         t0 = clock.t
@@ -196,7 +196,7 @@ def test_many_companies_flow_through_all_six_pcs_independently(m, clock):
         for s in m.sessions.values():
             tr = [t for t in s["transitions"] if t["kind"] in ("PHASE_COMPLETED", "PHASE_STARTED")]
             waited += sum(1 for x, y in zip(tr, tr[1:]) if x["kind"] == "PHASE_COMPLETED" and y["kind"] == "PHASE_STARTED"
-                          and y["at"] - x["at"] > 1.0)
+                          and y["at"] - x["at"] > 0.5)  # Round 14: laptop 26 s vs PCs 27 s, short waits
         assert waited > 0
         for s in m.sessions.values():
             done = [t for t in s["transitions"] if t["kind"] == "PHASE_COMPLETED"]
@@ -236,5 +236,5 @@ def test_old_five_pc_state_is_moved_onto_the_six_pc_layout(tmp_path, clock):
     w, p = m.sessions["w"], m.sessions["p"]
     assert w["want"] == 3 and w["phases_done"] == [1, 2] and w["durations"] == sm.split_film(FILM)  # was Phase 3 next
     assert p["state"] == sm.INTERRUPTED and p["interrupted_station"] == 2  # was on Phase 2, which is PC2 now
-    assert ShowManager.stage_at(p["durations"], 35.0 + 5)[0] == 2
+    assert ShowManager.stage_at(p["durations"], P0 + P1 + 5)[0] == 2
     assert set(m.stations) == {1, 2, 3, 4, 5, 6}

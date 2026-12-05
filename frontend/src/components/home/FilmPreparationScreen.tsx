@@ -56,7 +56,7 @@ export const FilmPreparationScreen: React.FC<FilmPreparationScreenProps> = ({ se
             // the film itself never starts a scene's narration before it exists.
             const t1 = Date.now();
             setProgress((pct) => Math.max(pct, 92));
-            while (Date.now() - t1 < 12000 && !done.current) {
+            while (Date.now() - t1 < 65000 && !done.current) {
               try {
                 const tl = await visitorApi.getFilmTimeline(sessionId);
                 const sc = tl.scenes || [];
@@ -65,15 +65,29 @@ export const FilmPreparationScreen: React.FC<FilmPreparationScreenProps> = ({ se
                 // line still missing joins as soon as it is ready; the timings never wait for the voice)
                 if (sc.length && sc.every((x) => x?.validation_status === 'CAPTIONS')) {
                   warmFilmImages((tl as unknown as { plan?: { company?: { logo_url?: string } } }).plan?.company?.logo_url);
+                  // Final round: the backend publishes the presentation only once every narration clip is recorded, so
+                  // every line has its recording here. The opening scene's clips (the welcome with the visitor's name)
+                  // are fetched and decoded before the film starts; the next scene's start loading too.
                   const first = sc[0];
-                  if (first?.voice_status === 'PENDING' && Date.now() - t1 < 8000) {
-                    setMessage('Preparing the narration for your film');
+                  // The opening's lines must exist before the film starts. A server that still records them (one that
+                  // marks the presentation ready first, e.g. a backend not restarted since an update) is waited for, at
+                  // most 60 s, instead of starting the welcome without its voice. Later scenes record while it plays.
+                  const pendingOpening = (first?.voice || []).some((c) => !c.audio_url && !c.failed);
+                  if (pendingOpening && Date.now() - t1 < 60000) {
+                    setMessage('Recording the narration for your film');
                     await new Promise((r) => window.setTimeout(r, 400));
                     continue;
                   }
                   const clips = (first?.voice || []).filter((c) => c.audio_url);
-                  clips.forEach((c) => void soundEngine.loadVoice(c.audio_url));
-                  if (clips[0]) await Promise.race([soundEngine.loadVoice(clips[0].audio_url), new Promise((r) => window.setTimeout(r, 1500))]);
+                  const missing = (first?.voice || []).filter((c) => !c.audio_url);
+                  if (missing.length) console.error('[FilmPrep] opening narration lines without a recording:', missing.map((c) => c.text));
+                  (sc[1]?.voice || []).forEach((c) => c.audio_url && void soundEngine.loadVoice(c.audio_url));
+                  setMessage('Loading the narration for your film');
+                  const got = await Promise.race([
+                    Promise.all(clips.map((c) => soundEngine.loadVoice(c.audio_url))),
+                    new Promise<null>((r) => window.setTimeout(() => r(null), 20000)),
+                  ]);
+                  if (!got || got.some((b) => !b)) console.error('[FilmPrep] the opening narration did not load completely before the film');
                   break;
                 }
                 setMessage('Recording the narration for your film');
@@ -102,7 +116,7 @@ export const FilmPreparationScreen: React.FC<FilmPreparationScreenProps> = ({ se
           }
         }
         if (st.status === 'FAILED') {
-          console.warn('Presentation preparation failed on backend, proceeding with fallback');
+          console.error('Presentation preparation failed on the backend:', msg);
           finish(null);
           return;
         }
@@ -114,8 +128,9 @@ export const FilmPreparationScreen: React.FC<FilmPreparationScreenProps> = ({ se
           finish(await visitorApi.getPresentationContent(sessionId));
           return;
         } catch {
-          // not generated yet: keep waiting (a film without this company's content must not be shown)
-          if (Date.now() - started > 90000) {
+          // not generated yet: keep waiting (a film without this company's content, or without its narration, must
+          // not be shown); a company presented for the first time has its narration recorded during this wait
+          if (Date.now() - started > 180000) {
             finish(null);
             return;
           }

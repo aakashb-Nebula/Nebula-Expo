@@ -18,6 +18,7 @@ import { nebulaLogo } from './scenes';
 import { K3, mTank, mSystem, mMachine, mPump, mConveyor, mCarton, mPerson, EDGE_LIGHT, P3, mHaulTruck, mExcavator, mCrusher, mStockpile, mDrill } from './k3d';
 import { drawDiorama, familyOf } from './dioramas';
 import { industryIcon } from './industryKit';
+import { SceneSpeech, spokenAt } from './speech';
 
 type Ctx = CanvasRenderingContext2D;
 type Renderer = (s: SceneCtx) => void;
@@ -47,7 +48,7 @@ export const LEVELS: Level[] = [
 ];
 /** which level a scene draws: by its kind (the six-stage plan starts at level 1; the older plan had an arrival scene) */
 const KIND_LEVEL: Record<string, number> = {
-  enter_business: 0, understand_establish: 1, welcome_foundation: 1, knowledge_flow: 2, phase3_assistant: 3,
+  enter_business: 0, understand_establish: 1, welcome_foundation: 1, phase1_foundation: 1, knowledge_flow: 2, phase3_assistant: 3,
   phase4_agents: 4, phase5_operations: 5, simulation_finale: 6,
 };
 export const levelAt = (plan: FilmPlan, idx: number) => KIND_LEVEL[plan.scenes[idx]?.kind] ?? clamp(idx, 0, 6);
@@ -955,12 +956,15 @@ function headline(ctx: Ctx, t: number, a: string, b: string, x: number, y: numbe
 function chapter(s: SceneCtx, k: number, a: string, b: string, tB: number, hold0 = CHAPTER.hold) {
   const { ctx } = s;
   // nothing of the new level is written while the gateway cut is still carrying the previous picture away
-  const off = arrivalT(s);
+  // Round 14: Phase 0 and Phase 1 are independent slides; Phase 1's title enters when its own slide arrives
+  const slide = s.slide;
+  const off = slide === 'phase1' && s.slideAt !== undefined ? s.slideAt : arrivalT(s);
   const t = s.t - off;
   const hold = hold0;
   tB -= off;
-  const L = lv(s.plan, k);
-  const phases = k === 1 ? 'Phase 0 + 1' : `Phase ${k}`;
+  const L0 = lv(s.plan, k);
+  const L = slide ? { ...L0, name: L0.name.split(' + ')[slide === 'phase1' ? 1 : 0] || L0.name } : L0;
+  const phases = slide === 'phase0' ? 'Phase 0' : slide === 'phase1' ? 'Phase 1' : k === 1 ? 'Phase 0 + 1' : `Phase ${k}`;
   const big = tw(t, 0.05, 0.5) * (1 - tw(t, hold, 0.5, E.io));
   if (big > 0.01) {
     ctx.save();
@@ -1007,7 +1011,8 @@ function chapter(s: SceneCtx, k: number, a: string, b: string, tB: number, hold0
     eyebrow(ctx, `Stage ${k}  ·  ${phases}  ·  ${L.name}`, M, EYEBROW_Y, L.col, ca, tw(t, hold + 0.2, 0.6, E.outExpo));
     ctx.save();
     ctx.globalAlpha *= ca;
-    const sts: Statement[] = s.scene.payload.statements || [];
+    const own = slide === 'phase0' ? ['greet', 'p0', 'what', 'o1'] : slide === 'phase1' ? ['chaos', 'lake', 's1'] : null;
+    const sts: Statement[] = ((s.scene.payload.statements || []) as Statement[]).filter((st) => !own || own.includes(st.at));
     if (!sts.length) headline(ctx, t, a, b, M, HEAD_Y, 64, L.col, hold + CHAPTER.headIn, Math.max(hold + 0.6, tB), 1040);
     else {
       // the statement of the beat on screen now; the previous one gives way as the next is written
@@ -1152,7 +1157,8 @@ function gateway(s: SceneCtx, k: number, p: number) {
   neon(ctx, () => arch(), mix(L.col || N.col, N.glow, 0.5), 3, p);
   glow(ctx, x, by - h * 0.45, h * 1.1, N.glow, 0.26 * p);
   ctx.restore();
-  mono(ctx, k < 6 ? `Stage ${k + 1}  ·  ${N.name}` : '', x, by + 56, rgba(mix(N.glow, '#ffffff', 0.4), 1), 17, tw(p, 0.55, 0.45), 'center', W - 2 * M);
+  const label = s.scene.payload?.part === 'phase0' ? `Phase 1  ·  ${L.name.split(' + ')[1] || L.name}` : k < 6 ? `Stage ${k + 1}  ·  ${N.name}` : '';
+  mono(ctx, label, x, by + 56, rgba(mix(N.glow, '#ffffff', 0.4), 1), 17, tw(p, 0.55, 0.45), 'center', W - 2 * M);
 }
 
 // ===================================================================== scene 1: arrival in the visitor's world
@@ -2439,7 +2445,7 @@ function staged(r: Renderer): Renderer {
 function part(s: SceneCtx, ctx: Ctx, payload: any, off: number, D: number, arrive: number): SceneCtx {
   const t = s.t - off;
   return {
-    ...s, ctx, t, D, p: clamp(t / D), arrive,
+    ...s, ctx, t, D, p: clamp(t / D), arrive, slideAt: s.slideAt === undefined ? undefined : s.slideAt - off,
     scene: { ...s.scene, payload },
     at: (what, fallback, after) => {
       const v = s.at(what, -1, after === undefined ? undefined : after + off);
@@ -2470,6 +2476,45 @@ const stage1: Renderer = (s) => {
   A(ga);
   B(gb);
   gatewayCut(s.ctx, (s.t - tSplit) / S1_CUT, ba, bb, 0, 1, s.plan);
+};
+
+/**
+ * Round 14: Phase 0 (laptop) and Phase 1 (PC1) are independent scenes, each with its own captions, narration, gateway
+ * and length, but they show their own parts of the same first stage, drawn exactly as before: one drawing timeline
+ * runs through both (the Phase 1 scene continues where the Phase 0 scene ended), with both scenes' speech on it, so
+ * every picture of either part appears exactly when it did. The Phase 1 scene brings its own title in on arrival.
+ */
+const _comp = new WeakMap<object, { p1: object; shift: number; sp: SceneSpeech }>();
+const stageOneSlide: Renderer = (s) => {
+  const scenes = s.plan.scenes;
+  const part = s.scene.payload?.part as 'phase0' | 'phase1' | undefined;
+  const i0 = scenes.findIndex((x) => x.payload?.part === 'phase0');
+  const i1 = scenes.findIndex((x) => x.payload?.part === 'phase1');
+  if (!part || i0 < 0 || i1 < 0 || !s.durations) return stage1(s); // a plan with one first stage (before Round 14)
+  const D0 = Math.max(3, s.durations[i0] || scenes[i0].duration_hint || 20);
+  const D1 = Math.max(3, s.durations[i1] || scenes[i1].duration_hint || 15);
+  const sp0 = s.speechAll?.[i0];
+  const sp1 = s.speechAll?.[i1];
+  const lead0 = sp0?.lead ?? 0.3;
+  const lead1 = sp1?.lead ?? 0.85;
+  // Phase 1's speech on the drawing timeline: its scene starts where the Phase 0 scene ends
+  const shift = D0 + lead1 - lead0;
+  const p0s = sp0?.phrases || [];
+  const p1s = sp1?.phrases || [];
+  let c = _comp.get(p0s);
+  if (!c || c.p1 !== p1s || c.shift !== shift) {
+    const moved = p1s.map((p) => ({ ...p, start: p.start + shift, end: p.end + shift, words: p.words.map((w) => ({ ...w, s: w.s + shift, e: w.e + shift })) }));
+    c = { p1: p1s, shift, sp: { lead: lead0, phrases: [...p0s, ...moved] } };
+    _comp.set(p0s, c);
+  }
+  const sp = c.sp;
+  const t = part === 'phase1' ? D0 + s.t : s.t;
+  const D = D0 + D1;
+  return stage1({
+    ...s, t, D, p: clamp(t / D), scene: scenes[i0], slide: part,
+    slideAt: undefined, // Phase 1 opens on its pictures (as PC1 always showed them), named by its eyebrow and the narrator
+    at: (what, fallback, after) => spokenAt(sp, what, fallback, after),
+  });
 };
 
 // ===================================================================== level 2: scattered information becomes connected knowledge
@@ -4365,7 +4410,8 @@ const level6: Renderer = (s) => {
 
 /** the seven master scenes by kind */
 export const LEVEL_SCENES: Record<string, Renderer> = {
-  welcome_foundation: staged(stage1),
+  welcome_foundation: staged(stageOneSlide),
+  phase1_foundation: staged(stageOneSlide),
   enter_business: arrival,
   understand_establish: level1,
   knowledge_flow: staged(level2),
@@ -4425,7 +4471,9 @@ export function levelHud(ctx: Ctx, plan: FilmPlan, assets: FilmAssets, pal: Pal,
   const word = stages ? 'Stage' : 'Level';
   // the phase on screen: stage 1 is Phase 0 (laptop) then Phase 1 (PC1); stage k >= 2 is Phase k
   const p1At = Number(plan.scenes[0]?.payload?.phase1_at ?? 20);
-  const what = !stages || !k ? null : k === 1 ? (t < p1At ? 'Phase 0  ·  Define AI goals' : 'Phase 1  ·  Build the digital foundation') : `Phase ${k}  ·  ${lv(plan, k).name}`;
+  const part = plan.scenes[idx]?.payload?.part;
+  const ph1 = part ? part === 'phase1' : t >= p1At;
+  const what = !stages || !k ? null : k === 1 ? (ph1 ? 'Phase 1  ·  Build the digital foundation' : 'Phase 0  ·  Define AI goals') : `Phase ${k}  ·  ${lv(plan, k).name}`;
   mono(ctx, what || (k ? `${word} ${k} of 6  ·  ${lv(plan, k).name}` : 'Your world'), x0 + (n - 1) * step + 34, y + 6, DIM, 14, a, 'left', 1100);
   if (ev) chip(ctx, ev[0].toUpperCase(), W - 60, H - 46, { fill: rgba(ev[1], 0.1), stroke: rgba(ev[1], 0.45), text: ev[1], size: 14, mono: true, alpha: a, align: 'right', dot: ev[1] });
 }

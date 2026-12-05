@@ -29,17 +29,22 @@ def test_narration_voice_is_the_original_kokoro_narrator():
     assert tts.default_voice == "af_sarah" and abs(tts.default_speed - 1.15) < 1e-9 and tts.default_lang == "en-us"
 
 
-def test_every_caption_line_gets_a_clip_that_starts_with_it_and_timings_are_unchanged():
+def test_every_caption_beat_gets_a_narration_line_and_timings_are_unchanged():
     plan = _plan()
     tl = fts.timeline_from_plan(plan, "r12-test")
-    assert [sc["stage_seconds"] for sc in tl["scenes"]] == [35.0, 27.0, 27.0, 27.0, 27.0, 27.0]
+    assert [sc["stage_seconds"] for sc in tl["scenes"]] == [26.0, 19.0, 27.0, 27.0, 27.0, 27.0, 27.0]
     for sc, ps in zip(tl["scenes"], plan["scenes"]):
         assert sc["validation_status"] == "CAPTIONS" and not sc["audio_url"]
         assert sc["voice_status"] == "PENDING"
-        # exactly the caption track, one clip per caption line, at the line's own start
+        # the captions are exactly the caption track; the narrator says one line per caption beat (Round 13), from
+        # the moment its caption appears (or just after the line before it)
         track = caption_track(ps, float(ps["caption_window"]))
         assert sc["phrases"] == track
-        assert [(c["start"], c["end"], c["text"]) for c in sc["voice"]] == [(p["start"], p["end"], p["text"]) for p in track]
+        # Round 14: one line per caption beat (Phase 1 opens with its spoken title); each caption beat begins when
+        # the narrator begins its line
+        assert [c["beat"] for c in sc["voice"] if c["beat"] != "_intro"] == [b["id"] for b in ps["captions"]]
+        assert all(abs(ps["beat_at"][c["beat"]] - c["start"]) < 1e-6 for c in sc["voice"]
+                   if c["beat"] != "_intro" and not (ps["kind"] == "phase1_foundation" and c["beat"] == "chaos"))
 
 
 def test_narration_can_be_switched_off_and_then_nothing_is_recorded(monkeypatch):
@@ -62,9 +67,8 @@ def test_clips_are_recorded_by_af_sarah_and_fill_the_timeline():
             data, rate = sf.read(path)
             assert rate == 24000 and len(data) / rate == pytest.approx(c["duration"], abs=0.01)
             assert float(np.sqrt(np.mean(np.square(data)))) > 0.01  # real speech, not silence
-            # never longer than its caption, unless even the fastest allowed pace could not fit it
-            if c["speech"] > c["end"] - c["start"]:
-                assert c["speed"] == pytest.approx(fts.VOICE_MAX_SPEED)
+            # always the narrator's own pace: no line is sped up to fit (Round 13)
+            assert c["speed"] == pytest.approx(tts.default_speed)
 
 
 @kokoro
@@ -72,7 +76,7 @@ def test_a_recorded_clip_is_exactly_what_af_sarah_says():
     # the played file is compared with a fresh Kokoro rendering of the same line in af_sarah (and differs from another
     # voice): the voice is proven from the audio itself, not only from its configured name
     line = "Every answer traces back to its source and respects permissions."
-    v = fts.voice_clip(line, slot=10.0)
+    v = fts.voice_clip(line)
     played, rate = sf.read(os.path.join(tts.cache_dir, os.path.basename(v["audio_url"])))
     spoken = " ".join(s for _, s in narration_timing.tokens_for(line, fts.apply_pronunciation_overrides))
     k = tts._kokoro_instance
@@ -94,13 +98,9 @@ def test_a_recorded_clip_is_exactly_what_af_sarah_says():
 
 
 @kokoro
-def test_a_long_line_is_said_faster_to_fit_its_caption_never_beyond_the_cap():
+def test_a_long_line_is_never_sped_up():
     line = "Welcome, Sathyan Eye Care Hospital and Coimbatore Glaucoma Foundation. Here is how ECI could work for you."
-    slow = fts.voice_clip(line)
-    fit = fts.voice_clip(line, slot=slow["speech"] * 0.85)
-    assert slow["speed"] == pytest.approx(tts.default_speed)
-    assert tts.default_speed < fit["speed"] <= fts.VOICE_MAX_SPEED
-    assert fit["speech"] < slow["speech"]
+    assert fts.voice_clip(line)["speed"] == pytest.approx(tts.default_speed)
 
 
 def test_a_line_in_another_script_is_shown_without_voice_not_read_by_another_voice():

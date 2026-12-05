@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { backendApiUrl } from '../../services/backendUrl';
 
 /**
  * A company's audited logo (backend logo_policy) on a plate that keeps it legible: light logos (e.g. white
@@ -31,6 +32,8 @@ export const CompanyLogo: React.FC<{ src?: string | null; name: string; classNam
     );
   }
 
+  const resolvedSrc = backendApiUrl(src || '');
+
   return (
     <div
       className={`inline-flex items-center justify-center rounded-2xl px-4 ${light ? 'bg-nebula-surface-900 border border-nebula-sage/20' : 'bg-white'} ${className}`}
@@ -38,7 +41,8 @@ export const CompanyLogo: React.FC<{ src?: string | null; name: string; classNam
       data-logo="verified"
     >
       <img
-        src={src}
+        src={resolvedSrc}
+        crossOrigin={/^https?:\/\//i.test(resolvedSrc) ? 'anonymous' : undefined}
         alt={`${name} logo`}
         className="h-[78%] w-auto max-w-[16rem] object-contain"
         draggable={false}

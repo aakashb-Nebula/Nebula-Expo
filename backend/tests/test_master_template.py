@@ -13,7 +13,7 @@ from app.services.presentation_director.master_template import REFERENCE, STAGE_
 from app.services.presentation_director.qa import review_plan
 
 client = TestClient(app)
-SIX = ["welcome_foundation", "knowledge_flow", "phase3_assistant", "phase4_agents", "phase5_operations",
+SIX = ["welcome_foundation", "phase1_foundation", "knowledge_flow", "phase3_assistant", "phase4_agents", "phase5_operations",
        "simulation_finale"]
 ALLOWED_SERVICES = {"phase_zero", "enterprise", "build", "upskill", "eci"}
 
@@ -89,12 +89,12 @@ def test_exactly_six_stages_in_the_fixed_order():
         plan = _plan(sector=sid)
         assert plan["delivery"] == "captions"
         assert [s["kind"] for s in plan["scenes"]] == SIX, sid
-        # Phase 0 and 1 together in stage 1 (with the welcome); Phases 2-6 one each
-        assert [s.get("phase_number") for s in plan["scenes"]] == [0, 2, 3, 4, 5, 6], sid
-        assert plan["scenes"][0]["phase_numbers"] == [0, 1]
+        # Round 14: seven independent scenes: the laptop's Welcome + Phase 0, then Phases 1-6 one each
+        assert [s.get("phase_number") for s in plan["scenes"]] == [0, 1, 2, 3, 4, 5, 6], sid
+        assert plan["scenes"][0]["phase_numbers"] == [0] and plan["scenes"][1]["phase_numbers"] == [1]
         # Phase 6 is the factory AI layer for manufacturing; every other sector gets the site's own "Simulation" title
-        assert [s["title"] for s in plan["scenes"]][:5] == STAGE_TITLES[:5]
-        assert plan["scenes"][5]["title"] == ("The Factory AI Layer" if sid == "manufacturing" else "Simulation & Optimisation"), sid
+        assert [s["title"] for s in plan["scenes"]][:6] == STAGE_TITLES[0].split(" + ") + STAGE_TITLES[1:5]
+        assert plan["scenes"][6]["title"] == ("The Factory AI Layer" if sid == "manufacturing" else "Simulation & Optimisation"), sid
         assert "this is the transformation nebula" in plan["scenes"][-1]["narration"].lower()
         # one continuous journey: every stage ends at a gateway into the next; the feedback form follows the last
         assert all(s["transition_out"]["type"] == "gateway" for s in plan["scenes"][:-1])
@@ -104,8 +104,8 @@ def test_exactly_six_stages_in_the_fixed_order():
 def test_stage_timing_gives_each_demonstration_time():
     plan = _plan(sector="manufacturing", sub="pumps")
     secs = [s["duration_hint"] for s in plan["scenes"]]
-    assert secs == [35.0, 27.0, 27.0, 27.0, 27.0, 27.0], secs  # 5 s welcome + 15 s Phase 0 + 15 s Phase 1, then 27 s
-    assert sum(secs) == 170.0 == plan["total_duration_hint"]  # 170 s (configurable: app.core.config FILM_*_SECONDS)
+    assert secs == [26.0, 19.0, 27.0, 27.0, 27.0, 27.0, 27.0], secs  # Welcome + Phase 0, Phase 1, then 27 s each
+    assert sum(secs) == 180.0 == plan["total_duration_hint"]  # 180 s, approved (configurable: FILM_*_SECONDS)
     for i, s in enumerate(plan["scenes"]):
         # the captions fill the stage between the conductor's lead-in and rest (filmConductor.ts leadOf / TAIL)
         lead = 0.3 if i == 0 else 0.85
@@ -126,7 +126,10 @@ def test_captions_are_timed_readable_and_follow_the_stage_beats():
                 # every caption word is on the track, in order, so the film keys its pictures to the captions
                 said = " ".join(w["t"] for p in tr for w in p["words"])
                 assert said == " ".join(b["text"] for b in s["captions"]).replace("  ", " ")
-                assert all(b["cue"] in said for b in s["payload"]["beats"])
+                # the first stage's two scenes key their pictures to both scenes' captions (one drawing timeline)
+                both = " ".join(w["t"] for x in plan["scenes"][:2] for p in caption_track(x, x["caption_window"]) for w in p["words"])
+                assert all(b["cue"] in (both if s["kind"] in ("welcome_foundation", "phase1_foundation") else said)
+                           for b in s["payload"]["beats"])
 
 
 def test_no_presentation_audio_is_recorded_for_caption_stages():
@@ -135,10 +138,10 @@ def test_no_presentation_audio_is_recorded_for_caption_stages():
     client.post("/api/v1/visitor/company/confirm", json={"session_id": sid, "company_id": comp.get("id"), "company_name": "CRI Pumps"})
     assert client.post("/api/v1/visitor/presentation/prepare", json={"session_id": sid}).json()["ready"]
     tl = client.get(f"/api/v1/visitor/film-timeline/{sid}").json()
-    assert len(tl["scenes"]) == 6
+    assert len(tl["scenes"]) == 7
     for sc in tl["scenes"]:
         assert sc["validation_status"] == "CAPTIONS" and not sc["audio_url"] and sc["phrases"]
-    assert [sc["stage_seconds"] for sc in tl["scenes"]] == [35.0, 27.0, 27.0, 27.0, 27.0, 27.0]
+    assert [sc["stage_seconds"] for sc in tl["scenes"]] == [26.0, 19.0, 27.0, 27.0, 27.0, 27.0, 27.0]
 
 
 def test_reference_phase_content_is_used():
@@ -178,7 +181,7 @@ def test_stage_one_shows_no_phase_two_documents_and_no_pain_claim():
     arrival = plan["scenes"][0]["payload"]["arrival"]
     pb = lib.playbooks()["3.2"]
     assert arrival["papers"] == [] and not arrival["pain"]  # the documents belong to stage 2
-    kn = plan["scenes"][1]
+    kn = next(s for s in plan["scenes"] if s["kind"] == "knowledge_flow")
     assert kn["payload"]["fields"] == pb["structured"][:10] and kn["payload"]["sources"] == pb["unstructured"][:8]
 
 
@@ -344,10 +347,12 @@ def test_stage1_says_fewer_things_slowly():
         plan = _plan(sector=sector, sub=sub)
         st = plan["scenes"][0]
         assert [b["id"] for b in st["payload"]["level"]["beats"]] == ["p0", "what", "o1", "chaos", "lake", "s1"]
-        track = caption_track(st, caption_window(0, 6))
-        assert min(p["end"] - p["start"] for p in track) >= 3.4, (sector, [(p["text"], p["end"] - p["start"]) for p in track])
-        assert max(len(p["text"]) / (p["end"] - p["start"]) for p in track) <= 16.0
-        assert len(track) <= 8
+        for i in (0, 1):  # Round 14: Phase 0 (laptop) and Phase 1 (PC1) are their own scenes
+            sc = plan["scenes"][i]
+            track = caption_track(sc, caption_window(i, 7))
+            assert min(p["end"] - p["start"] for p in track) >= 3.0, (sector, [(p["text"], p["end"] - p["start"]) for p in track])
+            assert max(len(p["text"]) / (p["end"] - p["start"]) for p in track) <= 16.0
+            assert len(track) <= 4
 
 def test_non_factory_templates_keep_their_own_industry_in_stage1():
     plan = _plan(sector="it-saas")
@@ -365,15 +370,17 @@ def test_three_minute_structure_is_exact_for_every_template():
     for sid in lib.sectors():
         for sub in [None, *(lib.sector(sid).get("subsectors") or {})]:
             plan = _plan(sector=sid, sub=sub)
-            assert sum(sc["duration_hint"] for sc in plan["scenes"]) == 170.0, (sid, sub)
-            s1 = plan["scenes"][0]
-            tr = caption_track(s1, s1["caption_window"])
+            assert sum(sc["duration_hint"] for sc in plan["scenes"]) == 180.0, (sid, sub)
             at = {}
-            for p in tr:
-                for b in s1["captions"]:
-                    if p["text"] in b["text"] and b["id"] not in at:
-                        at[b["id"]] = round(FIRST_LEAD + p["start"], 2)
-            assert at["greet"] == 0.3 and at["p0"] == 5.0 and at["chaos"] == 20.0, (sid, sub, at)
+            for i, lead in ((0, FIRST_LEAD), (1, LEAD)):
+                sc = plan["scenes"][i]
+                for p in caption_track(sc, sc["caption_window"]):
+                    for b in sc["captions"]:
+                        if p["text"] in b["text"] and b["id"] not in at:
+                            at[b["id"]] = round(lead + p["start"], 2)
+            # the Welcome opens the laptop's scene; Phase 0 follows the welcome line; Phase 1 opens PC1's scene
+            assert at["greet"] == 0.3 and 3.0 < at["p0"] < 12.0 and at["chaos"] == 0.85, (sid, sub, at)
+            s1 = plan["scenes"][0]
             assert [b["id"] for b in s1["payload"]["arrival"]["beats"]] == ["greet"]
             for i, sc in enumerate(plan["scenes"]):
                 for p in caption_track(sc, sc["caption_window"]):
@@ -400,7 +407,7 @@ def test_every_stage_has_on_screen_statements_keyed_to_its_beats():
     for sector in ("manufacturing", "it-saas", "mining", "logistics"):
         plan = _plan(sector=sector)
         for sc in plan["scenes"]:
-            pl = sc["payload"].get("level", sc["payload"]) if sc["kind"] == "welcome_foundation" else sc["payload"]
+            pl = sc["payload"].get("level", sc["payload"]) if sc["kind"] in ("welcome_foundation", "phase1_foundation") else sc["payload"]
             sts = pl["statements"]
             beats = {b["id"] for b in pl["beats"]} if pl.get("beats") else {b["id"] for b in sc["payload"]["beats"]}
             assert sts and all(st["at"] in beats for st in sts), (sector, sc["kind"])

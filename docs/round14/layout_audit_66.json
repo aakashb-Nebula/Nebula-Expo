@@ -1,0 +1,1259 @@
+{
+ "master-sector-manufacturing": [
+  {
+   "idx": 2,
+   "t": 11.1,
+   "kind": "knowledge_flow",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "Loom logs",
+     "by": "doc",
+     "f": 0.79
+    }
+   ]
+  },
+  {
+   "idx": 4,
+   "t": 9.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "MAINTENANCE",
+     "by": "doc",
+     "f": 0.29
+    }
+   ]
+  },
+  {
+   "idx": 5,
+   "t": 17.1,
+   "kind": "phase5_operations",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "TOOL LOGS  ·  TO ENERGY",
+     "of": "window",
+     "f": 0.2
+    }
+   ]
+  }
+ ],
+ "master-sector-manufacturing-textiles": [
+  {
+   "idx": 2,
+   "t": 11.1,
+   "kind": "knowledge_flow",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "Loom logs",
+     "by": "doc",
+     "f": 0.79
+    }
+   ]
+  },
+  {
+   "idx": 4,
+   "t": 9.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "MAINTENANCE",
+     "by": "doc",
+     "f": 0.29
+    }
+   ]
+  },
+  {
+   "idx": 5,
+   "t": 17.1,
+   "kind": "phase5_operations",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "SHIPMENT DOCS  ·  TO ENERGY",
+     "of": "window",
+     "f": 0.22
+    }
+   ]
+  }
+ ],
+ "master-sector-manufacturing-machining": [
+  {
+   "idx": 4,
+   "t": 9.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "MAINTENANCE",
+     "by": "doc",
+     "f": 0.29
+    }
+   ]
+  },
+  {
+   "idx": 5,
+   "t": 17.1,
+   "kind": "phase5_operations",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "TOOL LOGS  ·  TO ENERGY",
+     "of": "window",
+     "f": 0.22
+    }
+   ]
+  }
+ ],
+ "master-sector-manufacturing-machinery": [
+  {
+   "idx": 2,
+   "t": 12.1,
+   "kind": "knowledge_flow",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "Component",
+     "of": "doc",
+     "f": 0.44
+    }
+   ]
+  },
+  {
+   "idx": 4,
+   "t": 9.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "MAINTENANCE",
+     "by": "doc",
+     "f": 0.29
+    }
+   ]
+  },
+  {
+   "idx": 5,
+   "t": 17.1,
+   "kind": "phase5_operations",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "TOOL LOGS  ·  TO ENERGY",
+     "of": "window",
+     "f": 0.22
+    }
+   ]
+  }
+ ],
+ "master-sector-manufacturing-plastics-packaging": [
+  {
+   "idx": 4,
+   "t": 9.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "MAINTENANCE",
+     "by": "doc",
+     "f": 0.29
+    }
+   ]
+  },
+  {
+   "idx": 5,
+   "t": 17.1,
+   "kind": "phase5_operations",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "TOOL LOGS  ·  TO ENERGY",
+     "of": "window",
+     "f": 0.22
+    }
+   ]
+  }
+ ],
+ "master-sector-manufacturing-construction": [
+  {
+   "idx": 2,
+   "t": 12.1,
+   "kind": "knowledge_flow",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "Drawing revision",
+     "of": "doc",
+     "f": 0.32
+    }
+   ]
+  },
+  {
+   "idx": 4,
+   "t": 8.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "Documented checks are",
+     "by": "doc",
+     "f": 0.14
+    }
+   ]
+  }
+ ],
+ "master-sector-manufacturing-electrical": [
+  {
+   "idx": 4,
+   "t": 9.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "MAINTENANCE",
+     "by": "doc",
+     "f": 0.29
+    }
+   ]
+  },
+  {
+   "idx": 5,
+   "t": 17.1,
+   "kind": "phase5_operations",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "SERVICE REPORTS  ·  TO ENERGY",
+     "of": "window",
+     "f": 0.23
+    }
+   ]
+  }
+ ],
+ "master-sector-manufacturing-automation": [
+  {
+   "idx": 2,
+   "t": 12.1,
+   "kind": "knowledge_flow",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "Component",
+     "of": "doc",
+     "f": 0.44
+    }
+   ]
+  },
+  {
+   "idx": 4,
+   "t": 9.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "MAINTENANCE",
+     "by": "doc",
+     "f": 0.29
+    }
+   ]
+  },
+  {
+   "idx": 5,
+   "t": 17.1,
+   "kind": "phase5_operations",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "TOOL LOGS  ·  TO ENERGY",
+     "of": "window",
+     "f": 0.22
+    }
+   ]
+  }
+ ],
+ "master-sector-manufacturing-engineering-design": [
+  {
+   "idx": 4,
+   "t": 9.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "MAINTENANCE",
+     "by": "doc",
+     "f": 0.29
+    }
+   ]
+  },
+  {
+   "idx": 5,
+   "t": 17.1,
+   "kind": "phase5_operations",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "TOOL LOGS  ·  TO ENERGY",
+     "of": "window",
+     "f": 0.22
+    }
+   ]
+  }
+ ],
+ "master-sector-manufacturing-foundry": [
+  {
+   "idx": 4,
+   "t": 9.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "MAINTENANCE",
+     "by": "doc",
+     "f": 0.29
+    }
+   ]
+  },
+  {
+   "idx": 5,
+   "t": 17.1,
+   "kind": "phase5_operations",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "SHIFT LOGS  ·  TO ENERGY",
+     "of": "window",
+     "f": 0.22
+    }
+   ]
+  }
+ ],
+ "master-sector-manufacturing-pumps": [
+  {
+   "idx": 3,
+   "t": 13.1,
+   "kind": "phase3_assistant",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "Operators",
+     "by": "doc",
+     "f": 0.51
+    }
+   ]
+  },
+  {
+   "idx": 4,
+   "t": 9.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "MAINTENANCE",
+     "by": "doc",
+     "f": 0.29
+    }
+   ]
+  },
+  {
+   "idx": 5,
+   "t": 17.1,
+   "kind": "phase5_operations",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "DRAWINGS  ·  TO ENERGY",
+     "of": "window",
+     "f": 0.21
+    }
+   ]
+  }
+ ],
+ "master-sector-manufacturing-metals": [
+  {
+   "idx": 4,
+   "t": 9.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "MAINTENANCE",
+     "by": "doc",
+     "f": 0.29
+    }
+   ]
+  },
+  {
+   "idx": 5,
+   "t": 17.1,
+   "kind": "phase5_operations",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "SHIFT LOGS  ·  TO ENERGY",
+     "of": "window",
+     "f": 0.22
+    }
+   ]
+  }
+ ],
+ "master-sector-manufacturing-other-manufacturing": [
+  {
+   "idx": 4,
+   "t": 9.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "MAINTENANCE",
+     "by": "doc",
+     "f": 0.29
+    }
+   ]
+  },
+  {
+   "idx": 5,
+   "t": 17.1,
+   "kind": "phase5_operations",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "TOOL LOGS  ·  TO ENERGY",
+     "of": "window",
+     "f": 0.22
+    }
+   ]
+  }
+ ],
+ "master-sector-manufacturing-renewable": [
+  {
+   "idx": 4,
+   "t": 9.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "MAINTENANCE",
+     "by": "doc",
+     "f": 0.29
+    }
+   ]
+  },
+  {
+   "idx": 5,
+   "t": 17.1,
+   "kind": "phase5_operations",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "SERVICE REPORTS  ·  TO ENERGY",
+     "of": "window",
+     "f": 0.23
+    }
+   ]
+  }
+ ],
+ "master-sector-manufacturing-textile-machinery": [
+  {
+   "idx": 2,
+   "t": 12.1,
+   "kind": "knowledge_flow",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "Component",
+     "of": "doc",
+     "f": 0.44
+    }
+   ]
+  },
+  {
+   "idx": 4,
+   "t": 9.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "MAINTENANCE",
+     "by": "doc",
+     "f": 0.29
+    }
+   ]
+  },
+  {
+   "idx": 5,
+   "t": 17.1,
+   "kind": "phase5_operations",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "SHIPMENT DOCS  ·  TO ENERGY",
+     "of": "window",
+     "f": 0.22
+    }
+   ]
+  }
+ ],
+ "master-sector-manufacturing-automotive-componen": [
+  {
+   "idx": 4,
+   "t": 9.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "MAINTENANCE",
+     "by": "doc",
+     "f": 0.29
+    }
+   ]
+  },
+  {
+   "idx": 5,
+   "t": 17.1,
+   "kind": "phase5_operations",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "TOOL LOGS  ·  TO ENERGY",
+     "of": "window",
+     "f": 0.22
+    }
+   ]
+  }
+ ],
+ "master-sector-manufacturing-chemicals": [
+  {
+   "idx": 4,
+   "t": 9.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "MAINTENANCE",
+     "by": "doc",
+     "f": 0.29
+    }
+   ]
+  },
+  {
+   "idx": 5,
+   "t": 17.1,
+   "kind": "phase5_operations",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "TOOL LOGS  ·  TO ENERGY",
+     "of": "window",
+     "f": 0.22
+    }
+   ]
+  }
+ ],
+ "master-sector-manufacturing-printing": [
+  {
+   "idx": 4,
+   "t": 8.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "Documented checks are",
+     "by": "doc",
+     "f": 0.14
+    }
+   ]
+  }
+ ],
+ "master-sector-healthcare": [],
+ "master-sector-healthcare-hospitals": [],
+ "master-sector-healthcare-wellness": [],
+ "master-sector-healthcare-medtech": [
+  {
+   "idx": 2,
+   "t": 13.1,
+   "kind": "knowledge_flow",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "Site",
+     "of": "doc",
+     "f": 0.76
+    }
+   ]
+  }
+ ],
+ "master-sector-it-saas": [],
+ "master-sector-it-saas-it-software": [],
+ "master-sector-it-saas-finance-wealth": [],
+ "master-sector-education": [
+  {
+   "idx": 4,
+   "t": 8.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "ECI answers from the",
+     "by": "doc",
+     "f": 0.17
+    }
+   ]
+  }
+ ],
+ "master-sector-education-schools-colleges": [
+  {
+   "idx": 4,
+   "t": 8.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "ECI answers from the",
+     "by": "doc",
+     "f": 0.17
+    }
+   ]
+  }
+ ],
+ "master-sector-education-training-labs": [
+  {
+   "idx": 2,
+   "t": 11.1,
+   "kind": "knowledge_flow",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "Course catalogues",
+     "by": "doc",
+     "f": 1
+    }
+   ]
+  },
+  {
+   "idx": 4,
+   "t": 8.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "ECI answers from the",
+     "by": "doc",
+     "f": 0.17
+    }
+   ]
+  }
+ ],
+ "master-sector-hospitality": [
+  {
+   "idx": 2,
+   "t": 13.1,
+   "kind": "knowledge_flow",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "Branch",
+     "of": "doc",
+     "f": 0.28
+    },
+    {
+     "type": "text-on-text",
+     "text": "Online orders",
+     "other": "Branch",
+     "f": 0.77
+    }
+   ]
+  }
+ ],
+ "master-sector-hospitality-retail-stores": [
+  {
+   "idx": 2,
+   "t": 13.1,
+   "kind": "knowledge_flow",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "Branch",
+     "of": "doc",
+     "f": 0.28
+    },
+    {
+     "type": "text-on-text",
+     "text": "Online orders",
+     "other": "Branch",
+     "f": 0.77
+    }
+   ]
+  }
+ ],
+ "master-sector-hospitality-jewellery": [
+  {
+   "idx": 2,
+   "t": 10.1,
+   "kind": "knowledge_flow",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "Product tags",
+     "by": "doc",
+     "f": 0.41
+    }
+   ]
+  }
+ ],
+ "master-sector-hospitality-hospitality-travel": [],
+ "master-sector-hospitality-food-beverage": [],
+ "master-sector-logistics": [],
+ "master-sector-logistics-warehousing": [
+  {
+   "idx": 4,
+   "t": 8.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "ECI gathers the latest",
+     "by": "doc",
+     "f": 0.17
+    }
+   ]
+  }
+ ],
+ "master-sector-agri": [
+  {
+   "idx": 4,
+   "t": 8.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "ECI retrieves the relevant",
+     "by": "doc",
+     "f": 0.14
+    }
+   ]
+  }
+ ],
+ "master-sector-agri-farming": [
+  {
+   "idx": 4,
+   "t": 8.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "ECI retrieves the relevant",
+     "by": "doc",
+     "f": 0.14
+    }
+   ]
+  }
+ ],
+ "master-sector-agri-agro-processing": [
+  {
+   "idx": 2,
+   "t": 12.1,
+   "kind": "knowledge_flow",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "Storage condition",
+     "of": "doc",
+     "f": 0.32
+    }
+   ]
+  },
+  {
+   "idx": 4,
+   "t": 8.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "ECI retrieves the relevant",
+     "by": "doc",
+     "f": 0.14
+    }
+   ]
+  }
+ ],
+ "master-sector-agri-agri-equipment": [
+  {
+   "idx": 4,
+   "t": 8.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "ECI retrieves the relevant",
+     "by": "doc",
+     "f": 0.14
+    }
+   ]
+  }
+ ],
+ "master-sector-agri-agritech": [
+  {
+   "idx": 4,
+   "t": 8.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "ECI retrieves the relevant",
+     "by": "doc",
+     "f": 0.14
+    }
+   ]
+  }
+ ],
+ "master-sector-agencies": [],
+ "master-sector-agencies-traders": [],
+ "master-sector-agencies-exporters": [
+  {
+   "idx": 2,
+   "t": 10.1,
+   "kind": "knowledge_flow",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "Buyer enquiries",
+     "by": "doc",
+     "f": 0.67
+    }
+   ]
+  }
+ ],
+ "master-sector-agencies-equipment-sales": [],
+ "master-sector-marketing": [
+  {
+   "idx": 2,
+   "t": 12.1,
+   "kind": "knowledge_flow",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "Audience",
+     "of": "doc",
+     "f": 0.44
+    },
+    {
+     "type": "text-on-text",
+     "text": "Meeting notes",
+     "other": "Audience",
+     "f": 0.91
+    }
+   ]
+  }
+ ],
+ "master-sector-marketing-advertising": [
+  {
+   "idx": 2,
+   "t": 12.1,
+   "kind": "knowledge_flow",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "Audience",
+     "of": "doc",
+     "f": 0.44
+    },
+    {
+     "type": "text-on-text",
+     "text": "Meeting notes",
+     "other": "Audience",
+     "f": 0.91
+    }
+   ]
+  }
+ ],
+ "master-sector-marketing-creative-studios": [],
+ "master-sector-marketing-film-video": [],
+ "master-sector-automotive-aftermarket": [
+  {
+   "idx": 1,
+   "t": 10.1,
+   "kind": "knowledge_flow",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "Product datasheets",
+     "by": "doc",
+     "f": 1
+    }
+   ]
+  },
+  {
+   "idx": 4,
+   "t": 16.1,
+   "kind": "phase5_operations",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "CUSTOMER QUERIES  ·  TO COMPLAINTS AND RETURNS",
+     "of": "doc",
+     "f": 0.15
+    }
+   ]
+  }
+ ],
+ "master-sector-automotive-aftermarket-automotive": [
+  {
+   "idx": 4,
+   "t": 8.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "ECI responds from the",
+     "by": "doc",
+     "f": 0.16
+    }
+   ]
+  }
+ ],
+ "master-sector-energy-utilities": [
+  {
+   "idx": 4,
+   "t": 14.1,
+   "kind": "phase5_operations",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "BOMS  ·  TO MAINTENANCE",
+     "of": "window",
+     "f": 0.38
+    }
+   ]
+  }
+ ],
+ "master-sector-energy-utilities-energy": [
+  {
+   "idx": 4,
+   "t": 9.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "MAINTENANCE",
+     "by": "doc",
+     "f": 0.29
+    }
+   ]
+  },
+  {
+   "idx": 5,
+   "t": 15.1,
+   "kind": "phase5_operations",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "Owner",
+     "by": "doc",
+     "f": 0.13
+    }
+   ]
+  },
+  {
+   "idx": 5,
+   "t": 17.1,
+   "kind": "phase5_operations",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "SERVICE REPORTS  ·  TO ENERGY",
+     "of": "window",
+     "f": 0.43
+    },
+    {
+     "type": "edge",
+     "text": "SERVICE REPORTS  ·  TO ENERGY",
+     "of": "doc",
+     "f": 0.2
+    }
+   ]
+  }
+ ],
+ "master-sector-environmental-recycling": [
+  {
+   "idx": 1,
+   "t": 11.1,
+   "kind": "knowledge_flow",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "Service requests",
+     "by": "doc",
+     "f": 1
+    }
+   ]
+  },
+  {
+   "idx": 1,
+   "t": 12.1,
+   "kind": "knowledge_flow",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "Completion proof",
+     "of": "doc",
+     "f": 0.19
+    },
+    {
+     "type": "text-on-text",
+     "text": "Customer messages",
+     "other": "Completion proof",
+     "f": 0.26
+    }
+   ]
+  }
+ ],
+ "master-sector-environmental-recycling-environme": [],
+ "master-sector-interior-design": [
+  {
+   "idx": 4,
+   "t": 15.1,
+   "kind": "phase5_operations",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "RFIS  ·  TO PROCUREMENT",
+     "of": "doc",
+     "f": 0.26
+    }
+   ]
+  }
+ ],
+ "master-sector-interior-design-interior": [
+  {
+   "idx": 4,
+   "t": 8.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "ECI summarises approved",
+     "by": "doc",
+     "f": 0.14
+    }
+   ]
+  }
+ ],
+ "master-sector-mining": [
+  {
+   "idx": 4,
+   "t": 14.1,
+   "kind": "phase5_operations",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "EQUIPMENT LOGS  ·  TO MAINTENANCE",
+     "of": "window",
+     "f": 0.44
+    },
+    {
+     "type": "edge",
+     "text": "EQUIPMENT LOGS  ·  TO MAINTENANCE",
+     "of": "doc",
+     "f": 0.18
+    }
+   ]
+  }
+ ],
+ "master-sector-mining-mining": [
+  {
+   "idx": 2,
+   "t": 12.1,
+   "kind": "knowledge_flow",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "Asset",
+     "of": "doc",
+     "f": 0.75
+    }
+   ]
+  },
+  {
+   "idx": 4,
+   "t": 9.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "MAINTENANCE",
+     "by": "doc",
+     "f": 0.13
+    }
+   ]
+  },
+  {
+   "idx": 5,
+   "t": 17.1,
+   "kind": "phase5_operations",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "SURVEY DATA  ·  TO ENERGY",
+     "of": "window",
+     "f": 0.22
+    }
+   ]
+  }
+ ],
+ "master-sector-professional-services": [
+  {
+   "idx": 3,
+   "t": 13.1,
+   "kind": "phase3_assistant",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "Associates",
+     "by": "panel",
+     "f": 1
+    }
+   ]
+  }
+ ],
+ "master-sector-professional-services-business-se": [
+  {
+   "idx": 3,
+   "t": 13.1,
+   "kind": "phase3_assistant",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "Associates",
+     "by": "panel",
+     "f": 1
+    }
+   ]
+  }
+ ],
+ "master-sector-professional-services-tax-advisor": [
+  {
+   "idx": 3,
+   "t": 13.1,
+   "kind": "phase3_assistant",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "Associates",
+     "by": "panel",
+     "f": 1
+    }
+   ]
+  }
+ ],
+ "master-sector-real-estate": [
+  {
+   "idx": 4,
+   "t": 16.1,
+   "kind": "phase5_operations",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "RFIS  ·  TO CONTRACTOR COORDINATION",
+     "of": "doc",
+     "f": 0.17
+    }
+   ]
+  }
+ ],
+ "master-sector-real-estate-real-estate": [
+  {
+   "idx": 2,
+   "t": 12.1,
+   "kind": "knowledge_flow",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "Permit",
+     "of": "doc",
+     "f": 0.67
+    },
+    {
+     "type": "text-on-text",
+     "text": "Site diaries",
+     "other": "Permit",
+     "f": 0.31
+    }
+   ]
+  },
+  {
+   "idx": 4,
+   "t": 8.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "ECI retrieves the latest",
+     "by": "doc",
+     "f": 0.16
+    }
+   ]
+  }
+ ],
+ "master-sector-tic": [
+  {
+   "idx": 4,
+   "t": 16.1,
+   "kind": "phase5_operations",
+   "issues": [
+    {
+     "type": "edge",
+     "text": "CONTRACTS  ·  TO TESTING OR INSPECTION",
+     "of": "doc",
+     "f": 0.16
+    }
+   ]
+  }
+ ],
+ "master-sector-tic-tic": [
+  {
+   "idx": 2,
+   "t": 11.1,
+   "kind": "knowledge_flow",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "Test requests",
+     "by": "doc",
+     "f": 1
+    }
+   ]
+  },
+  {
+   "idx": 4,
+   "t": 8.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "ECI checks required fields",
+     "by": "doc",
+     "f": 0.14
+    }
+   ]
+  }
+ ],
+ "master-sector-general": [
+  {
+   "idx": 4,
+   "t": 8.1,
+   "kind": "phase4_agents",
+   "issues": [
+    {
+     "type": "covered",
+     "text": "It is checked against",
+     "by": "doc",
+     "f": 0.17
+    }
+   ]
+  }
+ ]
+}

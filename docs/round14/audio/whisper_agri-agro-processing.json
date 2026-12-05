@@ -1,0 +1,206 @@
+[
+ {
+  "at": 0.3,
+  "heard": 1.0,
+  "first_word_err": -0.3,
+  "text": "Welcome to NEBULA ECI. What follows is industry context, not a claim about you."
+ },
+ {
+  "at": 7.13,
+  "heard": 1.0,
+  "first_word_err": 0.27,
+  "text": "Phase Zero starts with the business itself: what you do, and the outcomes that matter."
+ },
+ {
+  "at": 12.69,
+  "heard": 1.0,
+  "first_word_err": -0.03,
+  "text": "Here, the daily work spans field & crop practice and processing & quality."
+ },
+ {
+  "at": 18.02,
+  "heard": 1.0,
+  "first_word_err": -0.08,
+  "text": "That's why we put outcomes first, and technology second. The objective is business value, not AI adoption."
+ },
+ {
+  "at": 26.85,
+  "heard": 1.0,
+  "first_word_err": -0.03,
+  "text": "Phase One: build the digital foundation."
+ },
+ {
+  "at": 29.99,
+  "heard": 1.0,
+  "first_word_err": 0.01,
+  "text": "Every step creates data, but in separate systems."
+ },
+ {
+  "at": 35.12,
+  "heard": 1.0,
+  "first_word_err": 0.1,
+  "text": "Phase One joins it up: first unify the data, then connect the work."
+ },
+ {
+  "at": 39.95,
+  "heard": 0.5,
+  "first_word_err": 0.35,
+  "text": "Simplify, standardise, digitise, automate, then agentify."
+ },
+ {
+  "at": 45.85,
+  "heard": 1.0,
+  "first_word_err": -0.15,
+  "text": "Phase Two is about knowledge, and today it's scattered."
+ },
+ {
+  "at": 50.74,
+  "heard": 0.9,
+  "first_word_err": -0.1,
+  "text": "In agro-processing, think of procurement lots and weighbridge slips."
+ },
+ {
+  "at": 54.65,
+  "heard": 1.0,
+  "first_word_err": 0.07,
+  "text": "ECI reads each document and pulls out the facts that matter."
+ },
+ {
+  "at": 58.68,
+  "heard": 1.0,
+  "first_word_err": -0.7,
+  "text": "Then it connects documents, systems and processes into one knowledge graph."
+ },
+ {
+  "at": 63.25,
+  "heard": 1.0,
+  "first_word_err": 0.05,
+  "text": "Every answer points back to its source, and respects who may see what."
+ },
+ {
+  "at": 67.42,
+  "heard": 1.0,
+  "first_word_err": -0.1,
+  "text": "This becomes the brain for every assistant and agent that follows."
+ },
+ {
+  "at": 72.85,
+  "heard": 1.0,
+  "first_word_err": -0.05,
+  "text": "Phase Three puts that knowledge into people's hands. A colleague simply asks the assistant, in plain words."
+ },
+ {
+  "at": 79.33,
+  "heard": 1.0,
+  "first_word_err": -0.09,
+  "text": "It answers from approved knowledge, with its sources."
+ },
+ {
+  "at": 83.8,
+  "heard": 1.0,
+  "first_word_err": -0.42,
+  "text": "And every team gets its own assistant, starting with field & crop practice, each with its own knowledge."
+ },
+ {
+  "at": 90.14,
+  "heard": 1.0,
+  "first_word_err": 0.02,
+  "text": "Every answer comes back with its source."
+ },
+ {
+  "at": 93.79,
+  "heard": 0.86,
+  "first_word_err": -0.13,
+  "text": "But an assistant answers; people still decide."
+ },
+ {
+  "at": 99.85,
+  "heard": 1.0,
+  "first_word_err": -0.37,
+  "text": "In Phase Four, the answer becomes a task, and an agent picks it up, working step by step."
+ },
+ {
+  "at": 105.34,
+  "heard": 1.0,
+  "first_word_err": -0.08,
+  "text": "It works through each step using only the approved systems, within the permissions it has been given."
+ },
+ {
+  "at": 111.11,
+  "heard": 1.0,
+  "first_word_err": -0.89,
+  "text": "Then it pauses. A person approves the critical step, before the work goes any further."
+ },
+ {
+  "at": 116.41,
+  "heard": 1.0,
+  "first_word_err": 0.03,
+  "text": "Once approved, it completes the remaining steps, and records each one."
+ },
+ {
+  "at": 120.71,
+  "heard": 1.0,
+  "first_word_err": 0.05,
+  "text": "Autonomy is granted, never assumed, and every step stays on record."
+ },
+ {
+  "at": 126.85,
+  "heard": 0.94,
+  "first_word_err": 0.07,
+  "text": "Phase Five brings everything together. Agents for each area work side by side, in one operations centre."
+ },
+ {
+  "at": 133.82,
+  "heard": 1.0,
+  "first_word_err": 0.0,
+  "text": "Each team's agent works toward its own goal, and shares updates with the others."
+ },
+ {
+  "at": 138.71,
+  "heard": 0.83,
+  "first_word_err": -0.29,
+  "text": "Owners, approvals and hand-offs stay visible, and exceptions go to people."
+ },
+ {
+  "at": 143.58,
+  "heard": 0.75,
+  "first_word_err": null,
+  "text": "Agents coordinate; people decide."
+ },
+ {
+  "at": 146.86,
+  "heard": 1.0,
+  "first_word_err": -0.02,
+  "text": "The potential outcome: faster, better decisions, with the systems you already use."
+ },
+ {
+  "at": 153.85,
+  "heard": 0.94,
+  "first_word_err": 0.01,
+  "text": "Finally, Phase Six: a digital model of how the organisation runs, built on its own history."
+ },
+ {
+  "at": 159.99,
+  "heard": 1.0,
+  "first_word_err": -0.05,
+  "text": "Try a change in the model, compare the outcomes, and only then decide."
+ },
+ {
+  "at": 164.32,
+  "heard": 1.0,
+  "first_word_err": -0.42,
+  "text": "It does need good history and validated models; otherwise, it guides discussion."
+ },
+ {
+  "at": 169.7,
+  "heard": 1.0,
+  "first_word_err": 0.1,
+  "text": "Seven phases, one journey, and each builds on the one before."
+ },
+ {
+  "at": 173.79,
+  "heard": 1.0,
+  "first_word_err": 0.01,
+  "text": "That's the transformation NEBULA enables. Let's explore what it could mean for you."
+ }
+]

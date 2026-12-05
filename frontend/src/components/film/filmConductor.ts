@@ -97,6 +97,7 @@ export class FilmConductor {
   private run = 0; // invalidates callbacks of scenes we have left
   private raf = 0;
   private last = 0;
+  private enteredAt = 0; // when the current scene was entered (performance.now)
   private disposed = false;
   private completed = false;
   private polling: Promise<NarrationInfo[]> | null = null;
@@ -283,7 +284,11 @@ export class FilmConductor {
     const now = performance.now();
     // lead and rest follow real elapsed time: one slow frame (a level's first render) must not delay the voice;
     // only a suspended tab (> 2 s) is not counted
-    const dt = Math.min(2, Math.max(0, (now - this.last) / 1000));
+    // Round 15: a scene's first frames build its picture (backdrops, 3D layers); a stall there must not jump the clock
+    // past its first words, so for the first 2 s a frame counts at most 0.25 s (picture and voice wait together; on a
+    // multi-screen display the shared clock still places the film)
+    const cap = now - this.enteredAt < 2000 ? 0.25 : 2;
+    const dt = Math.min(cap, Math.max(0, (now - this.last) / 1000));
     this.last = now;
     if (this.paused || this.blocked || this.mode === 'done') return;
 
@@ -339,6 +344,7 @@ export class FilmConductor {
     this.blocked = false;
     this.completed = false;
     this.last = performance.now();
+    this.enteredAt = this.last;
     this.note('scene');
     void this.prepare(i);
     void this.prepare(i + 1);

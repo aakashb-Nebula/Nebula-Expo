@@ -1,0 +1,112 @@
+[
+  {
+    "name": "six display stations online",
+    "ok": true,
+    "detail": "PC1:AVAILABLE PC2:AVAILABLE PC3:AVAILABLE PC4:AVAILABLE PC5:AVAILABLE PC6:AVAILABLE"
+  },
+  {
+    "name": "PC k shows Phase k",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "timeline = laptop 26 s (Welcome + Phase 0) + PC1 19 s (Phase 1) + 5 x 27 s: 180 s, seven independent scenes",
+    "ok": true,
+    "detail": "26,19,27,27,27,27,27"
+  },
+  {
+    "name": "CRI moves to PC1 after its 26 s Welcome + Phase 0",
+    "ok": true,
+    "detail": "25.9 s"
+  },
+  {
+    "name": "PC1 plays Phase 1 as its own scene (film scene 1)",
+    "ok": true,
+    "detail": "{\"state\":\"playing\",\"session\":\"ba864702-7a14-4f5b-a35d-5b9a8148d41d\",\"idx\":1,\"t\":2.52}"
+  },
+  {
+    "name": "homepage back to identification while CRI is on PC1",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "PC2 plays Phase 2 (film scene 2)",
+    "ok": true,
+    "detail": "{\"state\":\"playing\",\"session\":\"ba864702-7a14-4f5b-a35d-5b9a8148d41d\",\"idx\":2,\"t\":1.67}"
+  },
+  {
+    "name": "LG starts Phase 0 at once while CRI plays Phase 2 on PC2",
+    "ok": true,
+    "detail": "CRI PRESENTING PC2"
+  },
+  {
+    "name": "LG on PC1 (Phase 1) while CRI continues on its own phase",
+    "ok": true,
+    "detail": "LG t=2.55; CRI PC3 PRESENTING"
+  },
+  {
+    "name": "a third company starts Phase 0 while two others occupy display PCs",
+    "ok": true,
+    "detail": "PC1:LG Electronics PC2:- PC3:CRI Pumps PC4:- PC5:- PC6:-"
+  },
+  {
+    "name": "the visitor sees no playback controls during Phase 0 (no Previous / Pause / Restart / Next / skip)",
+    "ok": true,
+    "detail": "{\"prev\":false,\"next\":false,\"auto\":false,\"pause\":false,\"skip\":false}"
+  },
+  {
+    "name": "admin adds a company while others are presenting (queued for the laptop)",
+    "ok": true,
+    "detail": "Kanini is queued for the laptop; Phase 0 starts there as soon as it is free. · QUEUED"
+  },
+  {
+    "name": "the laptop starts Phase 0 for the admin-added company as soon as it is free",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "all four completed through PC6",
+    "ok": true,
+    "detail": "4/4"
+  },
+  {
+    "name": "the contact form opened on PC6 for the right visitor",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "ba8647: phases 0-6 in order, each its full length",
+    "ok": true,
+    "detail": "phases 0,1,2,3,4,5,6; played 26,19,27,27,27,27,27"
+  },
+  {
+    "name": "f8c566: phases 0-6 in order, each its full length",
+    "ok": true,
+    "detail": "phases 0,1,2,3,4,5,6; played 26,19,27,27,27,27,27"
+  },
+  {
+    "name": "9bf882: phases 0-6 in order, each its full length",
+    "ok": true,
+    "detail": "phases 0,1,2,3,4,5,6; played 26,19,27,27,27,27,27"
+  },
+  {
+    "name": "never two stations for one visitor, never the laptop held after Phase 0",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "PCs used at the same time (max)",
+    "ok": true,
+    "detail": "4"
+  },
+  {
+    "name": "no page errors",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "no failed show API calls",
+    "ok": true,
+    "detail": ""
+  }
+]

@@ -1,6 +1,6 @@
 /**
- * The laptop's film in multi-screen mode: this visitor's introduction - Welcome and Phase 0 (the first part of the
- * film's first scene) of the same film engine and plan as the single-screen kiosk.
+ * The laptop's film in multi-screen mode: this visitor's introduction - Welcome and Phase 0 (the film's first scene,
+ * its own slide since Round 14) of the same film engine and plan as the single-screen kiosk.
  *
  * 1. queues the visitor (its own session record) and takes the laptop for its introduction;
  * 2. the visitor's own clock (backend) moves the film; pause / resume / Prev / Next act on this visitor only;
@@ -31,11 +31,12 @@ interface Props {
   onAbort: () => void;
 }
 
-/** the six stage lengths exactly as the film will play them, or null when this is not the caption-led master film */
+/** the seven scene lengths exactly as the film will play them, or null when this is not the caption-led master film */
 export function stageDurations(p: CustomerPresentationContent): number[] | null {
   const plan = (p.film_timeline as { plan?: FilmPlan } | undefined)?.plan;
   const scenes = p.film_timeline?.scenes || [];
-  const captions = !!plan && (plan as any).delivery === 'captions' && scenes.length === 6 && plan.scenes?.length === 6 &&
+  // Round 14: seven scenes, one per screen (the laptop's Welcome + Phase 0, then Phases 1-6 on PC1-PC6)
+  const captions = !!plan && (plan as any).delivery === 'captions' && scenes.length === 7 && plan.scenes?.length === 7 &&
     scenes.every((s) => s.validation_status === 'CAPTIONS');
   if (!captions) return null;
   const items = conductorScenes(scenes, plan!, true);
@@ -89,11 +90,6 @@ export const ControllerFilm: React.FC<Props> = ({ client, presentation, isMuted,
     () => ({
       position: () => clientRef.current.position(sid),
       isLocal: (i: number) => i === 0,
-      // the laptop plays the first scene up to the end of Phase 0; PC1 plays (and speaks) the rest of it
-      endOf: (i: number) => {
-        const d = clientRef.current.session(sid)?.durations;
-        return i === 0 && d && d.length === 7 ? d[0] : Infinity;
-      },
       pause: () => void clientRef.current.pause(sid).catch(() => {}),
       resume: () => void clientRef.current.resume(sid).catch(() => {}),
       // no Prev / Next on the visitor-facing laptop: the introduction is ended or replayed only from an employee's
@@ -106,7 +102,7 @@ export const ControllerFilm: React.FC<Props> = ({ client, presentation, isMuted,
   );
 
   if (!durations) {
-    // not the six-stage master film: nothing to distribute, the film plays here as on the kiosk
+    // not the seven-scene master film: nothing to distribute, the film plays here as on the kiosk
     return (
       <CinematicFilmScreen presentation={presentation} onProceedToEngagement={onComplete} onProceedToQA={onProceedToQA}
         onFilmComplete={onComplete} isMuted={isMuted} onToggleMute={onToggleMute} />

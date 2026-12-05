@@ -21,6 +21,8 @@
  * 7. Background preloading of upcoming audio assets
  */
 
+import { backendApiUrl } from './backendUrl';
+
 export type GlobalAudioState =
   | 'IDLE'
   | 'PREPARING'
@@ -281,7 +283,7 @@ class GlobalAudioManager {
     const known = this.preparedNarrations.get(url);
     if (known) return known;
     const job = (async () => {
-      const res = await fetch(url, { headers: { Accept: 'audio/wav,audio/*;q=0.9' } });
+      const res = await fetch(backendApiUrl(url), { headers: { Accept: 'audio/wav,audio/*;q=0.9' } });
       if (!res.ok) throw new Error(`narration HTTP ${res.status}`);
       const blob = await res.blob();
       if (blob.size < 500) throw new Error('narration file is empty');
@@ -427,7 +429,7 @@ class GlobalAudioManager {
     }
 
     try {
-      const res = await fetch(audioUrl, {
+      const res = await fetch(backendApiUrl(audioUrl), {
         method: 'GET',
         headers: { Accept: 'audio/wav,audio/*;q=0.9' },
       });
@@ -495,7 +497,7 @@ class GlobalAudioManager {
         playableSrc = this.preloadedBlobs.get(audioUrl)!;
       } else {
         try {
-          const res = await fetch(audioUrl, {
+          const res = await fetch(backendApiUrl(audioUrl), {
             method: 'GET',
             headers: { Accept: 'audio/wav,audio/*;q=0.9' },
             signal,
@@ -675,7 +677,7 @@ class GlobalAudioManager {
       const sentence = sentences[i];
 
       // Synthesize sentence audio
-      const res = await fetch('/api/v1/tts/synthesize', {
+      const res = await fetch(backendApiUrl('/api/v1/tts/synthesize'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -727,7 +729,7 @@ class GlobalAudioManager {
           reject(e);
         };
 
-        audio.src = data.audio_url;
+        audio.src = backendApiUrl(data.audio_url);
         audio.play().catch(reject);
       });
     }
@@ -798,7 +800,7 @@ class GlobalAudioManager {
     }
 
     try {
-      const res = await fetch('/api/v1/tts/status', {
+      const res = await fetch(backendApiUrl('/api/v1/tts/status'), {
         method: 'GET',
         headers: { Accept: 'application/json' },
       });

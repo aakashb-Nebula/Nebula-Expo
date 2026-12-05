@@ -1,5 +1,6 @@
 import { contactError, type ContactData } from '../components/screens/ContactForm';
 import axios from 'axios';
+import { backendApiUrl } from './backendUrl';
 import {
   CompanySearchItem,
   DomainChoice,
@@ -14,7 +15,7 @@ import {
   MasterPrepareResult,
 } from '../types/visitor';
 
-const API_BASE = import.meta.env.VITE_API_URL || '/api/v1/visitor';
+const API_BASE = import.meta.env.VITE_API_URL || backendApiUrl('/api/v1/visitor');
 
 export const apiClient = axios.create({
   baseURL: API_BASE,
@@ -139,8 +140,15 @@ export const visitorApi = {
     const res = await apiClient.get('/sectors', { timeout: 6000 });
     return res.data.sectors || [];
   },
+  /** Round 15: record the visitor's own narration lines (name, business) in the background while they decide */
+  warmVoice: async (companyId?: string, companyName?: string): Promise<void> => {
+    await apiClient.post('/voice/warm', { company_id: companyId || undefined, company_name: companyName || undefined }, { timeout: 4000 });
+  },
+
   prepareMaster: async (sessionId: string, sectorId?: string, subsector?: string, companyName?: string): Promise<MasterPrepareResult> => {
-    const res = await apiClient.post('/presentation/prepare', { session_id: sessionId, sector_id: sectorId, subsector, company_name: companyName || undefined });
+    // Final round: returns as soon as the presentation is planned; its narration is recorded on the server and the
+    // status endpoint reports it ready only when every line is recorded (FilmPreparationScreen waits for that)
+    const res = await apiClient.post('/presentation/prepare', { session_id: sessionId, sector_id: sectorId, subsector, company_name: companyName || undefined }, { timeout: 45000 });
     return res.data;
   },
 
@@ -201,7 +209,7 @@ export const visitorApi = {
   // 13. Visitor contact form ("Let's Stay Connected"; replaces the star rating). Validated again on the server;
   // a 422 comes back field by field. (The old /feedback endpoint stays on the server for older records.)
   submitContact: async (sessionId: string, data: ContactData): Promise<{ message: string; contact_id: string }> => {
-    const r = await fetch('/api/v1/visitor/contact', {
+    const r = await fetch(backendApiUrl('/api/v1/visitor/contact'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...data, session_id: sessionId }),
@@ -213,7 +221,8 @@ export const visitorApi = {
   // 14. Logo proxy helper
   getProxiedLogoUrl: (rawUrl?: string | null) => {
     if (!rawUrl) return null;
-    if (rawUrl.startsWith('/') || rawUrl.startsWith('data:')) return rawUrl;
+    if (rawUrl.startsWith('data:')) return rawUrl;
+    if (rawUrl.startsWith('/')) return backendApiUrl(rawUrl);
     return `${API_BASE}/logo/proxy?url=${encodeURIComponent(rawUrl)}`;
   },
 };

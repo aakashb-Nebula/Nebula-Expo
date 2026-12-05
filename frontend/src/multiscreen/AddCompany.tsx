@@ -48,12 +48,19 @@ export const AddCompany: React.FC<{ client: ShowClient; admin: boolean }> = ({ c
   /** prepared: wait for the presentation, then queue the visitor for the laptop */
   const queue = async (id: string, name: string) => {
     setBusy('Preparing the presentation…');
-    for (let i = 0; i < 90; i++) {
+    // Final round: ready only once its narration is recorded (a company presented for the first time takes longer);
+    // a visitor is never queued with a presentation that is not prepared
+    let ready = false;
+    for (let i = 0; i < 260 && !ready; i++) {
       const st = await visitorApi.getPresentationStatus(id).catch(() => null);
-      if (st && (st.is_ready || st.status === 'READY' || st.status === 'PARTIAL')) break;
-      if (st?.status === 'FAILED') throw new Error(st.error_message || 'The presentation could not be prepared.');
-      await new Promise((r) => setTimeout(r, 700));
+      if (st && (st.is_ready || st.status === 'READY' || st.status === 'PARTIAL')) ready = true;
+      else if (st?.status === 'FAILED') throw new Error((st as { message?: string }).message || st.error_message || 'The presentation could not be prepared.');
+      else {
+        if (st && (st as { message?: string }).message) setBusy(`${(st as { message?: string }).message}…`);
+        await new Promise((r) => setTimeout(r, 700));
+      }
     }
+    if (!ready) throw new Error('The presentation is still being prepared. Please try again in a moment.');
     setBusy('Adding to the queue…');
     await client.register(id);
     setMsg({ ok: true, text: `${name} is queued for the laptop; Phase 0 starts there as soon as it is free.` });

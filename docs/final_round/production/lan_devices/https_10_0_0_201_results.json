@@ -1,0 +1,57 @@
+[
+  {
+    "name": "https_10_0_0_201: secure context is true",
+    "ok": true,
+    "detail": "{\"secure\":true,\"md\":true,\"proto\":\"https:\"}"
+  },
+  {
+    "name": "https_10_0_0_201: API calls succeed (no CORS / mixed-content / network failures)",
+    "ok": true,
+    "detail": "1 calls to 10.0.0.201:4173"
+  },
+  {
+    "name": "https_10_0_0_201: camera opens and delivers frames",
+    "ok": true,
+    "detail": "fake_device_0 1280x720"
+  },
+  {
+    "name": "https_10_0_0_201: microphone available to voice identification (no microphone error)",
+    "ok": true,
+    "detail": "none"
+  },
+  {
+    "name": "https_10_0_0_201: microphone stream with real input signal",
+    "ok": true,
+    "detail": "{\"ok\":true,\"label\":\"Fake Default Audio Input\",\"state\":\"live\",\"rms\":0.3245}"
+  },
+  {
+    "name": "https_10_0_0_201: camera stream stopped when leaving the camera screen",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "https_10_0_0_201: no page errors on the kiosk",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "https_10_0_0_201: display PC connects (WebSocket)",
+    "ok": true,
+    "detail": "undation Ready for the next visitor DISPLAY PC 1 · CONNECTED"
+  },
+  {
+    "name": "https_10_0_0_201: phone: employee NKL2 signs in and sees the live dashboard",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "https_10_0_0_201: phone: shows Reconnecting while the laptop backend is down and reconnects by itself (no reload)",
+    "ok": true,
+    "detail": "before=online; reconnecting shown=true; backend back after 1.6 s; phone online 1.9 s later"
+  },
+  {
+    "name": "https_10_0_0_201: phone-size /controller renders and is live (admin here because the request comes from the laptop itself)",
+    "ok": true,
+    "detail": "data-admin=true"
+  }
+]

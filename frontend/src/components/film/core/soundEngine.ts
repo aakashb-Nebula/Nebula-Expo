@@ -15,6 +15,7 @@
  * The sounds are rendered by frontend/scripts/build_film_audio.py (public/audio/*.ogg).
  */
 import { globalAudioManager } from '../../../services/globalAudioManager';
+import { backendApiUrl } from '../../../services/backendUrl';
 
 const DB = (d: number) => Math.pow(10, d / 20);
 
@@ -303,7 +304,7 @@ class FilmSound {
     if (!ctx || !url) return Promise.resolve(null);
     let job = this.vjob.get(url);
     if (!job) {
-      job = fetch(url)
+      job = fetch(backendApiUrl(url))
         .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
         .then((b) => ctx.decodeAudioData(b))
         .then((buf) => {

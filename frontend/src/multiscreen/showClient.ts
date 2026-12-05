@@ -11,6 +11,7 @@
  *   the server decides what that employee may do.
  */
 import { useEffect, useMemo, useState } from 'react';
+import { backendApiUrl, backendWsOrigin } from '../services/backendUrl';
 import type { FilmPosition } from './link';
 
 export type SessionState =
@@ -155,16 +156,17 @@ export const STATE_LABELS: Record<SessionState, string> = {
 const API = '/api/v1/show';
 
 /**
- * The visitor's timeline has one part per screen: the laptop (Welcome + Phase 0) and PC1..PC6 (Phase 1..6). The film
- * has six scenes; its first scene is Welcome + Phase 0 + Phase 1, so the laptop and PC1 play the two halves of it.
+ * The visitor's timeline has one part per screen: the laptop (Welcome + Phase 0) and PC1..PC6 (Phase 1..6). Round 14:
+ * the film has seven independent scenes, one per screen (Phase 0 and Phase 1 are no longer two halves of one scene),
+ * so a timeline part and a film scene are the same thing.
  */
 export function filmDurations(durations: number[]): number[] {
-  return durations.length === 7 ? [durations[0] + durations[1], ...durations.slice(2)] : durations;
+  return durations;
 }
 
-/** the film scene a timeline part plays (laptop and PC1: scene 0; PC k >= 2: scene k-1) */
-export function sceneOfStage(stage: number, parts = 7): number {
-  return parts === 7 ? Math.max(0, stage - 1) : stage;
+/** the film scene a timeline part plays: the laptop scene 0 (Welcome + Phase 0), PC k scene k (Phase k) */
+export function sceneOfStage(stage: number): number {
+  return stage;
 }
 
 export function stageAt(durations: number[], elapsed: number): [number, number] {
@@ -277,7 +279,7 @@ export class ShowClient {
   async post<T = ShowSnapshot>(path: string, body: unknown = {}): Promise<T> {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (this.employee) headers['X-Nebula-Employee'] = this.employee;
-    const r = await fetch(`${API}/${path}`, { method: 'POST', headers, body: JSON.stringify(body) });
+    const r = await fetch(backendApiUrl(`${API}/${path}`), { method: 'POST', headers, body: JSON.stringify(body) });
     const data = await r.json().catch(() => ({}));
     if (!r.ok) {
       const err = new ShowError(data?.detail || `Request failed (${r.status})`);
@@ -353,7 +355,7 @@ export class ShowClient {
   async get<T>(path: string): Promise<T> {
     const headers: Record<string, string> = {};
     if (this.employee) headers['X-Nebula-Employee'] = this.employee;
-    const r = await fetch(`${API}/${path}`, { headers });
+    const r = await fetch(backendApiUrl(`${API}/${path}`), { headers });
     const data = await r.json().catch(() => ({}));
     if (!r.ok) {
       const err = new ShowError(data?.detail || `Request failed (${r.status})`);
@@ -367,13 +369,12 @@ export class ShowClient {
 
   private connect() {
     if (this.closed) return;
-    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
     const q = new URLSearchParams({ role: this.role });
     if (this.screen) q.set('screen', this.screen);
     if (this.employee) q.set('employee', this.employee);
     let ws: WebSocket;
     try {
-      ws = new WebSocket(`${proto}://${location.host}${API}/ws?${q}`);
+      ws = new WebSocket(`${backendWsOrigin()}${API}/ws?${q}`);
     } catch {
       this.scheduleRetry();
       return;

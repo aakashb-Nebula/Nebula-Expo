@@ -1,0 +1,15 @@
+{
+ "i": 28,
+ "sector": "manufacturing",
+ "subsector": "construction",
+ "sector_name": "Manufacturing, Engineering & EPC",
+ "subsector_name": "Construction, EPC & building products",
+ "visitor": "SIMTA",
+ "visitor_kind": "directory company (search + YES)",
+ "started": "2026-12-04T06:38:59.214Z",
+ "failures": [],
+ "notes": [],
+ "error": "TimeoutError: Waiting failed: 120000ms exceeded\n    at new WaitTask (file:///D:/NEBULA/nebula-intelligence-evolution/frontend/node_modules/puppeteer-core/lib/puppeteer/common/WaitTask.js:50:34)\n    at IsolatedWorld.waitForFunction (file:///D:/NEBULA/nebula-intelligence-evolution/frontend/node_modules/puppeteer-core/lib/puppeteer/api/Realm.js:49:26)\n    at CdpFrame.waitForFunction (file:///D:/NEBULA/nebula-intelligence-evolution/frontend/node_modules/puppeteer-core/lib/puppeteer/api/Frame.js:585:43)\n    at CdpFrame.<anonymous> (file:///D:/NEBULA/nebula-intelligence-evolution/frontend/node_modules/puppeteer-core/lib/puppeteer/util/decorators.js:101:27)\n    at CdpPage.waitForFunction (file:///D:/NEBULA/nebula-intelligence-evolution/frontend/node_modules/puppeteer-core/lib/puppeteer/api/Page.js:1547:37)\n    at runCombo (C:\\Users\\AAKASH\\AppData\\Local\\Temp\\claude\\4d8295ea92c3d58c\\baf58261-8764-4d98-b560-c2696099ade6\\scratchpad\\r15_sectors.cjs:166:15)\n    at async C:\\Users\\AAKASH\\AppData\\Local\\Temp\\claude\\4d8295ea92c3d58c\\baf58261-8764-4d98-b560-c2696099ade6\\scratchpad\\r15_sectors.cjs:346:5",
+ "passed": false,
+ "finished": "2026-12-04T06:41:02.383Z"
+}

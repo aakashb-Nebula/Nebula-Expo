@@ -308,7 +308,7 @@ export const VoiceIdentificationModal: React.FC<VoiceIdentificationModalProps> =
           {(!isSupported || speechError) && (
             <div className="p-3 rounded-xl bg-nebula-plum/40 border border-nebula-blush/30 text-nebula-blush text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 text-nebula-blush" />
-              <span>Microphone unavailable or blocked. Please switch to manual search.</span>
+              <span data-testid="voice-mic-error">{speechError || 'Microphone unavailable or blocked. Please switch to manual search.'}</span>
             </div>
           )}
 

@@ -1,0 +1,206 @@
+[
+ {
+  "at": 0.3,
+  "heard": 1.0,
+  "first_word_err": -0.3,
+  "text": "Welcome to NEBULA ECI. What follows is industry context, not a claim about you."
+ },
+ {
+  "at": 7.1,
+  "heard": 1.0,
+  "first_word_err": 0.28,
+  "text": "Phase Zero starts with the business itself: what you do, and the outcomes that matter."
+ },
+ {
+  "at": 12.64,
+  "heard": 1.0,
+  "first_word_err": -0.04,
+  "text": "Here, the daily work spans procurement & inventory and quality & inspection."
+ },
+ {
+  "at": 18.05,
+  "heard": 1.0,
+  "first_word_err": -0.07,
+  "text": "That's why we put outcomes first, and technology second. The objective is business value, not AI adoption."
+ },
+ {
+  "at": 26.85,
+  "heard": 1.0,
+  "first_word_err": -0.31,
+  "text": "Phase One: build the digital foundation."
+ },
+ {
+  "at": 29.95,
+  "heard": 1.0,
+  "first_word_err": -0.01,
+  "text": "Every step creates data, but in separate systems."
+ },
+ {
+  "at": 35.19,
+  "heard": 1.0,
+  "first_word_err": -0.05,
+  "text": "Phase One joins it up: first unify the data, then connect the work."
+ },
+ {
+  "at": 39.98,
+  "heard": 0.5,
+  "first_word_err": 0.36,
+  "text": "Simplify, standardise, digitise, automate, then agentify."
+ },
+ {
+  "at": 45.85,
+  "heard": 1.0,
+  "first_word_err": -0.31,
+  "text": "Phase Two is about knowledge, and today it's scattered."
+ },
+ {
+  "at": 50.73,
+  "heard": 1.0,
+  "first_word_err": -0.87,
+  "text": "Think of CAD drawings, revision register and CNC setup sheets."
+ },
+ {
+  "at": 54.87,
+  "heard": 1.0,
+  "first_word_err": 0.31,
+  "text": "ECI reads each document and pulls out the facts that matter."
+ },
+ {
+  "at": 58.9,
+  "heard": 1.0,
+  "first_word_err": 0.02,
+  "text": "Then it connects documents, machines and processes into one knowledge graph."
+ },
+ {
+  "at": 63.47,
+  "heard": 1.0,
+  "first_word_err": 0.05,
+  "text": "Every answer points back to its source, and respects who may see what."
+ },
+ {
+  "at": 67.63,
+  "heard": 1.0,
+  "first_word_err": -0.03,
+  "text": "So this becomes the brain for every agent."
+ },
+ {
+  "at": 72.85,
+  "heard": 1.0,
+  "first_word_err": 0.05,
+  "text": "Phase Three puts that knowledge into people's hands. Imagine a colleague who needs an answer: they simply ask the assistant, in plain words."
+ },
+ {
+  "at": 80.92,
+  "heard": 0.86,
+  "first_word_err": null,
+  "text": "It searches approved company knowledge, and answers with its sources, ready to be checked."
+ },
+ {
+  "at": 85.9,
+  "heard": 1.0,
+  "first_word_err": 0.02,
+  "text": "And every team gets its own assistant."
+ },
+ {
+  "at": 90.38,
+  "heard": 1.0,
+  "first_word_err": -0.16,
+  "text": "Every answer comes back with its source."
+ },
+ {
+  "at": 93.91,
+  "heard": 0.86,
+  "first_word_err": -0.13,
+  "text": "But an assistant answers; people still decide."
+ },
+ {
+  "at": 99.85,
+  "heard": 1.0,
+  "first_word_err": -0.39,
+  "text": "In Phase Four, the answer becomes a task, and an agent picks it up, working step by step."
+ },
+ {
+  "at": 105.29,
+  "heard": 1.0,
+  "first_word_err": -0.27,
+  "text": "For example, the agent spots abnormal vibration on a machine and raises a work order."
+ },
+ {
+  "at": 111.02,
+  "heard": 1.0,
+  "first_word_err": -0.04,
+  "text": "Then it pauses. A person approves the critical step, before the work goes any further."
+ },
+ {
+  "at": 116.27,
+  "heard": 1.0,
+  "first_word_err": 0.01,
+  "text": "Once approved, it schedules the technician and reserves the spare parts."
+ },
+ {
+  "at": 120.58,
+  "heard": 1.0,
+  "first_word_err": -0.06,
+  "text": "The same pattern works for supplier risk, quality and inventory."
+ },
+ {
+  "at": 126.85,
+  "heard": 0.93,
+  "first_word_err": -0.25,
+  "text": "In Phase Five, agents for each area work side by side, in one operations centre."
+ },
+ {
+  "at": 132.51,
+  "heard": 1.0,
+  "first_word_err": -0.13,
+  "text": "Production, maintenance, energy and quality agents each work toward their own goal, and share what they see."
+ },
+ {
+  "at": 138.83,
+  "heard": 0.83,
+  "first_word_err": 0.31,
+  "text": "Owners, approvals and hand-offs stay visible, and exceptions go to people."
+ },
+ {
+  "at": 143.57,
+  "heard": 1.0,
+  "first_word_err": 0.35,
+  "text": "Agents coordinate; people decide."
+ },
+ {
+  "at": 146.73,
+  "heard": 1.0,
+  "first_word_err": 0.01,
+  "text": "The potential outcome: near-zero unplanned downtime, with the systems you already use."
+ },
+ {
+  "at": 153.85,
+  "heard": 1.0,
+  "first_word_err": 0.03,
+  "text": "Finally, Phase Six. A digital twin mirrors machines, material flow, production and energy."
+ },
+ {
+  "at": 159.73,
+  "heard": 1.0,
+  "first_word_err": -0.77,
+  "text": "You can model a new product, find the bottleneck, or test demand, all before committing."
+ },
+ {
+  "at": 164.63,
+  "heard": 1.0,
+  "first_word_err": -0.01,
+  "text": "It does need good history and validated models; otherwise, it guides discussion."
+ },
+ {
+  "at": 169.91,
+  "heard": 1.0,
+  "first_word_err": 0.03,
+  "text": "Seven phases, one journey, and each builds on the one before."
+ },
+ {
+  "at": 173.89,
+  "heard": 1.0,
+  "first_word_err": -0.01,
+  "text": "That's the transformation NEBULA enables. Let's explore what it could mean for you."
+ }
+]

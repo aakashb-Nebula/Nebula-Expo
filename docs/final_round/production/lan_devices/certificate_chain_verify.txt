@@ -1,0 +1,9 @@
+leaf.pem: OK
+X509v3 Subject Alternative Name: 
+    DNS:localhost, DNS:EDITH, DNS:edith.local, IP Address:127.0.0.1, IP Address:10.0.0.201, IP Address:192.168.242.11
+X509v3 Extended Key Usage: 
+    TLS Web Server Authentication
+X509v3 Basic Constraints: critical
+    CA:FALSE
+notBefore=Dec  5 07:30:24 2026 GMT
+notAfter=Jan  6 07:40:24 2028 GMT

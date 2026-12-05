@@ -1,0 +1,42 @@
+[
+ {
+  "name": "narration: caption clips are played in the presentation",
+  "ok": true,
+  "detail": "15 clips in 76 s (film)"
+ },
+ {
+  "name": "narration: every played clip is Kokoro af_sarah (from the recorded files themselves)",
+  "ok": true,
+  "detail": "af_sarah"
+ },
+ {
+  "name": "narration: every clip downloaded as a WAV",
+  "ok": true,
+  "detail": "26 responses"
+ },
+ {
+  "name": "narration: no line starts before the previous line has finished (same stage)",
+  "ok": true,
+  "detail": "0 overlaps"
+ },
+ {
+  "name": "narration: every line plays at its scheduled time (±0.35 s)",
+  "ok": true,
+  "detail": "max error 0.10 s"
+ },
+ {
+  "name": "narration: the story lines are spoken (not the captions)",
+  "ok": true,
+  "detail": "Welcome to NEBULA ECI. What follows is industry context, not a claim about you. | Phase Zero starts with the business itself: what you do, and the outcomes that matter. | Here, the daily work spans shipment planning and warehousing. | That's why we put outcomes first, and technology second. The objective is business value, not AI adoption."
+ },
+ {
+  "name": "narration: the voice continues across phases (scene changes)",
+  "ok": true,
+  "detail": "scenes 0,1,2,3"
+ },
+ {
+  "name": "narration: no page errors",
+  "ok": true,
+  "detail": ""
+ }
+]

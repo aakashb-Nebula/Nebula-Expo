@@ -4,6 +4,31 @@ import { LocalVoice, localVoiceSupported, VoiceResult } from './localVoice';
 /** Local Whisper on the NEBULA backend is the voice engine; the browser recogniser is only the fallback. */
 const wantLocal = () => localVoiceSupported() && (window as any).__NEBULA_SPEECH_ENGINE !== 'browser';
 
+/** Round 15: the visitor-facing reasons the microphone cannot be used (manual entry always stays available) */
+export const MIC_MESSAGES = {
+  insecure:
+    'Voice input is off on this connection: the browser allows the microphone only on a secure page (https) or on this computer’s own address (localhost). Please type your company name.',
+  denied: 'Microphone access is blocked in this browser. Please type your company name, or hold up a badge to the camera.',
+  noMic: 'No microphone detected. Camera badge scanning and search remain active.',
+} as const;
+
+/**
+ * Why the microphone cannot be used before asking for it: browsers block it on plain-http pages other than localhost
+ * (a LAN address such as http://192.168.x.x), and a visitor or staff member may have blocked it for this site. Asking
+ * anyway only produces the recogniser's "not-allowed" error, so the hook does not ask.
+ */
+export async function micBlockedReason(): Promise<keyof typeof MIC_MESSAGES | null> {
+  if (typeof window === 'undefined') return null;
+  if (window.isSecureContext === false) return 'insecure';
+  try {
+    const st = await (navigator as any).permissions?.query?.({ name: 'microphone' as PermissionName });
+    if (st?.state === 'denied') return 'denied';
+  } catch {
+    /* the Permissions API cannot tell: try the microphone */
+  }
+  return null;
+}
+
 // SpeechRecognition interface declarations for TypeScript
 interface IWindow extends Window {
   SpeechRecognition?: any;
@@ -29,6 +54,9 @@ export function useSpeechRecognition() {
   const [busy, setBusy] = useState(false);
   const [heard, setHeard] = useState<VoiceResult | null>(null);
   const localRef = useRef<LocalVoice | null>(null);
+  /** why the microphone cannot be used here, or null */
+  const [micBlocked, setMicBlocked] = useState<keyof typeof MIC_MESSAGES | null>(null);
+  const startRunRef = useRef(0);
 
   const clearRestartTimer = useCallback(() => {
     if (restartTimerRef.current) {
@@ -71,12 +99,16 @@ export function useSpeechRecognition() {
       };
 
       recognition.onerror = (event: any) => {
-        console.warn('Speech recognition error:', event.error);
-        if (event.error === 'not-allowed' || event.error === 'permission-denied') {
+        if (event.error === 'not-allowed' || event.error === 'permission-denied' || event.error === 'service-not-allowed') {
+          // never treated as an answer: listening stops, the reason is shown and typing stays available
           shouldListenRef.current = false;
-          setError('Microphone access was denied. You can hold a badge or type your company name.');
+          const why = window.isSecureContext === false ? 'insecure' : 'denied';
+          console.info(`[voice] microphone not available (${event.error}, ${why}); manual entry stays available`);
+          setMicBlocked(why);
+          setError(MIC_MESSAGES[why]);
           setIsListening(false);
         } else if (event.error === 'audio-capture') {
+          console.info('[voice] no microphone detected (audio-capture)');
           shouldListenRef.current = false;
           setError('No microphone detected. Camera badge scanning and search remain active.');
           setIsListening(false);
@@ -126,6 +158,7 @@ export function useSpeechRecognition() {
 
   const stopListening = useCallback(() => {
     shouldListenRef.current = false;
+    startRunRef.current++;
     if (localRef.current) {
       localRef.current.stop();
       localRef.current = null;
@@ -149,7 +182,23 @@ export function useSpeechRecognition() {
     setTranscript('');
     clearRestartTimer();
     shouldListenRef.current = true;
+    const run = ++startRunRef.current;
+    // Round 15: do not ask for a microphone the browser will refuse (that only raises "not-allowed"): say why instead
+    void micBlockedReason().then((why) => {
+      if (run !== startRunRef.current || !shouldListenRef.current) return; // stopped or restarted meanwhile
+      if (why) {
+        shouldListenRef.current = false;
+        setMicBlocked(why);
+        setError(MIC_MESSAGES[why]);
+        setIsListening(false);
+        return;
+      }
+      setMicBlocked(null);
+      begin();
+    });
+  }, [clearRestartTimer, engine]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const begin = () => {
     if (engine === 'local' && wantLocal()) {
       if (localRef.current) return;
       const lv = new LocalVoice({
@@ -166,11 +215,19 @@ export function useSpeechRecognition() {
           setTranscript(r.text);
           setUtterance((u) => ({ text: r.text, id: (u?.id ?? 0) + 1 }));
         },
-        onError: (msg, fatal) => {
+        onError: (msg, fatal, reason) => {
           if (!fatal) return;
           lv.stop();
           localRef.current = null;
           setIsListening(false);
+          if (reason === 'denied' || reason === 'no-mic') {
+            // the browser recogniser would be refused the same microphone: no second request, just the reason
+            shouldListenRef.current = false;
+            const why = reason === 'no-mic' ? 'noMic' : window.isSecureContext === false ? 'insecure' : 'denied';
+            setMicBlocked(why);
+            setError(MIC_MESSAGES[why]);
+            return;
+          }
           // the local engine cannot be used here: fall back to the browser recogniser when there is one
           if (recognitionRef.current) {
             setEngine('browser');
@@ -202,7 +259,7 @@ export function useSpeechRecognition() {
     } else {
       setError('Speech recognition is not supported in this browser. Please use keyboard search.');
     }
-  }, [clearRestartTimer, engine]);
+  };
 
   const resetTranscript = useCallback(() => {
     setTranscript('');
@@ -217,6 +274,8 @@ export function useSpeechRecognition() {
     startListening,
     stopListening,
     resetTranscript,
+    /** why the microphone cannot be used here ('insecure', 'denied', 'noMic'), or null */
+    micBlocked,
     /** 'local' (Whisper on this machine) or 'browser' (fallback) */
     engine,
     /** microphone level 0-1, speech detected, transcription running, and what the server understood */

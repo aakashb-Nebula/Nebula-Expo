@@ -11,6 +11,7 @@ Who may do what is decided here, on the server:
   as agreed for this exhibition). An employee controls only the visitors assigned to them. An employee entry marked
   "admin": true is also an admin (the admin application on another device).
 """
+import socket
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect
@@ -26,12 +27,33 @@ router = APIRouter(prefix="/show", tags=["Exhibition sessions"])
 LOOPBACK = {"127.0.0.1", "::1", "localhost", "::ffff:127.0.0.1"}
 
 
+def _is_local_laptop_origin(origin: str) -> bool:
+    """True when the request originated from this laptop itself (loopback or its own LAN interface IP)."""
+    if not origin:
+        return False
+    clean = origin.split("%")[0].strip()
+    if clean in LOOPBACK:
+        return True
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None):
+            addr = info[4][0].split("%")[0]
+            if clean == addr or (clean.startswith("::ffff:") and clean[7:] == addr):
+                return True
+    except OSError:
+        pass
+    return False
+
+
 def actor_of(request: Request) -> sm.Actor:
     host = request.client.host if request.client else ""
     fwd = request.headers.get("x-forwarded-for")
-    origin = fwd.split(",")[-1].strip() if fwd else host
+    # Final round: the forwarded address is believed only from the laptop's own proxy (Vite on this machine appends the
+    # device's real address last). Since LAN pages may call the backend directly (backendUrl.ts, backend on 0.0.0.0),
+    # a device could otherwise send "X-Forwarded-For: 127.0.0.1" itself and be taken for the laptop (admin).
+    via_local_proxy = host.split("%")[0] in LOOPBACK
+    origin = fwd.split(",")[-1].strip() if fwd and via_local_proxy else host
     emp = sm.show_manager.find_employee(request.headers.get("x-nebula-employee"))
-    return {"id": emp, "admin": origin in LOOPBACK or sm.show_manager.is_admin_id(emp)}
+    return {"id": emp, "admin": _is_local_laptop_origin(origin) or sm.show_manager.is_admin_id(emp)}
 
 
 async def _run(coro):
@@ -110,10 +132,10 @@ def _visitor_info(session_id: str) -> Dict[str, Any]:
     if not content:
         raise HTTPException(status_code=404, detail="This visitor's presentation is not prepared on the server.")
     try:
+        # always the current presentation (a session re-prepared for another company replaces its older copy)
         path = os.path.join(visitor_orchestrator.presentations_dir, f"{session_id}.json")
-        if not os.path.exists(path):
-            with open(path, "w", encoding="utf-8") as fh:
-                fh.write(content.model_dump_json())
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(content.model_dump_json())
     except Exception as exc:  # noqa: BLE001
         logger.warning("could not keep presentation %s on disk: %s", session_id, exc)
     dom = content.selected_domain if isinstance(content.selected_domain, dict) else {"id": content.selected_domain}

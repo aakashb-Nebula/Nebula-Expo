@@ -35,17 +35,17 @@ def test_factory_language_only_for_manufacturing(sid, sub):
     if sid == "manufacturing" and p["direction"]["world"] in ("machining", "foundry", "fluid", "textile", "electrical", "construction"):
         return
     assert "factory" not in text, sid
-    assert p["scenes"][5]["title"] == "Simulation & Optimisation"
-    assert p["scenes"][5]["payload"]["stage_title"] == "Simulation & Optimisation"
+    assert p["scenes"][-1]["title"] == "Simulation & Optimisation"
+    assert p["scenes"][-1]["payload"]["stage_title"] == "Simulation & Optimisation"
 
 
 @pytest.mark.parametrize("sid", ["healthcare", "education", "hospitality", "logistics", "tic", "agencies", "marketing"])
 def test_assistants_are_the_sectors_own_areas(sid):
     p = _plan(sid, None)
-    depts = [d["name"] for d in p["scenes"][2]["payload"]["departments"]]
+    depts = [d["name"] for d in p["scenes"][3]["payload"]["departments"]]
     ops = [o.replace(" and ", " & ") for o in lib.sector(sid)["industry"]["operations"][:3]]
     assert depts[:3] == ops and depts[3] == "HR"
-    assert "Engineering, quality, procurement" not in json.dumps(p["scenes"][2])
+    assert "Engineering, quality, procurement" not in json.dumps(p["scenes"][3])
 
 
 @pytest.mark.parametrize("sid,sub", [("tic", "tic"), ("agencies", "equipment_sales")])
@@ -58,10 +58,10 @@ def test_industrial_look_without_shop_floor_content(sid, sub):
 def test_visitor_given_name_addresses_the_visitor_to_the_end():
     p = _plan("healthcare", "hospitals", "ABC Clinic")
     assert "ABC Clinic" in p["scenes"][0]["captions"][0]["text"]
-    assert p["scenes"][5]["payload"]["name"] == "ABC Clinic"
-    assert "for ABC Clinic" in p["scenes"][5]["captions"][-1]["text"]
+    assert p["scenes"][6]["payload"]["name"] == "ABC Clinic"
+    assert "for ABC Clinic" in p["scenes"][6]["captions"][-1]["text"]
     nameless = _plan("healthcare", "hospitals", "")
-    assert nameless["scenes"][5]["payload"]["name"] == "Your organisation"
+    assert nameless["scenes"][6]["payload"]["name"] == "Your organisation"
 
 
 def test_every_combination_resolves_to_a_known_world_and_playbook_or_is_reported():

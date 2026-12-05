@@ -39,14 +39,15 @@ export const CINE = {
 const EASE = [0.2, 0.8, 0.2, 1] as const;
 
 /** Warm stage with a single pool of light. `glow` is a CSS colour; `at` is "x% y%". */
-export const CineStage: React.FC<{ glow?: string; at?: string; className?: string; children?: React.ReactNode; grain?: boolean }> = ({
+export const CineStage: React.FC<{ glow?: string; at?: string; className?: string; children?: React.ReactNode; grain?: boolean; bg?: string }> = ({
   glow = 'rgba(166,56,38,0.22)',
   at = '50% 42%',
   className = '',
   children,
   grain = true,
+  bg = CINE.bg,
 }) => (
-  <div className={`relative overflow-hidden ${className}`} style={{ background: CINE.bg }}>
+  <div className={`relative overflow-hidden ${className}`} style={{ background: bg }}>
     <div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(60% 55% at ${at}, ${glow}, transparent 70%)` }} />
     <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.55) 100%)' }} />
     {grain && <div className="pointer-events-none absolute inset-0 opacity-[0.06] mix-blend-overlay cine-grain" />}
@@ -68,7 +69,9 @@ export const KineticTitle: React.FC<{
   accent?: string;
   as?: 'h1' | 'h2' | 'h3';
   period?: boolean;
-}> = ({ parts, className = '', delay = 0.1, stagger = 0.07, accent = CINE.copper, as = 'h2', period = true }) => {
+  /** colour of the words that are not accented (default: the stage ink) */
+  ink?: string;
+}> = ({ parts, className = '', delay = 0.1, stagger = 0.07, accent = CINE.copper, as = 'h2', period = true, ink = '#f3efed' }) => {
   const words: { w: string; accent?: boolean }[] = [];
   parts.forEach((p) => p.text.split(/\s+/).filter(Boolean).forEach((w) => words.push({ w, accent: p.accent })));
   const Tag = as as any;
@@ -81,7 +84,7 @@ export const KineticTitle: React.FC<{
         <motion.span
           key={i}
           className="inline-block mr-[0.24em]"
-          style={{ color: x.accent ? accent : '#f3efed' }}
+          style={{ color: x.accent ? accent : ink }}
           initial={{ opacity: 0, y: '0.35em', filter: 'blur(8px)' }}
           animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
           transition={{ delay: delay + i * stagger, duration: 0.7, ease: EASE }}

@@ -76,62 +76,89 @@ flowchart TB
     Backend -.->|"HTTPS / WSS (Works Offline Too)"| Internet
 ```
 
-### Why Everything Connects Through One Port (`5173`)
-In [`frontend/vite.config.ts`](file:///d:/NEBULA/nebula-intelligence-evolution/frontend/vite.config.ts#L6-L20):
-- Vite binds `host: true` (`0.0.0.0`) on port **`5173`**, making it reachable from any PC or phone on the same Wi-Fi/LAN at `http://<laptop-ip>:5173`.
-- FastAPI binds **`127.0.0.1:8000`** (loopback only on the laptop).
-- Vite proxies every `/api/...` request (both REST calls and WebSocket upgrades with `ws: true`) to `NEBULA_BACKEND` (default `http://127.0.0.1:8000`).
-- **Security via `xfwd: true`:** Because every browser talks to Vite on port `5173`, `X-Forwarded-For` appends the connecting device's actual LAN IP. In [`backend/app/api/v1/show.py`](file:///d:/NEBULA/nebula-intelligence-evolution/backend/app/api/v1/show.py#L26-L35), `actor_of()` checks the origin IP so **only requests coming from the laptop itself (`127.0.0.1` / `::1`) or an employee marked `"admin": true` get admin powers** on `/controller`. A Display PC or regular phone cannot issue admin resets or read full visitor contact records.
-- **No CORS Issues on LAN:** Because every Display PC and phone loads its page and hits `/api/...` on the exact same `http://<laptop-ip>:5173` origin, browsers treat all REST calls and audio/logo assets as same-origin.
+### How the Devices Reach the Laptop (two modes, chosen by the address a page is opened at)
+- **On the laptop** (`http://localhost:5173`): every `/api` call and WebSocket goes through Vite's proxy (`frontend/vite.config.ts`, target `NEBULA_BACKEND`, default `http://127.0.0.1:8000`). The laptop is the admin.
+- **Other device, plain http** (`http://<laptop>:5173`): the page calls the backend **directly** at `http://<same host>:8000` (`frontend/src/services/backendUrl.ts`). The backend must listen on `0.0.0.0:8000` and port 8000 must be open. No IP is written anywhere: the backend address is derived from the address the page was opened at, so a new IP needs no code change. Camera and microphone are **not available** in this mode (browser rule, below).
+- **Other device, https** (`https://<laptop>:5173`, after Step 3b): every call and WebSocket goes through Vite's same-origin proxy, so only port 5173 is needed. Camera and microphone work.
+- **CORS**: any private-network address (10.x, 172.16-31.x, 192.168.x) or the laptop's name (`EDITH`, `edith.local`) on ports 5173/4173 is allowed (`backend/app/main.py` `_LAN_ORIGIN_REGEX`); public websites are refused. No laptop IP is configured anywhere.
+- **Admin**: requests from the laptop itself (loopback or its own LAN address) or with an employee ID marked `"admin": true`. The `X-Forwarded-For` address is believed only when it comes from the laptop's own proxy; a device calling `:8000` directly cannot claim to be the laptop by sending that header.
 
 ---
 
 ## 3. How to Connect & Start the Laptop + 6 Displays + Phones
 
-### Step 1 — Allow Port `5173` Through Windows Firewall (One-Time Setup)
-On the Central Laptop, set the Wi-Fi/Ethernet profile to **Private**, then open TCP port `5173` as Administrator ([`docs/MULTI_SCREEN.md`](file:///d:/NEBULA/nebula-intelligence-evolution/docs/MULTI_SCREEN.md#L154-L157)):
+### Step 0 — After Any Network Change, Run the Check (read-only)
 ```powershell
-New-NetFirewallRule -DisplayName "NEBULA ECI displays" -Direction Inbound -Protocol TCP -LocalPort 5173 -Action Allow -Profile Private
+powershell -ExecutionPolicy Bypass -File frontend\scripts\exhibition-network.ps1
 ```
-Find the laptop's LAN IP (`ipconfig` -> IPv4 Address, e.g., `192.168.1.50`).
+It prints the laptop's current addresses (Ethernet and Wi-Fi), the exact URLs for PC1-PC6 and the phones, whether :5173 and :8000 listen on the LAN, each adapter's network profile, the firewall rules, and whether the HTTPS certificate covers the current addresses. Fix anything marked **FIX** or **CHECK**.
+
+All seven screens and the phones must use **the same address of the laptop, on the network they are actually connected to** (Ethernet and Wi-Fi are different networks with different addresses). Prefer the laptop's **name** (`https://EDITH:5173`, Windows PCs): it does not change when the IP does.
+
+### Step 1 — Network Profile and Firewall (one-time per network)
+- Set the exhibition network (Ethernet and/or Wi-Fi) to **Private** (Settings > Network & internet > the adapter > Private).
+- Windows' first-run prompt created program rules for `node.exe` and `python.exe` **for the profile that was active then only** (on this laptop: Public). On a network of the other profile the displays cannot connect. Add port rules for the Private profile once, as Administrator:
+```powershell
+powershell -ExecutionPolicy Bypass -File frontend\scripts\exhibition-network.ps1 -OpenFirewall
+# = New-NetFirewallRule ... -LocalPort 5173 / 8000 -Direction Inbound -Action Allow -Profile Private
+```
+(8000 is needed only while devices use plain http; with https everything goes through 5173.)
 
 ### Step 2 — Start Backend & Frontend on the Central Laptop
-Run in two terminals inside `d:\NEBULA\nebula-intelligence-evolution`:
+Two terminals inside `d:\NEBULA\nebula-intelligence-evolution` (restart both after every code update: the backend does not reload by itself):
 ```powershell
-# Terminal 1 — FastAPI Backend (loopback only)
+# Terminal 1 - FastAPI backend, reachable on the LAN (http mode calls it directly)
 cd backend
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 
-# Terminal 2 — Vite Server & LAN Proxy (exposed on port 5173)
+# Terminal 2 - Vite (http, or https automatically when frontend/certs/nebula-lan.pfx exists)
 cd frontend
 npm run dev
 ```
-Open two browser windows/tabs on the Laptop:
-- **Visitor Check-In Screen:** `http://localhost:5173/`
-- **Admin Monitor (`/controller`):** `http://localhost:5173/controller`
+Keep the laptop **plugged in**: on battery the narrator voice (Kokoro) runs about 15x slower (measured 2026-12-04/05: 0.2x real time on mains, 3.3x on battery), so a company presented for the first time waits much longer.
+
+On the laptop: visitor screen `http://localhost:5173/`, admin `http://localhost:5173/controller`.
 
 ### Step 3 — Open Each of the 6 Display PCs
-Launch Chrome in kiosk mode on each display PC (replacing `<laptop-ip>` with the laptop's IPv4):
+| Display PC | URL (`<laptop>` = its name, e.g. EDITH, or its IP on that network) | Phase |
+|---|---|---|
+| **PC 1** | `https://<laptop>:5173/display/phase-1` | Phase 1 · Digital Foundation |
+| **PC 2** | `https://<laptop>:5173/display/phase-2` | Phase 2 · Enterprise Knowledge Layer |
+| **PC 3** | `https://<laptop>:5173/display/phase-3` | Phase 3 · Internal AI Assistants |
+| **PC 4** | `https://<laptop>:5173/display/phase-4` | Phase 4 · Agentic Workflows |
+| **PC 5** | `https://<laptop>:5173/display/phase-5` | Phase 5 · Multi-Agent Centre |
+| **PC 6** | `https://<laptop>:5173/display/phase-6` | Phase 6 + takeoff + contact form |
 
-| Display PC | URL | Fixed Phase Shown | Default Duration |
-|---|---|---|---|
-| **PC 1** | `http://<laptop-ip>:5173/display/phase-1` | Phase 1 · Digital Foundation | `15s` (`FILM_PHASE1_SECONDS`) |
-| **PC 2** | `http://<laptop-ip>:5173/display/phase-2` | Phase 2 · Enterprise Knowledge Layer | `27s` (`FILM_DISPLAY_PHASE_SECONDS`) |
-| **PC 3** | `http://<laptop-ip>:5173/display/phase-3` | Phase 3 · Internal AI Assistants | `27s` |
-| **PC 4** | `http://<laptop-ip>:5173/display/phase-4` | Phase 4 · Agentic Workflows | `27s` |
-| **PC 5** | `http://<laptop-ip>:5173/display/phase-5` | Phase 5 · Multi-Agent Centre | `27s` |
-| **PC 6** | `http://<laptop-ip>:5173/display/phase-6` | Phase 6 + Contact Form (*Let's Stay Connected*) | `27s` + form |
-
-Unattended Chrome launch command on each display PC ([`docs/MULTI_SCREEN.md`](file:///d:/NEBULA/nebula-intelligence-evolution/docs/MULTI_SCREEN.md#L158-L159)):
+(`http://` works too when HTTPS is not set up; display PCs do not need the camera.) Unattended Chrome on each PC:
 ```powershell
-chrome.exe --kiosk --autoplay-policy=no-user-gesture-required http://<laptop-ip>:5173/display/phase-1
+chrome.exe --kiosk --autoplay-policy=no-user-gesture-required https://<laptop>:5173/display/phase-1
 ```
-*(Display pages also request browser `navigator.wakeLock.request('screen')` automatically in [`DisplayScreen.tsx`](file:///d:/NEBULA/nebula-intelligence-evolution/frontend/src/multiscreen/DisplayScreen.tsx#L85-L97) to keep monitors awake.)*
+`--autoplay-policy=no-user-gesture-required` is required: a display PC is never touched, and without it Chrome keeps its narration silent until someone clicks.
 
-### Step 4 — Connect Employee Phones
-On any phone connected to the same exhibition Wi-Fi:
-- Open `http://<laptop-ip>:5173/employee`
-- Sign in with an employee ID from `backend/storage/processed/exhibition/employees.json` (defaults: `NKL1` through `NKL6`, no password required).
+### Step 3b — HTTPS: Camera and Microphone on Other Devices (one-time)
+Browsers give a page the camera and microphone only in a **secure context**: `https://…`, or `http://localhost` on the laptop itself. On `http://<laptop-ip>:5173` they do not exist ("Camera access is not supported by your browser", `NotAllowedError`); the app then says so and keeps typing and badge upload. This cannot be bypassed and is not.
+
+The setup uses a **local certificate authority**: each device trusts it once; the laptop's server certificate is re-issued from it after a network change, with nothing to reinstall on the devices.
+```powershell
+# on the laptop (first time: creates the CA; every time: issues the server certificate for localhost, the laptop's
+# name, name.local and its current IPs). -TrustHere also trusts the CA on the laptop (Windows asks to confirm).
+powershell -ExecutionPolicy Bypass -File frontend\scripts\make-lan-cert.ps1 -TrustHere
+cd frontend; npm run dev      # restart: Vite now serves https
+```
+Trust `frontend\certs\nebula-local-ca.cer` **once** on every device:
+- **Display PC (Windows)**, Administrator PowerShell: `Import-Certificate -FilePath .\nebula-local-ca.cer -CertStoreLocation Cert:\LocalMachine\Root` (Chrome and Edge use the Windows store).
+- **Android**: Settings > Security > Encryption & credentials > Install a certificate > CA certificate > `nebula-local-ca.cer`.
+- **iPhone / iPad**: open the `.cer` (AirDrop or mail) > Settings > Profile Downloaded > Install; then Settings > General > About > Certificate Trust Settings > turn on *NEBULA Exhibition Local CA*.
+- Never copy `nebula-lan.pfx` (server key) to another device. `frontend/certs/` is git-ignored. `NEBULA_HTTPS=0` turns HTTPS off.
+- New network or new IP: run `make-lan-cert.ps1` again (no `-TrustHere` needed) and restart Vite. The name-based URL stays valid.
+- Name resolution: Windows PCs on the same LAN usually resolve the laptop's name (`EDITH`); phones often do not resolve plain names. On phones use the IP shown by Step 0, or `edith.local` where the phone supports mDNS (recent iOS; Android varies).
+
+**Speech recognition**: voice identification records the microphone in the page and transcribes on the laptop (Deepgram streaming when configured, otherwise local `faster-whisper` via `/visitor/voice/transcribe`), so it does not depend on the browser's own Web Speech API (which exists only in Chrome, Edge and Safari). Tested so far: Chrome only (headless, fake microphone, 2026-12-05); Edge should behave the same; Safari and Firefox are untested.
+
+### Step 4 — Connect Employee and Admin Phones
+- Employees: `https://<laptop>:5173/employee` (or `http://` without HTTPS), sign in with an ID from `backend/storage/processed/exhibition/employees.json` (`NKL1` ... `NKL6`).
+- Admin on a phone: `https://<laptop>:5173/controller`, enter an employee ID marked `"admin": true` in `employees.json` (set on the laptop's admin page). Without it a phone sees the controller read-only.
+- Phones show *Reconnecting…* when the laptop is unreachable and reconnect by themselves (measured: about 2 s after the backend is back).
 
 ---
 

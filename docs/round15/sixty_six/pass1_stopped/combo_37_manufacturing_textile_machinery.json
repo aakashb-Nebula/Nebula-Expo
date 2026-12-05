@@ -1,0 +1,15 @@
+{
+ "i": 37,
+ "sector": "manufacturing",
+ "subsector": "textile_machinery",
+ "sector_name": "Manufacturing, Engineering & EPC",
+ "subsector_name": "Textile machinery, components & instruments",
+ "visitor": "Arkavan Systems",
+ "visitor_kind": "typed name (sector + sub-sector chosen)",
+ "started": "2026-12-04T07:06:08.632Z",
+ "failures": [],
+ "notes": [],
+ "error": "TimeoutError: Waiting for selector `[data-testid=\"sector-select\"]` failed\n    at CSSQueryHandler.waitFor (file:///D:/NEBULA/nebula-intelligence-evolution/frontend/node_modules/puppeteer-core/lib/puppeteer/common/QueryHandler.js:211:46)\n    at async CdpFrame.waitForSelector (file:///D:/NEBULA/nebula-intelligence-evolution/frontend/node_modules/puppeteer-core/lib/puppeteer/api/Frame.js:546:21)\n    at async CdpPage.waitForSelector (file:///D:/NEBULA/nebula-intelligence-evolution/frontend/node_modules/puppeteer-core/lib/puppeteer/api/Page.js:1487:20)\n    at async runCombo (C:\\Users\\AAKASH\\AppData\\Local\\Temp\\claude\\4d8295ea92c3d58c\\baf58261-8764-4d98-b560-c2696099ade6\\scratchpad\\r15_sectors.cjs:172:7)\n    at async C:\\Users\\AAKASH\\AppData\\Local\\Temp\\claude\\4d8295ea92c3d58c\\baf58261-8764-4d98-b560-c2696099ade6\\scratchpad\\r15_sectors.cjs:346:5",
+ "passed": false,
+ "finished": "2026-12-04T07:06:43.027Z"
+}

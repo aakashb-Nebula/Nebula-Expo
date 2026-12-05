@@ -1,0 +1,438 @@
+{
+ "SID": "6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+ "logs": {
+  "laptop": [
+   {
+    "key": "0|0@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/48fa5b18ba9ab49a5e188a374869666625f155b5f2344d6e12ba091abe6eb1d3.wav",
+    "offset": 0,
+    "at": 12.5825,
+    "dur": 4.79
+   },
+   {
+    "key": "0|0@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/48fa5b18ba9ab49a5e188a374869666625f155b5f2344d6e12ba091abe6eb1d3.wav",
+    "offset": 2.271661710739136,
+    "at": 12.607100000023841,
+    "dur": 4.79
+   },
+   {
+    "key": "0|1@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/0ce586e69a9a91521cf026344f44bf01b929e7de7018fe5b165d67b01f654982.wav",
+    "offset": 0,
+    "at": 16.26289999997616,
+    "dur": 7.592666666666666
+   },
+   {
+    "key": "0|2@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/05c338324f7480da1c90f9b293a06c38386a3a0fa9bf5cbba574b7d1d2d03546.wav",
+    "offset": 0,
+    "at": 24.3625,
+    "dur": 5.874666666666666
+   },
+   {
+    "key": "0|3@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/9fb23af9ce79752328317ba8f8818bc16955481e725e817bff13915a278f4e23.wav",
+    "offset": 0,
+    "at": 30.712700000047683,
+    "dur": 4.008666666666667
+   }
+  ],
+  "phase-1": [
+   {
+    "key": "1|0@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/fb46e57541a15dffddf716100e19a808b15fead381a2776c82b058a17d70dea3.wav",
+    "offset": 2.586688418984413,
+    "at": 52.233699999928476,
+    "dur": 7.422
+   },
+   {
+    "key": "1|1@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/48f7325dcbf6c81e39efd35a036c4e1e2f245b60ba022322c926bd9a507a1f91.wav",
+    "offset": 0,
+    "at": 57.471699999928475,
+    "dur": 3.518
+   },
+   {
+    "key": "1|2@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/6c4964e0be7761f2c2ce2377719ffca5ef1d92237a5621bfde498829e1310a9f.wav",
+    "offset": 0,
+    "at": 61.4875,
+    "dur": 5.162625
+   }
+  ],
+  "phase-2": [
+   {
+    "key": "2|0@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/d4d8c64ad9942d666007508e0bba9745e2eaaacd1cb40eb589579487f9912636.wav",
+    "offset": 2.1216973507404324,
+    "at": 69.256,
+    "dur": 5.416666666666667
+   },
+   {
+    "key": "2|1@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/bc89a8cbbb839922a0c9b47ea94ee07ac86298d02bdcd0587797577e340b6f5b.wav",
+    "offset": 0,
+    "at": 72.83659999990464,
+    "dur": 3.764
+   },
+   {
+    "key": "2|2@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/75de0ce0e2e9cfdd692d4097bd5f10f345398c196e56b2dcd7a591ba42859f04.wav",
+    "offset": 0,
+    "at": 76.98429999995231,
+    "dur": 2.8453333333333335
+   },
+   {
+    "key": "2|3@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/34c92b94316775156a255f91e2a31fc06484f50e780a7df88a53fd3fd807c00d.wav",
+    "offset": 0,
+    "at": 80.80019999992848,
+    "dur": 3.5393333333333334
+   },
+   {
+    "key": "2|4@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/09828e8e8df6b46e20e064e631a7c366c23128f13cde5329f901152d5c5aa1b8.wav",
+    "offset": 0,
+    "at": 84.69959999990463,
+    "dur": 3.518
+   },
+   {
+    "key": "2|5@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/12d827e07477765d005d0364dea3ade96e201230ffc392820b22dea6f2c42e6e.wav",
+    "offset": 0,
+    "at": 88.63429999995232,
+    "dur": 3.7
+   }
+  ],
+  "phase-3": [
+   {
+    "key": "3|0@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/42a1ffa21ddc6ba7c87421662aed4aa0bc92e2b45ca046bba5bd201df594de2d.wav",
+    "offset": 1.934941311955452,
+    "at": 94.6875,
+    "dur": 3.4226666666666667
+   },
+   {
+    "key": "3|1@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/c60bbbfe3c93153f98ee5ad60ae1f8d8499e201bbad0d4ae511bb25115fc47ed.wav",
+    "offset": 0,
+    "at": 96.89980000007152,
+    "dur": 3.528
+   },
+   {
+    "key": "3|2@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/e2ed9baa0532209f69445f451e55beacf6a7625a8b0be42bdca5813a7852ed97.wav",
+    "offset": 0,
+    "at": 101.18260000002384,
+    "dur": 6.553333333333334
+   },
+   {
+    "key": "3|3@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/7231b7c39d5b943fbad65543d41669286b0a681b431c0ba5c56fe27b1f072dcc.wav",
+    "offset": 0,
+    "at": 108.11530000007153,
+    "dur": 2.8026666666666666
+   },
+   {
+    "key": "3|4@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/e78c1eda0b13addac2d0759f9c69a83138ab2b79bcc3bb0bb2fa4f73a6693b19.wav",
+    "offset": 0,
+    "at": 111.59860000002384,
+    "dur": 6.313958333333333
+   }
+  ],
+  "phase-4": [
+   {
+    "key": "4|0@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/df6ffc317e698d34f89b80b586804f50dd29ff6543c6f71ae1e5ea89cb9e4755.wav",
+    "offset": 2.1409865535497663,
+    "at": 119.81889999997615,
+    "dur": 3.3059583333333333
+   },
+   {
+    "key": "4|1@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/553bdef623664591b894af5eec8ea151beb55a2a46ec2d665dc98f5a704a328e.wav",
+    "offset": 0,
+    "at": 121.58719999992847,
+    "dur": 7.059333333333333
+   },
+   {
+    "key": "4|2@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/c2814dbf35ba6c855388c693a5bdda447d22503e2dae18710a56b7263ee01cbe.wav",
+    "offset": 0,
+    "at": 129.058,
+    "dur": 3.7
+   },
+   {
+    "key": "4|3@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/e125148ff6a3b25ba7e963b958bf6d9566d703f9a981fc54ecd74a1133eac3c9.wav",
+    "offset": 0,
+    "at": 133.1795,
+    "dur": 3.838
+   },
+   {
+    "key": "4|4@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/42178761e30646bab560e3b02ee992fdffd98fc6ae299b0949bcb4ee63ceb83d.wav",
+    "offset": 0,
+    "at": 137.44339999997615,
+    "dur": 5.480666666666667
+   }
+  ],
+  "phase-5": [
+   {
+    "key": "5|0@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/097bcf3aa84058531738faf05271658811c6ca5a96f18b0ee5bb9d363c64ac5d.wav",
+    "offset": 2.060772250056267,
+    "at": 144.51330000007152,
+    "dur": 4.500625
+   },
+   {
+    "key": "5|1@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/5098b16a048bcc600146306972b9061a50b8c5d959ace21e2740dc631da62b9c.wav",
+    "offset": 0,
+    "at": 147.444,
+    "dur": 5.011333333333333
+   },
+   {
+    "key": "5|2@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/85c44a96d30e6c09e6a7b85ff61968ecad87c13c215a3b6aa77b852be79c07a2.wav",
+    "offset": 0,
+    "at": 152.9442000000477,
+    "dur": 4.210625
+   },
+   {
+    "key": "5|3@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/284f2b1ebe6eb73ae922f80900645070af60ad6677b2e4eb9e09edd53e0dbd1a.wav",
+    "offset": 0,
+    "at": 157.65090000009536,
+    "dur": 2.494
+   },
+   {
+    "key": "5|4@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/17d2b3eecb6ab7b9f99fe3f8568a106a165da13fa2fd11cca7a580ab4c7e7f33.wav",
+    "offset": 0,
+    "at": 160.8445,
+    "dur": 6.779333333333334
+   }
+  ],
+  "phase-6": [
+   {
+    "key": "6|0@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/63e5c5f3e30565d0061e58b79060063dbd1757262632de2acb7bd371c594ae34.wav",
+    "offset": 2.289180149793625,
+    "at": 169.22460000002386,
+    "dur": 5.006
+   },
+   {
+    "key": "6|1@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/0fbee51fecac71221169b20154489fcd240e908db2c33e0f475c3672f4ed23fe.wav",
+    "offset": 0,
+    "at": 172.34860000002385,
+    "dur": 4.510625
+   },
+   {
+    "key": "6|2@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/72cf044003e58661ff7af71dab47ebd88921a559e4b5bdcc4279a54073c60446.wav",
+    "offset": 0,
+    "at": 177.31480000007153,
+    "dur": 4.392666666666667
+   },
+   {
+    "key": "6|3@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/d3f06e2d960b67aa8bab248594fb8eea0658a1a08a2ecc82f7b16cd107aaf123.wav",
+    "offset": 0,
+    "at": 182.12970000004768,
+    "dur": 3.465333333333333
+   },
+   {
+    "key": "6|4@6cb90463-6af7-4ea9-9a25-9e319f451cd5",
+    "url": "/api/v1/tts/audio/b179c0ed8b3e199241cdbc2e3393fb0fe0311f6fd5f2f5578cd0952d7f37c83f.wav",
+    "offset": 0,
+    "at": 186.03230000007153,
+    "dur": 5.395333333333333
+   }
+  ]
+ },
+ "clips": [
+  [
+   {
+    "start": 0,
+    "dur": 4.79,
+    "text": "Welcome! It's wonderful to have you with us today. Let's see"
+   },
+   {
+    "start": 5.944,
+    "dur": 7.593,
+    "text": "Phase Zero begins with Bestomech Industries, in mechanical p"
+   },
+   {
+    "start": 14.031,
+    "dur": 5.875,
+    "text": "So, what should this business become in five years? Not an A"
+   },
+   {
+    "start": 20.391,
+    "dur": 4.009,
+    "text": "Picture the outcomes that matter. Outcomes first; technology"
+   }
+  ],
+  [
+   {
+    "start": 0,
+    "dur": 7.422,
+    "text": "Phase One builds the digital foundation. Today, every step's"
+   },
+   {
+    "start": 7.931,
+    "dur": 3.518,
+    "text": "So Phase One joins it all up, in one industrial data lake."
+   },
+   {
+    "start": 11.958,
+    "dur": 5.163,
+    "text": "One step at a time: simplify, standardise, digitise, automat"
+   }
+  ],
+  [
+   {
+    "start": 0,
+    "dur": 5.417,
+    "text": "Phase Two starts with a familiar challenge: knowledge trappe"
+   },
+   {
+    "start": 5.78,
+    "dur": 3.764,
+    "text": "Think of CAD drawings, revision register and CNC setup sheet"
+   },
+   {
+    "start": 9.918,
+    "dur": 2.845,
+    "text": "ECI reads each one, and pulls out the key facts."
+   },
+   {
+    "start": 13.734,
+    "dur": 3.539,
+    "text": "It links documents, machines and processes into one graph."
+   },
+   {
+    "start": 17.636,
+    "dur": 3.518,
+    "text": "Every answer points back to its source, and respects permiss"
+   },
+   {
+    "start": 21.577,
+    "dur": 3.7,
+    "text": "This becomes the brain for every assistant and agent that fo"
+   }
+  ],
+  [
+   {
+    "start": 0,
+    "dur": 3.423,
+    "text": "In Phase Three, a colleague asks the assistant, in plain wor"
+   },
+   {
+    "start": 4.223,
+    "dur": 3.528,
+    "text": "It searches approved company knowledge, and answers with its"
+   },
+   {
+    "start": 8.509,
+    "dur": 6.553,
+    "text": "And it isn't just one assistant. Engineering, quality, procu"
+   },
+   {
+    "start": 15.447,
+    "dur": 2.803,
+    "text": "Each team asks, and every answer shows its source."
+   },
+   {
+    "start": 18.92,
+    "dur": 6.314,
+    "text": "But an assistant only answers; it doesn't act. People still "
+   }
+  ],
+  [
+   {
+    "start": 0,
+    "dur": 3.306,
+    "text": "In Phase Four, an agent picks up the task, step by step."
+   },
+   {
+    "start": 3.924,
+    "dur": 7.059,
+    "text": "For example, the agent spots abnormal vibration on a machine"
+   },
+   {
+    "start": 11.393,
+    "dur": 3.7,
+    "text": "Then it stops at the critical step, and waits for a person t"
+   },
+   {
+    "start": 15.512,
+    "dur": 3.838,
+    "text": "Once approved, it schedules the technician and reserves the "
+   },
+   {
+    "start": 19.76,
+    "dur": 5.481,
+    "text": "The same pattern serves supplier risk, quality and inventory"
+   }
+  ],
+  [
+   {
+    "start": 0,
+    "dur": 4.501,
+    "text": "In Phase Five, the agents work side by side, in one operatio"
+   },
+   {
+    "start": 5.002,
+    "dur": 5.011,
+    "text": "Production, maintenance, energy and quality agents each have"
+   },
+   {
+    "start": 10.494,
+    "dur": 4.211,
+    "text": "Owners, approvals and hand-offs stay visible; exceptions go "
+   },
+   {
+    "start": 15.206,
+    "dur": 2.494,
+    "text": "When goals conflict, a person makes the call."
+   },
+   {
+    "start": 18.39,
+    "dur": 6.779,
+    "text": "The potential outcome: near-zero unplanned downtime, with th"
+   }
+  ],
+  [
+   {
+    "start": 0,
+    "dur": 5.006,
+    "text": "Finally, Phase Six: a digital twin of machines, material flo"
+   },
+   {
+    "start": 5.436,
+    "dur": 4.511,
+    "text": "You could model a new product, find the bottleneck, or test "
+   },
+   {
+    "start": 10.397,
+    "dur": 4.393,
+    "text": "It needs good history and validated models, or it only guide"
+   },
+   {
+    "start": 15.22,
+    "dur": 3.465,
+    "text": "Seven phases, one journey, each building on the one before."
+   },
+   {
+    "start": 19.125,
+    "dur": 5.395,
+    "text": "That's what NEBULA can enable for Bestomech Industries, thro"
+   }
+  ]
+ ]
+}

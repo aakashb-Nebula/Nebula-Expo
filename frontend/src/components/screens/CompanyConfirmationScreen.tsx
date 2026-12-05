@@ -98,6 +98,8 @@ export const CompanyConfirmationScreen: React.FC<CompanyConfirmationScreenProps>
     utterance,
     startListening,
     stopListening,
+    error: micError,
+    micBlocked,
   } = useSpeechRecognition();
 
   // Hands-free voice recognition: activate immediately on confirmation screen
@@ -274,7 +276,11 @@ export const CompanyConfirmationScreen: React.FC<CompanyConfirmationScreenProps>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-nebula-sage"></span>
             </span>
             <Mic className="w-3.5 h-3.5 text-nebula-sage" />
-            <span>Say <strong>"Yes"</strong> to continue or <strong>"No"</strong> to choose again</span>
+            {micBlocked ? (
+              <span>Tap <strong>Yes</strong> to continue or <strong>No</strong> to choose again</span>
+            ) : (
+              <span>Say <strong>"Yes"</strong> to continue or <strong>"No"</strong> to choose again</span>
+            )}
             {autoAdvance && (
               <>
                 <span className="text-nebula-slate">·</span>
@@ -285,6 +291,12 @@ export const CompanyConfirmationScreen: React.FC<CompanyConfirmationScreenProps>
               </>
             )}
           </div>
+          {micError && (
+            // Round 15: a blocked microphone is said plainly (never taken as an answer); the buttons still work
+            <p className="text-[11px] text-nebula-blush max-w-md text-center" data-testid="confirm-mic-error">
+              {micError}
+            </p>
+          )}
           {heardReply && (
             <p className="text-[11px] text-nebula-coolgrey" data-testid="confirm-heard-reply">
               Heard “{heardReply}”: please say yes or no, or tap a button.
@@ -306,6 +318,7 @@ export const CompanyConfirmationScreen: React.FC<CompanyConfirmationScreenProps>
         {/* Actions */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
           <button
+            data-testid="confirm-no"
             onClick={() => {
               stopListening();
               decide(onBack);
@@ -317,6 +330,7 @@ export const CompanyConfirmationScreen: React.FC<CompanyConfirmationScreenProps>
           </button>
 
           <button
+            data-testid="confirm-yes"
             onClick={() => {
               stopListening();
               decide(onConfirm);

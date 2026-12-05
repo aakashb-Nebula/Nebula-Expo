@@ -71,3 +71,6 @@ frontend/film-lab/plans/
 # Assistant & reference videos (>100MB exceeds GitHub push limit)
 .claude/
 reference-videos/
+
+# LAN HTTPS certificate for the exhibition (private key: never commit)
+frontend/certs/

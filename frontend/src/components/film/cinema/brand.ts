@@ -1,5 +1,6 @@
 import { FootageReel } from './footage';
 import { loadNebAssets } from '../../../mascot/neb';
+import { backendApiUrl } from '../../../services/backendUrl';
 /**
  * Brand handling: load the company's real logo, derive the brand colour from its ink, and reveal the mark
  * in a way that belongs to the company's industry (liquid fill for pumps, molten pour for foundries, ...).
@@ -17,11 +18,12 @@ const imageCache = new Map<string, Promise<HTMLImageElement | null>>();
 
 /** images are loaded once per kiosk session and reused by every film (logos, NEBULA and ECI marks) */
 function loadImage(src: string, timeoutMs = 6000): Promise<HTMLImageElement | null> {
-  const hit = imageCache.get(src);
+  const resolved = backendApiUrl(src);
+  const hit = imageCache.get(resolved);
   if (hit) return hit;
-  const job = loadImageOnce(src, timeoutMs);
-  imageCache.set(src, job);
-  job.then((img) => !img && imageCache.delete(src)); // a failed load may be tried again
+  const job = loadImageOnce(resolved, timeoutMs);
+  imageCache.set(resolved, job);
+  job.then((img) => !img && imageCache.delete(resolved)); // a failed load may be tried again
   return job;
 }
 

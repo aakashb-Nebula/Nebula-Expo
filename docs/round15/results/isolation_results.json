@@ -1,0 +1,27 @@
+[
+ {
+  "name": "“New Visitor” in the middle of a line: the previous visitor’s voice stops (within 0.4 s)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "the new visitor hears only their own clips (no clip of the previous session)",
+  "ok": true,
+  "detail": "0|0@e60451f7-74f9-4a81-a89c-e89d2a95e21c 0|1@e60451f7-74f9-4a81-a89c-e89d2a95e21c 0|2@e60451f7-74f9-4a81-a89c-e89d2a95e21c 0|3@e60451f7-74f9-4a81-a89c-e89d2a95e21c 1|0@e60451f7-74f9-4a81-a89c-e89d2a95e21c"
+ },
+ {
+  "name": "the new visitor’s welcome names the new visitor",
+  "ok": true,
+  "detail": "Welcome! It's wonderful to have the team from Kestrel Valley Foods with us today. Let's explore how technology can help your business move forward."
+ },
+ {
+  "name": "no line of the new visitor is played twice (no duplicate narration)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "isolation: no page errors",
+  "ok": true,
+  "detail": ""
+ }
+]

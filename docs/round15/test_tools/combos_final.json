@@ -1,0 +1,536 @@
+[
+ {
+  "sector": "agri",
+  "sub": null,
+  "sector_name": "Agriculture and Agri-tech",
+  "sub_name": null,
+  "has_subs": true,
+  "typed": "Zentrix Polymers"
+ },
+ {
+  "sector": "agri",
+  "sub": "farming",
+  "sector_name": "Agriculture and Agri-tech",
+  "sub_name": "Farming, plantations, forestry & FPOs",
+  "has_subs": true,
+  "typed": "Arkavan Systems"
+ },
+ {
+  "sector": "agri",
+  "sub": "agro_processing",
+  "sector_name": "Agriculture and Agri-tech",
+  "sub_name": "Agro-processing",
+  "has_subs": true,
+  "company": "Apex Coco"
+ },
+ {
+  "sector": "agri",
+  "sub": "agri_equipment",
+  "sector_name": "Agriculture and Agri-tech",
+  "sub_name": "Agri equipment",
+  "has_subs": true,
+  "typed": "Bluecrest Holdings"
+ },
+ {
+  "sector": "agri",
+  "sub": "agritech",
+  "sector_name": "Agriculture and Agri-tech",
+  "sub_name": "Agri-tech & agri-biotech",
+  "has_subs": true,
+  "typed": "Orvian Labs"
+ },
+ {
+  "sector": "education",
+  "sub": null,
+  "sector_name": "Education and Research Institutions",
+  "sub_name": null,
+  "has_subs": true,
+  "typed": "Kestrel Valley Foods"
+ },
+ {
+  "sector": "education",
+  "sub": "schools_colleges",
+  "sector_name": "Education and Research Institutions",
+  "sub_name": "Schools, colleges & universities",
+  "has_subs": true,
+  "company": "Charitham"
+ },
+ {
+  "sector": "education",
+  "sub": "training_labs",
+  "sector_name": "Education and Research Institutions",
+  "sub_name": "Training, coaching & research labs",
+  "has_subs": true,
+  "typed": "Arkavan Systems"
+ },
+ {
+  "sector": "general",
+  "sub": null,
+  "sector_name": "Your organisation",
+  "sub_name": null,
+  "has_subs": false,
+  "typed": "Meridian Lakeside"
+ },
+ {
+  "sector": "healthcare",
+  "sub": null,
+  "sector_name": "Healthcare & Medtech",
+  "sub_name": null,
+  "has_subs": true,
+  "typed": "Bluecrest Holdings"
+ },
+ {
+  "sector": "healthcare",
+  "sub": "hospitals",
+  "sector_name": "Healthcare & Medtech",
+  "sub_name": "Hospitals & clinics",
+  "has_subs": true,
+  "company": "Lime Health Studio"
+ },
+ {
+  "sector": "healthcare",
+  "sub": "wellness",
+  "sector_name": "Healthcare & Medtech",
+  "sub_name": "Healthcare & wellness services",
+  "has_subs": true,
+  "typed": "Kestrel Valley Foods"
+ },
+ {
+  "sector": "healthcare",
+  "sub": "medtech",
+  "sector_name": "Healthcare & Medtech",
+  "sub_name": "MedTech",
+  "has_subs": true,
+  "company": "AMEYRA GLOBAL PRIVATE LIMITED"
+ },
+ {
+  "sector": "hospitality",
+  "sub": null,
+  "sector_name": "Hospitality, F&B & Retail",
+  "sub_name": null,
+  "has_subs": true,
+  "typed": "Arkavan Systems"
+ },
+ {
+  "sector": "hospitality",
+  "sub": "retail_stores",
+  "sector_name": "Hospitality, F&B & Retail",
+  "sub_name": "Retail stores",
+  "has_subs": true,
+  "company": "T10 Decors"
+ },
+ {
+  "sector": "hospitality",
+  "sub": "jewellery",
+  "sector_name": "Hospitality, F&B & Retail",
+  "sub_name": "Jewellery & silverware",
+  "has_subs": true,
+  "typed": "Bluecrest Holdings"
+ },
+ {
+  "sector": "hospitality",
+  "sub": "hospitality_travel",
+  "sector_name": "Hospitality, F&B & Retail",
+  "sub_name": "Hospitality, resorts & travel",
+  "has_subs": true,
+  "company": "GOIMOMI HOLIDAYS"
+ },
+ {
+  "sector": "hospitality",
+  "sub": "food_beverage",
+  "sector_name": "Hospitality, F&B & Retail",
+  "sub_name": "Food & beverage",
+  "has_subs": true,
+  "typed": "Kestrel Valley Foods"
+ },
+ {
+  "sector": "it-saas",
+  "sub": null,
+  "sector_name": "Financial Services, FinTech & IT",
+  "sub_name": null,
+  "has_subs": true,
+  "typed": "Zentrix Polymers"
+ },
+ {
+  "sector": "it-saas",
+  "sub": "it_software",
+  "sector_name": "Financial Services, FinTech & IT",
+  "sub_name": "IT, software & cloud services",
+  "has_subs": true,
+  "typed": "Arkavan Systems"
+ },
+ {
+  "sector": "it-saas",
+  "sub": "finance_wealth",
+  "sector_name": "Financial Services, FinTech & IT",
+  "sub_name": "Financial services & wealth management",
+  "has_subs": true,
+  "company": "Safebox"
+ },
+ {
+  "sector": "logistics",
+  "sub": null,
+  "sector_name": "Logistics, Supply Chain & Fleet",
+  "sub_name": null,
+  "has_subs": true,
+  "typed": "Bluecrest Holdings"
+ },
+ {
+  "sector": "logistics",
+  "sub": "warehousing",
+  "sector_name": "Logistics, Supply Chain & Fleet",
+  "sub_name": "Warehousing & logistics parks",
+  "has_subs": true,
+  "company": "Rezilianz LLC"
+ },
+ {
+  "sector": "manufacturing",
+  "sub": null,
+  "sector_name": "Manufacturing, Engineering & EPC",
+  "sub_name": null,
+  "has_subs": true,
+  "typed": "Kestrel Valley Foods"
+ },
+ {
+  "sector": "manufacturing",
+  "sub": "textiles",
+  "sector_name": "Manufacturing, Engineering & EPC",
+  "sub_name": "Textiles, garments, footwear & protective clothing",
+  "has_subs": true,
+  "company": "VEEKA"
+ },
+ {
+  "sector": "manufacturing",
+  "sub": "machining",
+  "sector_name": "Manufacturing, Engineering & EPC",
+  "sub_name": "Precision engineering, machining & components",
+  "has_subs": true,
+  "typed": "Arkavan Systems"
+ },
+ {
+  "sector": "manufacturing",
+  "sub": "machinery",
+  "sector_name": "Manufacturing, Engineering & EPC",
+  "sub_name": "Industrial machinery & equipment",
+  "has_subs": true,
+  "company": "Suriya Equipments"
+ },
+ {
+  "sector": "manufacturing",
+  "sub": "plastics_packaging",
+  "sector_name": "Manufacturing, Engineering & EPC",
+  "sub_name": "Plastics, rubber, paper & packaging",
+  "has_subs": true,
+  "typed": "Bluecrest Holdings"
+ },
+ {
+  "sector": "manufacturing",
+  "sub": "construction",
+  "sector_name": "Manufacturing, Engineering & EPC",
+  "sub_name": "Construction, EPC & building products",
+  "has_subs": true,
+  "typed": "Orvian Labs",
+  "note": "SIMTA (directory) has two entries with the same name: confirmation refuses it as ambiguous (existing behaviour); a typed name is used"
+ },
+ {
+  "sector": "manufacturing",
+  "sub": "electrical",
+  "sector_name": "Manufacturing, Engineering & EPC",
+  "sub_name": "Electrical & electronics",
+  "has_subs": true,
+  "typed": "Kestrel Valley Foods"
+ },
+ {
+  "sector": "manufacturing",
+  "sub": "automation",
+  "sector_name": "Manufacturing, Engineering & EPC",
+  "sub_name": "Industrial automation & robotics",
+  "has_subs": true,
+  "company": "Janatics"
+ },
+ {
+  "sector": "manufacturing",
+  "sub": "engineering_design",
+  "sector_name": "Manufacturing, Engineering & EPC",
+  "sub_name": "Engineering design & services",
+  "has_subs": true,
+  "typed": "Arkavan Systems"
+ },
+ {
+  "sector": "manufacturing",
+  "sub": "foundry",
+  "sector_name": "Manufacturing, Engineering & EPC",
+  "sub_name": "Foundry & castings",
+  "has_subs": true,
+  "company": "Sun Alloys"
+ },
+ {
+  "sector": "manufacturing",
+  "sub": "pumps",
+  "sector_name": "Manufacturing, Engineering & EPC",
+  "sub_name": "Pumps & motors",
+  "has_subs": true,
+  "typed": "Bluecrest Holdings"
+ },
+ {
+  "sector": "manufacturing",
+  "sub": "metals",
+  "sector_name": "Manufacturing, Engineering & EPC",
+  "sub_name": "Metals & fabrication",
+  "has_subs": true,
+  "company": "BALU FABS"
+ },
+ {
+  "sector": "manufacturing",
+  "sub": "other_manufacturing",
+  "sector_name": "Manufacturing, Engineering & EPC",
+  "sub_name": "Other manufacturing",
+  "has_subs": true,
+  "typed": "Kestrel Valley Foods"
+ },
+ {
+  "sector": "manufacturing",
+  "sub": "renewable",
+  "sector_name": "Manufacturing, Engineering & EPC",
+  "sub_name": "Renewable energy & energy storage",
+  "has_subs": true,
+  "company": "VC Green"
+ },
+ {
+  "sector": "manufacturing",
+  "sub": "textile_machinery",
+  "sector_name": "Manufacturing, Engineering & EPC",
+  "sub_name": "Textile machinery, components & instruments",
+  "has_subs": true,
+  "typed": "Arkavan Systems"
+ },
+ {
+  "sector": "manufacturing",
+  "sub": "automotive_components",
+  "sector_name": "Manufacturing, Engineering & EPC",
+  "sub_name": "Automotive, aerospace & defence components",
+  "has_subs": true,
+  "company": "SKYX AEROSPACE PRIVATE LIMITED",
+  "cold": true
+ },
+ {
+  "sector": "manufacturing",
+  "sub": "chemicals",
+  "sector_name": "Manufacturing, Engineering & EPC",
+  "sub_name": "Chemicals & surface treatment",
+  "has_subs": true,
+  "typed": "Bluecrest Holdings"
+ },
+ {
+  "sector": "manufacturing",
+  "sub": "printing",
+  "sector_name": "Manufacturing, Engineering & EPC",
+  "sub_name": "Printing & publishing",
+  "has_subs": true,
+  "company": "Qortxpro TechAdvisory Pvt Ltd",
+  "cold": true
+ },
+ {
+  "sector": "marketing",
+  "sub": null,
+  "sector_name": "Marketing Communications and Digital Media Agencies",
+  "sub_name": null,
+  "has_subs": true,
+  "typed": "Kestrel Valley Foods"
+ },
+ {
+  "sector": "marketing",
+  "sub": "advertising",
+  "sector_name": "Marketing Communications and Digital Media Agencies",
+  "sub_name": "Advertising & digital marketing",
+  "has_subs": true,
+  "company": "fivegrid",
+  "cold": true
+ },
+ {
+  "sector": "marketing",
+  "sub": "creative_studios",
+  "sector_name": "Marketing Communications and Digital Media Agencies",
+  "sub_name": "Creative & design studios",
+  "has_subs": true,
+  "typed": "Arkavan Systems"
+ },
+ {
+  "sector": "marketing",
+  "sub": "film_video",
+  "sector_name": "Marketing Communications and Digital Media Agencies",
+  "sub_name": "Film & video production",
+  "has_subs": true,
+  "company": "NOTEBOOK FILMVERSE"
+ },
+ {
+  "sector": "professional-services",
+  "sub": null,
+  "sector_name": "Professional & Business Services",
+  "sub_name": null,
+  "has_subs": true,
+  "typed": "Bluecrest Holdings"
+ },
+ {
+  "sector": "professional-services",
+  "sub": "business_services",
+  "sector_name": "Professional & Business Services",
+  "sub_name": "Professional & Business Services",
+  "has_subs": true,
+  "company": "Namma Office Pvt Ltd",
+  "cold": true
+ },
+ {
+  "sector": "professional-services",
+  "sub": "tax_advisory",
+  "sector_name": "Professional & Business Services",
+  "sub_name": "Professional & Business Services \u2013 Tax Advisory",
+  "has_subs": true,
+  "typed": "Kestrel Valley Foods"
+ },
+ {
+  "sector": "real-estate",
+  "sub": null,
+  "sector_name": "Real Estate & Property Development",
+  "sub_name": null,
+  "has_subs": true,
+  "typed": "Zentrix Polymers"
+ },
+ {
+  "sector": "real-estate",
+  "sub": "real_estate",
+  "sector_name": "Real Estate & Property Development",
+  "sub_name": "Real Estate & Property Development",
+  "has_subs": true,
+  "typed": "Arkavan Systems"
+ },
+ {
+  "sector": "energy-utilities",
+  "sub": null,
+  "sector_name": "Energy & Utilities",
+  "sub_name": null,
+  "has_subs": true,
+  "typed": "Meridian Lakeside"
+ },
+ {
+  "sector": "energy-utilities",
+  "sub": "energy",
+  "sector_name": "Energy & Utilities",
+  "sub_name": "Energy & Utilities (power generation / trading)",
+  "has_subs": true,
+  "typed": "Bluecrest Holdings"
+ },
+ {
+  "sector": "environmental-recycling",
+  "sub": null,
+  "sector_name": "Environmental Services & Recycling",
+  "sub_name": null,
+  "has_subs": true,
+  "typed": "Orvian Labs"
+ },
+ {
+  "sector": "environmental-recycling",
+  "sub": "environmental",
+  "sector_name": "Environmental Services & Recycling",
+  "sub_name": "Environmental Services & Recycling",
+  "has_subs": true,
+  "typed": "Kestrel Valley Foods"
+ },
+ {
+  "sector": "mining",
+  "sub": null,
+  "sector_name": "Mining & Natural Resources",
+  "sub_name": null,
+  "has_subs": true,
+  "typed": "Zentrix Polymers"
+ },
+ {
+  "sector": "mining",
+  "sub": "mining",
+  "sector_name": "Mining & Natural Resources",
+  "sub_name": "Mining & Natural Resources",
+  "has_subs": true,
+  "typed": "Arkavan Systems"
+ },
+ {
+  "sector": "tic",
+  "sub": null,
+  "sector_name": "Testing, Inspection & Certification (TIC)",
+  "sub_name": null,
+  "has_subs": true,
+  "typed": "Meridian Lakeside"
+ },
+ {
+  "sector": "tic",
+  "sub": "tic",
+  "sector_name": "Testing, Inspection & Certification (TIC)",
+  "sub_name": "Testing, Inspection & Certification (TIC)",
+  "has_subs": true,
+  "typed": "Bluecrest Holdings"
+ },
+ {
+  "sector": "interior-design",
+  "sub": null,
+  "sector_name": "Interior Design & Fit-out",
+  "sub_name": null,
+  "has_subs": true,
+  "typed": "Orvian Labs"
+ },
+ {
+  "sector": "interior-design",
+  "sub": "interior",
+  "sector_name": "Interior Design & Fit-out",
+  "sub_name": "Interior Design & Fit-out",
+  "has_subs": true,
+  "typed": "Kestrel Valley Foods"
+ },
+ {
+  "sector": "automotive-aftermarket",
+  "sub": null,
+  "sector_name": "Automotive Aftermarket & Car-care Products",
+  "sub_name": null,
+  "has_subs": true,
+  "typed": "Zentrix Polymers"
+ },
+ {
+  "sector": "automotive-aftermarket",
+  "sub": "automotive",
+  "sector_name": "Automotive Aftermarket & Car-care Products",
+  "sub_name": "Automotive Aftermarket & Car-care Products",
+  "has_subs": true,
+  "typed": "Arkavan Systems"
+ },
+ {
+  "sector": "agencies",
+  "sub": null,
+  "sector_name": "Sales Agencies, Traders & Enterprise Sales",
+  "sub_name": null,
+  "has_subs": true,
+  "typed": "Meridian Lakeside"
+ },
+ {
+  "sector": "agencies",
+  "sub": "traders",
+  "sector_name": "Sales Agencies, Traders & Enterprise Sales",
+  "sub_name": "Traders, wholesalers & distributors",
+  "has_subs": true,
+  "typed": "Bluecrest Holdings"
+ },
+ {
+  "sector": "agencies",
+  "sub": "exporters",
+  "sector_name": "Sales Agencies, Traders & Enterprise Sales",
+  "sub_name": "Exporters & sourcing agents",
+  "has_subs": true,
+  "company": "DEAN TEXTILES BUYING SERVICE",
+  "cold": true
+ },
+ {
+  "sector": "agencies",
+  "sub": "equipment_sales",
+  "sector_name": "Sales Agencies, Traders & Enterprise Sales",
+  "sub_name": "Equipment sales & service",
+  "has_subs": true,
+  "typed": "Kestrel Valley Foods"
+ }
+]

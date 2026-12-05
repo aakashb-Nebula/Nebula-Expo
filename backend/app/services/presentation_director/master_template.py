@@ -22,7 +22,7 @@ import hashlib
 import json
 import pathlib
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from app.core.logging import get_logger
 from app.services import sector_library as lib
@@ -218,6 +218,7 @@ def build_master_plan(
                                     _operations(ctx), _finale(ctx)]
 
     _attach_statements(scenes, ctx)
+    scenes = _split_stage_one(scenes)
     for i, s in enumerate(scenes):
         s["scene_number"] = i + 1
         s["scene_id"] = f"S{i + 1:02d}-{s['kind'].upper().replace('_', '-')}"
@@ -228,6 +229,8 @@ def build_master_plan(
             s.setdefault(k, "")
         s.setdefault("elements", [])
         s.setdefault("industry_context", wd["label"])
+        # the story the narrator tells over this stage (Round 14: the narration leads, the captions follow it)
+        s["voice_script"] = voice_script(s, show_name)
     _transitions(scenes, wd["transition"])
 
     sector_name = S["name"]
@@ -275,7 +278,9 @@ from app.core.config import settings as _settings
 OPENING_SECONDS = float(_settings.FILM_WELCOME_SECONDS)
 PHASE0_SECONDS = float(_settings.FILM_PHASE0_SECONDS)
 PHASE1_SECONDS = float(_settings.FILM_PHASE1_SECONDS)
-STAGE_SECONDS = [OPENING_SECONDS + PHASE0_SECONDS + PHASE1_SECONDS] + [float(_settings.FILM_DISPLAY_PHASE_SECONDS)] * 5
+# Round 14: seven independent screens. The laptop plays the Welcome and Phase 0 as one scene, PC1 plays Phase 1 as its
+# own scene, PC2-PC6 play Phases 2-6 (about 180 s in all, approved by the owner)
+STAGE_SECONDS = [OPENING_SECONDS + PHASE0_SECONDS, PHASE1_SECONDS] + [float(_settings.FILM_DISPLAY_PHASE_SECONDS)] * 5
 FILM_SECONDS = round(sum(STAGE_SECONDS), 3)
 STAGE_TITLES = ["Define AI Goals + Build the Digital Foundation", "Create an Enterprise Knowledge Layer",
                 "Deploy Internal AI Assistants", "Agentic Workflows", "The Multi-Agent Centre", "The Factory AI Layer"]
@@ -287,7 +292,7 @@ SIMULATION_LINE_SITE = "Model the operation and test changes before making them.
 # Sectors whose work happens on a shop floor, plant or site: only these get the reference's machine and factory examples
 # (a testing lab or an equipment trader shares a visual world with machining, not its maintenance agent or digital twin).
 PRODUCTION_SECTORS = {"manufacturing", "mining", "energy-utilities"}
-STAGE_KINDS = ["welcome_foundation", "knowledge_flow", "phase3_assistant", "phase4_agents", "phase5_operations",
+STAGE_KINDS = ["welcome_foundation", "phase1_foundation", "knowledge_flow", "phase3_assistant", "phase4_agents", "phase5_operations",
                "simulation_finale"]
 # The film conductor's own timing (frontend filmConductor.ts leadOf / TAIL / FINAL_TAIL): picture before the first
 # caption and rest after the last one. The captions fill the stage between them.
@@ -927,27 +932,178 @@ def _finale(c: Dict) -> Dict:
     )
 
 
+def _split_stage_one(scenes: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Round 14: Phase 0 and Phase 1 are independent screens. The first stage (built as Welcome + Phase 0 + Phase 1) is
+    split into the laptop's scene (Welcome + Phase 0: greet, p0, what, o1) and PC1's scene (Phase 1: chaos, lake, s1).
+    Both keep the stage's full payload (the same pictures; the film draws each scene's own part of them)."""
+    import copy
+
+    s = scenes[0]
+    if s.get("kind") != "welcome_foundation":
+        return scenes
+    ids0 = {"greet", "p0", "what", "o1"}
+    a, b = copy.deepcopy(s), copy.deepcopy(s)
+    a["captions"] = [c for c in s["captions"] if c["id"] in ids0]
+    b["captions"] = [c for c in s["captions"] if c["id"] not in ids0]
+    for x, part in ((a, "phase0"), (b, "phase1")):
+        x.pop("caption_sections", None)
+        x["payload"].pop("phase1_at", None)
+        x["payload"]["part"] = part
+        x["narration"] = " ".join(c["text"] for c in x["captions"])
+    t0, _, t1 = (s.get("title") or "").partition(" + ")
+    a.update(phase_number=0, phase_numbers=[0], act="Stage 1 · Phase 0", title=t0 or s.get("title"))
+    b.update(kind="phase1_foundation", phase_number=1, phase_numbers=[1], act="Stage 1 · Phase 1", title=t1 or s.get("title"))
+    if isinstance(b.get("camera"), dict):  # two scenes in a row never repeat a camera move (cinematic QA)
+        b["camera"] = dict(b["camera"], move="pull_back" if b["camera"].get("move") != "pull_back" else "drift")
+    return [a, b] + scenes[1:]
+
+
+def voice_script(scene: Dict[str, Any], name: str = "", measured_only: bool = False,
+                 unrecorded_margin: Optional[float] = None) -> List[Dict[str, Any]]:
+    """The narrator's story for one stage (presentation_director/narration.py): one line per caption beat, each beat
+    beginning when the narrator begins its line. Sets the stage's `beat_at` (when each caption beat begins), which the
+    caption track and the pictures follow. The captions' text is not changed."""
+    from app.services.presentation_director import narration
+
+    window = float(scene.get("caption_window") or scene.get("duration_hint") or 0)
+    beats = [dict(id=b["id"], caption=b["text"]) for b in scene.get("captions") or []]
+    pl = scene.get("payload") or {}
+    lv = pl.get("level") or {}
+    p0 = lv.get("p0") or {}
+    # what the stage shows, so the narrator names it (Round 15): Phase 0's question and example outcomes, Phase 1's
+    # platform, Phase 2's fields
+    ctx = dict(name=name, fields=pl.get("fields") or [], outcomes=lv.get("understand") or [],
+               question=p0.get("question") or "", not_=p0.get("not_") or "", but=p0.get("but") or "",
+               platform=lv.get("platform") or "", measured_only=measured_only, unrecorded_margin=unrecorded_margin)
+    script, beat_at = narration.lead_schedule(scene["kind"], beats, window, ctx)
+    scene["beat_at"] = beat_at
+    return script
+
+
+def _record_within(record: Callable[[str], float], text: str, limit: Optional[float]) -> Optional[float]:
+    """Record one line; with a time limit the recording runs on its own thread and the wait ends at the limit (None is
+    returned; the recording still completes and its measured length is saved when it does)."""
+    from app.services.presentation_director import narration
+
+    def once() -> float:
+        try:
+            return float(record(text))
+        except ValueError:  # a script the English narrator cannot read: never chosen with a voice
+            return 99.0
+
+    if limit is None:
+        return once()
+    import threading
+
+    box: Dict[str, float] = {}
+
+    def run() -> None:
+        try:
+            box["v"] = once()
+            narration.save_measurements({text: box["v"]})
+        except Exception:  # noqa: BLE001 - the line keeps its estimate; the background narration records it later
+            pass
+
+    th = threading.Thread(target=run, daemon=True, name="nebula-measure")  # tests wait for these (conftest)
+    th.start()
+    th.join(max(0.0, limit))
+    return None if th.is_alive() else box.get("v")
+
+
+def measure_voice(plan: Dict[str, Any], record: Callable[[str], float], rounds: int = 6,
+                  budget: Optional[float] = None, stop: Optional[Callable[[], bool]] = None,
+                  record_scenes: Optional[int] = None) -> Dict[str, Any]:
+    """Round 15: time every beat by the narrator's real speech before the film starts.
+
+    The sector lines are pre-recorded and measured; a visitor's own lines (their name, their business) usually are not,
+    and an estimate can be up to 1.5 s short, so a line would still be speaking when the next caption and picture
+    arrive. `record(text)` records one line (Kokoro, cached by text) and returns its measured speech seconds. Each scene
+    is re-planned with the measured length until every line it will say has been measured (a shorter wording chosen
+    after a measurement is recorded in the next round). `budget` (seconds) bounds the time spent: the scenes are done
+    in playing order, and a line still unmeasured when it runs out keeps its estimate with the safety margin (it is
+    recorded in the background before it plays). Returns {recorded, unmeasured, seconds}."""
+    import time as _time
+
+    from app.services.presentation_director import narration
+
+    t0 = _time.time()
+
+    show_name = plan.get("company", {}).get("name") or ""
+    if show_name == "Your organisation":
+        show_name = ""
+    recorded: List[str] = []
+    later: List[str] = []
+    for k, sc in enumerate(plan.get("scenes") or []):
+        if record_scenes is not None and k >= record_scenes:
+            # Final round: a later scene is not waited for. Its lines still to be recorded (a company's close in Phase 6)
+            # are timed with UNRECORDED_MARGIN now and recorded while the film plays, long before the scene is reached
+            if any(not narration.is_measured(v["text"]) for v in sc.get("voice_script") or []):
+                padded = voice_script(dict(sc), show_name, unrecorded_margin=narration.UNRECORDED_MARGIN)
+                if not any(v["over"] for v in padded):
+                    sc["voice_script"] = voice_script(sc, show_name, unrecorded_margin=narration.UNRECORDED_MARGIN)
+                    later += [v["text"] for v in sc["voice_script"] if not narration.is_measured(v["text"])]
+                    continue
+                # the margins do not fit this scene (many of its lines unrecorded: new content, a fresh install): it is
+                # recorded now, like the opening, rather than risk a line overrunning its scene
+            else:
+                continue
+        if (budget is not None and _time.time() - t0 > budget) or (stop and stop()):
+            break
+        for _ in range(rounds):
+            todo = [v["text"] for v in sc.get("voice_script") or [] if not narration.is_measured(v["text"])]
+            if not todo or (budget is not None and _time.time() - t0 > budget) or (stop and stop()):
+                break
+            got: Dict[str, float] = {}
+            late = False
+            for text in todo:
+                left = None if budget is None else budget - (_time.time() - t0)
+                if left is not None and left <= 0:
+                    late = True
+                    break
+                v = _record_within(record, text, left)
+                if v is None:  # still recording when the budget ran out: it finishes (and is saved) in the background
+                    late = True
+                    break
+                got[text] = v
+                recorded.append(text)
+            narration.save_measurements(got)
+            sc["voice_script"] = voice_script(sc, show_name)
+            if late:
+                break
+    # Final round: a line still unmeasured here (budget or stop reached) is reported, never swapped for a shared wording:
+    # the visitor's own line (their name, their business) is what they must hear. Preparation runs without a budget.
+    left = [v["text"] for sc in plan.get("scenes") or [] for v in sc.get("voice_script") or [] if not narration.is_measured(v["text"])]
+    return dict(recorded=len(recorded), unmeasured=len(left), seconds=round(_time.time() - t0, 2), fallback_scenes=0,
+                later=later)
+
+
 def caption_track(scene: Dict[str, Any], window: float) -> List[Dict[str, Any]]:
     """Timed caption phrases for a stage: its caption beats, long ones split at sentence or clause marks, spread over
     the stage's caption window in proportion to their length (with a floor, so short captions stay readable). Each
     word gets the time it appears on screen, so the film keys its visuals to captions exactly as it keyed them to
     spoken words."""
     parts: List[str] = []
+    beat_at = scene.get("beat_at") or {}
     starts = {sec["first"]: float(sec["at"]) for sec in scene.get("caption_sections") or []}
     groups: List[tuple] = [(0.0, [])]  # (start, parts): a section begins at its first beat, at its fixed time
     for b in scene.get("captions") or []:
         ps = _caption_parts(b["text"])
-        if b.get("id") in starts and groups[-1][1]:
+        if beat_at:  # Round 14: every beat begins when the narrator begins its line
+            groups.append((float(beat_at.get(b.get("id"), groups[-1][0])), []))
+        elif b.get("id") in starts and groups[-1][1]:
             groups.append((starts[b["id"]], []))
         groups[-1][1].extend(ps)
         parts += ps
+    groups = [g for g in groups if g[1]]
+    if not groups:
+        return []
     if not parts:
         return []
     durs: List[float] = []
     for g, (g0, gp) in enumerate(groups):
         g1 = groups[g + 1][0] if g + 1 < len(groups) else window
         durs += _shares([len(p) + 12.0 for p in gp], g1 - g0, MIN_CAPTION_SECONDS)
-    out, t = [], 0.0
+    out, t = [], groups[0][0]
     for n, (p, dur) in enumerate(zip(parts, durs)):
         toks = p.split()
         reach = min(dur * 0.85, len(p) / 15.0 + 0.3)  # where a reader is in the line

@@ -13,7 +13,7 @@ import re
 import sys
 import threading
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 import soundfile as sf
 
 from app.core.config import settings
@@ -457,10 +457,17 @@ class FilmTimelineService:
                 phrases = caption_track(sc, window)
                 item.update(caption=text, spoken_text="", duration=round(window, 2), stage_seconds=dur,
                             phrases=phrases, validation_status="CAPTIONS",
-                            # each caption line is also spoken, starting when the line appears (Round 12); the clips
-                            # are filled in by `start_background_synthesis`
-                            voice=[dict(start=p["start"], end=p["end"], text=p["text"], audio_url="", duration=0.0)
-                                   for p in phrases],
+                            # the narrator's connected story over these captions (Round 13: one line per caption
+                            # beat, placed on the existing caption times; Round 12 spoke each caption line as written,
+                            # kept for a plan without a story). The clips are filled in by `start_background_synthesis`
+                            voice=([dict(start=v["start"], end=(sc["voice_script"][j + 1]["start"] if j + 1 < len(sc["voice_script"])
+                                                                 else round(window, 3)),
+                                         text=v["text"], beat=v["beat"], caption_start=v.get("caption_start", v["start"]),
+                                         audio_url="", duration=0.0)
+                                    for j, v in enumerate(sc["voice_script"]) if (v.get("text") or "").strip()]
+                                   if sc.get("voice_script") else
+                                   [dict(start=p["start"], end=p["end"], text=p["text"], audio_url="", duration=0.0)
+                                    for p in phrases]),
                             voice_status="PENDING" if self.voice_enabled() else "OFF")
             items.append(item)
             t += dur if captions_only else dur + 0.8
@@ -553,30 +560,43 @@ class FilmTimelineService:
     def voice_enabled(self) -> bool:
         return bool(getattr(settings, "FILM_NARRATION", True))
 
-    # a line that would outlast its caption is said a little faster, never faster than this (the same voice)
-    VOICE_MAX_SPEED = 1.35
+    _clip_inflight: Dict[str, threading.Event] = {}
+    _clip_lock = threading.Lock()
 
-    def voice_clip(self, text: str, session_id: Optional[str] = None, slot: Optional[float] = None) -> Dict[str, Any]:
-        """One caption line as the exhibition narrator says it: Kokoro `FILM_NARRATION_VOICE` (af_sarah) at the
-        narration pace, with the same pronunciations as before (ECI as letters). Cached by text, so a line shared by
-        many presentations is recorded once. When the line would outlast its caption (`slot` seconds, e.g. a long
-        company name), it is recorded again at a slightly faster pace, up to VOICE_MAX_SPEED; the film starts the
-        next line only after it. Raises when the voice cannot be made: it is never swapped for another."""
+    def voice_clip(self, text: str, session_id: Optional[str] = None) -> Dict[str, Any]:
+        """One line of the narration as the exhibition narrator says it (see `_voice_clip`). Round 15: one recording
+        per line at a time. Preparation, the background warm-up and the film's narration can ask for the same line at
+        once; only the first records it, the others wait for it and then read it from the cache (the voice engine is
+        shared, so recording a line three times made every visitor wait three times as long)."""
+        key = re.sub(r"\s+", " ", text.strip())
+        with self._clip_lock:
+            ev = self._clip_inflight.get(key)
+            mine = ev is None
+            if mine:
+                ev = self._clip_inflight[key] = threading.Event()
+        if not mine:
+            ev.wait(timeout=180)
+            return self._voice_clip(text, session_id)
+        try:
+            return self._voice_clip(text, session_id)
+        finally:
+            with self._clip_lock:
+                self._clip_inflight.pop(key, None)
+            ev.set()
+
+    def _voice_clip(self, text: str, session_id: Optional[str] = None) -> Dict[str, Any]:
+        """One line of the narration as the exhibition narrator says it: Kokoro `FILM_NARRATION_VOICE` (af_sarah) at
+        the narration pace (never faster: Round 13 removed fitting lines by speed), with the same pronunciations as
+        before (ECI as letters). Cached by text, so a line shared by many presentations is recorded once. Raises when
+        the voice cannot be made: it is never swapped for another."""
         voice = getattr(settings, "FILM_NARRATION_VOICE", "af_sarah") or "af_sarah"
         # the English narrator cannot read other scripts: such a line is shown without voice, not mispronounced
-        if re.search(r"[^\u0000-ɏḀ-ỿ -⁯₠-⃏℀-⅏]", text):
+        from app.services.presentation_director.narration import readable
+
+        if not readable(text):
             raise ValueError("caption contains a script the English narrator cannot read")
         tokens = narration_timing.tokens_for(text, self.apply_pronunciation_overrides)
-        base = kokoro_tts_service.default_speed
-        r = kokoro_tts_service.synthesize_timed(tokens, voice=voice, speed=base, session_id=session_id)
-        if slot:
-            words = [w for p in r.get("phrases") or [] for w in p.get("words") or []]
-            speech = float(words[-1]["e"]) if words else float(r["duration"])
-            room = max(0.5, float(slot) - 0.15)
-            if speech > room:
-                fast = round(min(self.VOICE_MAX_SPEED, base * speech / room), 2)
-                if fast > base:
-                    r = kokoro_tts_service.synthesize_timed(tokens, voice=voice, speed=fast, session_id=session_id)
+        r = kokoro_tts_service.synthesize_timed(tokens, voice=voice, speed=kokoro_tts_service.default_speed, session_id=session_id)
         if r.get("voice") != voice:
             raise RuntimeError(f"narration voice {r.get('voice')!r} is not {voice!r}")
         path = os.path.join(kokoro_tts_service.cache_dir, f"{r['audio_id']}.wav")
@@ -586,6 +606,96 @@ class FilmTimelineService:
         speech = float(words[-1]["e"]) if words else float(r["duration"])  # the last word ends (the file has a tail)
         return dict(audio_url=r["audio_url"], duration=round(float(r["duration"]), 3), speech=round(speech, 3),
                     voice=r["voice"], speed=r["speed"])
+
+    def measure_plan_voice(self, plan: Dict[str, Any], session_id: Optional[str] = None,
+                           stop: Optional[Callable[[], bool]] = None, record_scenes: Optional[int] = None) -> Dict[str, Any]:
+        """Round 15: record the plan's not-yet-measured narration lines now and re-time its beats by their real length
+        (master_template.measure_voice). Final round: every line the plan will say is recorded, however long that
+        takes (the visitor waits on the preparation screen); a visitor's own line is never swapped for a shared one.
+        `stop` ends it early when the visitor's preparation has been replaced (another company chosen). Nothing happens
+        when the narration is off or the voice engine is not ready, or under tests."""
+        if plan.get("delivery") != "captions" or not self.voice_enabled() or "pytest" in sys.modules:
+            return dict(recorded=0, unmeasured=-1)
+        if not kokoro_tts_service.is_available():
+            return dict(recorded=0, unmeasured=-1, error="voice engine not available")
+        from app.services.presentation_director.master_template import measure_voice
+
+        return measure_voice(plan, lambda text: self.voice_clip(text, session_id)["speech"], stop=stop,
+                             record_scenes=record_scenes)
+
+    def record_timeline_voice(self, tl: Dict[str, Any], session_id: str, stop: Optional[Callable[[], bool]] = None,
+                              progress: Optional[Callable[[int, int], None]] = None,
+                              only: Optional[Callable[[int, Dict[str, Any]], bool]] = None) -> Dict[str, Any]:
+        """Final round: record every narration clip of a caption-led presentation now, before it is handed to the film
+        (previously the clips were recorded on a background thread while the film was already playing, so a company
+        presented for the first time could reach a line whose clip did not exist yet, and that line was skipped or
+        joined part-way; the second time every clip was in the cache). Each clip is checked on disk by `voice_clip`.
+        A line that cannot be recorded is flagged `failed` (its caption shows without voice) and counted, never replaced
+        by another recording. Returns {clips, recorded, failed, errors, cancelled}."""
+        scenes = tl.get("scenes") or []
+        clips = [c for sc in scenes for c in sc.get("voice") or []]
+        out: Dict[str, Any] = dict(clips=len(clips), recorded=0, failed=0, errors=[], cancelled=False)
+        if not clips or "pytest" in sys.modules:  # tests never record audio (the clips stay PENDING, as before)
+            out["clips"] = 0 if "pytest" in sys.modules else out["clips"]
+            return out
+        if not self.voice_enabled() or not kokoro_tts_service.is_available():
+            for sc in scenes:
+                if sc.get("voice") is not None:
+                    sc["voice_status"] = "UNAVAILABLE"
+            out.update(failed=len(clips), errors=["voice engine not available"])
+            return out
+        from app.services.presentation_director import narration
+
+        done = 0
+        out["deferred"] = 0
+        todo = [(k, c) for k, sc in enumerate(scenes) for c in sc.get("voice") or [] if not c.get("audio_url")]
+        for k, sc in enumerate(scenes):
+            failed = 0
+            for c in sc.get("voice") or []:
+                if c.get("audio_url"):
+                    continue  # recorded by an earlier pass
+                if only is not None and not only(k, c):
+                    out["deferred"] += 1  # recorded by the next pass, while the film plays
+                    continue
+                if stop and stop():
+                    out["cancelled"] = True
+                    return out
+                was_measured = narration.is_measured(c["text"])
+                v, err = None, None
+                for attempt in (1, 2):  # one retry: a transient failure (a file being written) must not silence a line
+                    try:
+                        v = self.voice_clip(c["text"], session_id)
+                        break
+                    except ValueError as exc:  # a script the narrator cannot read: no retry
+                        err = exc
+                        break
+                    except Exception as exc:  # noqa: BLE001 - reported below and in the session status
+                        err = exc
+                        if attempt == 1:
+                            logger.warning("narration clip for %s failed, retrying: %s", sc.get("scene_id"), exc)
+                if v is not None:
+                    c["duration"], c["speech"], c["voice"], c["speed"] = v["duration"], v["speech"], v["voice"], v["speed"]
+                    c.pop("failed", None)
+                    c["audio_url"] = v["audio_url"]  # set last: the film treats a url as "ready to play"
+                    out["recorded"] += 1
+                    if not was_measured:
+                        narration.save_measurements({c["text"]: v["speech"]})  # its next visit is timed exactly
+                else:
+                    failed += 1
+                    c["failed"] = True
+                    out["errors"].append(f"{sc.get('scene_id')}: {err}")
+                    logger.error("narration clip could not be recorded for %s (%r): %s", sc.get("scene_id"), c.get("text"), err)
+                done += 1
+                if progress:
+                    progress(done, len(todo))
+            out["failed"] += failed
+            if sc.get("voice") is not None:
+                vs = sc.get("voice") or []
+                n = len(vs)
+                bad = sum(1 for c in vs if c.get("failed"))
+                waiting = sum(1 for c in vs if not c.get("audio_url") and not c.get("failed"))
+                sc["voice_status"] = ("PENDING" if waiting else "READY" if not bad else "PARTIAL" if bad < n else "FAILED")
+        return out
 
     def _voice_timeline(self, tl: Dict[str, Any], session_id: str) -> None:
         """Record the spoken captions scene by scene, in playback order (each line usually already in the cache)."""
@@ -609,7 +719,7 @@ class FilmTimelineService:
                         logger.info("narration set aside for inactive session %s", session_id)
                         return
                     try:
-                        v = self.voice_clip(c["text"], session_id, slot=float(c["end"]) - float(c["start"]))
+                        v = self.voice_clip(c["text"], session_id)
                         c["duration"], c["speech"], c["voice"], c["speed"] = v["duration"], v["speech"], v["voice"], v["speed"]
                         c["audio_url"] = v["audio_url"]  # set last: the film treats a url as "ready to play"
                     except Exception as exc:  # noqa: BLE001 - that line is shown without voice

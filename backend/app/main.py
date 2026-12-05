@@ -66,12 +66,24 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-# CORS configuration
+# CORS configuration (must be registered before API routes)
+_DEFAULT_CORS_ORIGINS = [
+    "http://localhost:5173",  # LAN addresses: _LAN_ORIGIN_REGEX (no fixed laptop IP; was 192.168.242.11 / .11.243)
+]
+_configured_origins = [o.strip() for o in settings.CORS_ORIGINS.split(",") if o.strip()]
+_cors_origins = list(dict.fromkeys([*_DEFAULT_CORS_ORIGINS, *_configured_origins]))
+
+# Final round: a display PC or phone on the exhibition network (any private LAN address, Ethernet or Wi-Fi) serving the
+# app on its ports, so the laptop's address need not be written here; public websites stay refused
+_LAN_ORIGIN_REGEX = (r"^https?://(localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}"
+                     r"|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}"
+                     # the laptop by name: a single-label LAN name (NEBULA-LAPTOP) or its mDNS name (nebula-laptop.local)
+                     r"|[A-Za-z0-9-]{1,63}|[A-Za-z0-9-]{1,63}\.local):(5173|4173)$")
+
 app.add_middleware(
     CORSMiddleware,
-    # only the listed origins: any website open in a browser must not be able to call the kiosk's API (or its paid
-    # voice relay); the kiosk page itself is same-origin through the Vite proxy
-    allow_origins=[o.strip() for o in settings.CORS_ORIGINS.split(",") if o.strip()],
+    allow_origins=_cors_origins,
+    allow_origin_regex=_LAN_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

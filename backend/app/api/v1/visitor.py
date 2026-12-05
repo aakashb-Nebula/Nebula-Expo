@@ -485,14 +485,31 @@ async def list_sectors():
     return {"sectors": sector_library.catalogue()}
 
 
+class VoiceWarmRequest(BaseModel):
+    company_id: Optional[str] = None
+    company_name: Optional[str] = None
+
+
+@router.post("/voice/warm", summary="Record a visitor's own narration lines in the background before the presentation")
+async def warm_visitor_voice(request: VoiceWarmRequest):
+    """Round 15: called when a company is identified (confirmation screen) or a new name is given (sector choice). The
+    lines that carry the visitor's name and business are recorded while they decide, so the presentation is ready
+    without waiting for them. Returns at once."""
+    return visitor_orchestrator.warm_visitor_voice(request.company_id, request.company_name)
+
+
 @router.post(
     "/presentation/prepare",
     summary="Build the session's presentation from the master template (instant; asks for a sector when unknown)",
 )
 async def prepare_master_presentation(request: MasterPrepareRequest):
+    from starlette.concurrency import run_in_threadpool
+
     try:
-        return visitor_orchestrator.prepare_master_presentation(request.session_id, request.sector_id, request.subsector,
-                                                                 company_name=request.company_name)
+        # Round 15: preparation may record a visitor's own narration lines (a few seconds of the voice engine): it runs
+        # on a worker thread so the server keeps answering every other screen and visitor meanwhile
+        return await run_in_threadpool(visitor_orchestrator.prepare_master_presentation, request.session_id,
+                                       request.sector_id, request.subsector, company_name=request.company_name)
     except KeyError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
     except ValueError as exc:
@@ -559,12 +576,15 @@ async def ask_visitor_question(request: VisitorQARequest):
 )
 async def get_film_timeline(session_id: str, narration_only: bool = False):
     """Retrieve or generate the 14-scene cinematic film narration timeline."""
-    session = visitor_orchestrator.get_session(session_id)
-    if not session:
-        raise HTTPException(status_code=404, detail="Session not found")
-
-    pres = visitor_orchestrator.get_presentation_content(session_id)
+    # Final round: a visitor restored after a backend restart (the show recovers it from disk) has no live session; its
+    # presentation comes from the saved copy, so the display PCs can still read (and complete) its narration
+    try:
+        pres = visitor_orchestrator.get_presentation_content(session_id)
+    except FileNotFoundError:
+        pres = None
     if not pres:
+        if not visitor_orchestrator.get_session(session_id):
+            raise HTTPException(status_code=404, detail="Session not found")
         raise HTTPException(status_code=404, detail="Presentation not ready for session")
 
     from app.services.film_timeline_service import film_timeline_service

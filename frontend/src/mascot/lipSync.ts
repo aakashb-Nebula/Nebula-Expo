@@ -8,6 +8,7 @@
  * which exposes no audio, uses a procedural rhythm, and only while it is really speaking.
  */
 import { globalAudioManager } from '../services/globalAudioManager';
+import { backendApiUrl } from '../services/backendUrl';
 
 const FRAME = 0.02;
 const envelopes = new Map<string, Float32Array | 'pending' | 'failed'>();
@@ -15,7 +16,7 @@ const envelopes = new Map<string, Float32Array | 'pending' | 'failed'>();
 async function decodeEnvelope(src: string) {
   envelopes.set(src, 'pending');
   try {
-    const buf = await (await fetch(src)).arrayBuffer();
+    const buf = await (await fetch(backendApiUrl(src))).arrayBuffer();
     const Ctx: typeof OfflineAudioContext | undefined =
       (window as any).OfflineAudioContext || (window as any).webkitOfflineAudioContext;
     if (!Ctx) throw new Error('no offline audio');

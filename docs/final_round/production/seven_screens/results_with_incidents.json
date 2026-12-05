@@ -1,0 +1,57 @@
+[
+  {
+    "name": "six display stations online",
+    "ok": true,
+    "detail": "PC1:AVAILABLE PC2:AVAILABLE PC3:AVAILABLE PC4:AVAILABLE PC5:AVAILABLE PC6:AVAILABLE"
+  },
+  {
+    "name": "no wipe from choosing the company to its presentation (confirmation -> preparation -> presentation)",
+    "ok": true,
+    "detail": "0 wipe(s) after the company was chosen; before it: iris into search; entry took 3.5 s incl. preparation"
+  },
+  {
+    "name": "PC2 loses its network for 6 s mid-Phase 2: reconnects by itself and keeps playing this visitor",
+    "ok": true,
+    "detail": "socket closed=true; reconnected 1.6 s after the network returned; PC2 playing"
+  },
+  {
+    "name": "backend restart mid-Phase 4: visitor INTERRUPTED (by design), displays back online, admin Recover replays Phase 4 on PC4",
+    "ok": true,
+    "detail": "backend back 4.9 s after it stopped; stations online 2.6 s later; recover HTTP 200; PC4 replaying 2.7 s after the backend was back"
+  },
+  {
+    "name": "PC6: Phase 6 -> takeoff -> contact form (never the form first)",
+    "ok": true,
+    "detail": "playing -> takeoff -> feedback"
+  },
+  {
+    "name": "PC6: the airplane flies across (in at the left, out at the right)",
+    "ok": true,
+    "detail": "x from -220 to 1860 (59 samples; viewBox width 1600)"
+  },
+  {
+    "name": "PC6: the existing contact form (\"Let's Stay Connected\") is shown after the takeoff",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "PC6 reload on the form: the form again, the takeoff not replayed",
+    "ok": true,
+    "detail": "feedback"
+  },
+  {
+    "name": "every screen played every line of its own scene for this visitor, from the first word",
+    "ok": false,
+    "detail": "laptop: 4/undefined; phase-1: 3/undefined; phase-2: 6/undefined; phase-3: 5/undefined; phase-4: 5/undefined; phase-5: 5/undefined; phase-6: 5/undefined"
+  },
+  {
+    "name": "phases 0-6 all completed in order (a recovered phase may appear twice)",
+    "ok": true,
+    "detail": "0:26,1:19,2:27,3:27,4:27,5:27,6:27"
+  },
+  {
+    "name": "no page errors",
+    "ok": true,
+    "detail": ""
+  }
+]

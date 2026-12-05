@@ -14,6 +14,8 @@ import hashlib
 import json
 import os
 import re
+import sys
+import threading
 import time
 import uuid
 from datetime import datetime, timezone
@@ -109,6 +111,10 @@ class VisitorExperienceOrchestrator:
                     "candidates": resolution.ambiguous_candidates,
                     "message": resolution.message,
                 }
+        # Final round: a newly confirmed company never inherits the previous one's presentation or its preparation
+        session["presentation_content"] = None
+        session["prep_gen"] = int(session.get("prep_gen") or 0) + 1
+        if not resolution.resolved:
             # Graceful unverified exploration fallback (Section 11)
             fallback_name = resolution.display_name or company_name or "Enterprise Participant"
             fallback_id = resolution.company_id or f"unverified-{uuid.uuid4().hex[:8]}"
@@ -825,6 +831,77 @@ class VisitorExperienceOrchestrator:
                     logo_url=approved_logo_url(cid, name) if listed else None, needs_sector=needs_sector,
                     sector_id=sector_id, subsector=(row or {}).get("subsector"))
 
+    _restored: Dict[str, Any] = {}  # presentations read back from disk after a backend restart (session gone)
+    _warming: set = set()
+    _warm_stop: set = set()  # warm-ups to end early: their visitor's presentation is being prepared
+
+    def warm_visitor_voice(self, company_id: Optional[str] = None, company_name: Optional[str] = None) -> Dict[str, Any]:
+        """Round 15: record a visitor's own narration lines in the background while they are still deciding (on the
+        confirmation screen, or choosing the sector for a name the directory does not list), so the presentation does not
+        wait for them when it is prepared. A listed company: the lines its plan will say (name, business). Any name: the
+        welcome and closing wordings that carry it. Nothing changes in the session; recordings are cached by text."""
+        from app.services.film_timeline_service import film_timeline_service as fts
+        from app.services.presentation_director import narration
+        from app.services.presentation_director.master_template import build_master_plan, measure_voice
+
+        name = re.sub(r"\s+", " ", (company_name or "")).strip()[:80]
+        cid = str(company_id or "")
+        key = cid or name.lower()
+        if not key or key in self._warming or not fts.voice_enabled():
+            return dict(started=False)
+        self._warming.add(key)
+
+        def record(text: str) -> float:
+            return fts.voice_clip(text)["speech"]
+
+        def job() -> None:
+            try:
+                from app.services.kokoro_tts_service import kokoro_tts_service
+
+                if not kokoro_tts_service.is_available():
+                    return
+                done = 0
+                if cid and cid in self.directory().by_id:
+                    sid = self.start_session("warm", "warm")
+                    s = self._sessions[sid]
+                    s["company_id"], s["company_name"] = cid, name or self.directory().by_id[cid].get("display_name") or ""
+                    ctx = self.master_context(sid)
+                    self._sessions.pop(sid, None)
+                    name_ = ctx["name"]
+                    if not ctx["needs_sector"]:
+                        facts = self.company_facts(ctx["company_id"], ctx["name"])
+                        plan = build_master_plan(dict(id=ctx["company_id"], name=ctx["name"], legal_name=ctx["legal_name"],
+                                                      logo_url=ctx["logo_url"], listed=True), ctx["sector_id"], ctx["subsector"],
+                                                 facts=facts, row=ctx["row"])
+                        # only the lines this plan will say (the same step preparation runs), nothing more
+                        done += measure_voice(plan, record, stop=lambda: key in self._warm_stop)["recorded"]
+                        logger.info("visitor voice warmed for %s: %d lines recorded", name_ or cid, done)
+                        return
+                else:
+                    name_ = name
+                # the sector is not known yet: the welcome and the close with this name, in the order they are most
+                # likely to be chosen; stopped as soon as the presentation is prepared (it records what it still needs)
+                lines = [w for w in narration.wordings("welcome_foundation", "greet", f"Welcome, {name_}. Here is how ECI could work for you.", dict(name=name_))[:-1]
+                         + narration.wordings("simulation_finale", "end", f"This is the transformation NEBULA can enable for {name_}, through ECI.", {})[:-1]
+                         if not narration.is_measured(w) and w not in (narration.GENERIC_WELCOME, narration.GENERIC_END)] if name_ else []
+                for w in lines:
+                    if key in self._warm_stop:
+                        break
+                    try:
+                        narration.save_measurements({w: record(w)})
+                        done += 1
+                    except ValueError:
+                        narration.save_measurements({w: 99.0})
+                logger.info("visitor voice warmed for %s: %d lines recorded", name_ or cid, done)
+            except Exception as exc:  # noqa: BLE001 - preparation records whatever is still missing
+                logger.warning("visitor voice warm-up failed for %s: %s", name or cid, exc)
+            finally:
+                self._warming.discard(key)
+                self._warm_stop.discard(key)
+
+        threading.Thread(target=job, daemon=True).start()
+        return dict(started=True)
+
     def prepare_master_presentation(
         self,
         session_id: str,
@@ -867,8 +944,75 @@ class VisitorExperienceOrchestrator:
         plan = build_master_plan(company, sector_id or ctx["sector_id"], subsector or (None if chosen else ctx["subsector"]),
                                  facts=facts, row=row, chosen_by_visitor=chosen and not row)
         plan["qa"] = review_plan(plan, facts or CompanyFacts(company_id=ctx["company_id"], name=ctx["name"]))
-        timeline = film_timeline_service.timeline_from_plan(plan, session_id)
+        for k in (str(ctx["company_id"] or ""), (ctx["name"] or "").lower()):
+            if k and k in self._warming:
+                self._warm_stop.add(k)  # the background warm-up gives way to the preparation itself
+        # Final round: the presentation is published only when every narration line it will say is recorded and checked.
+        # Until then the session has no presentation (never the previous company's) and reports its progress; a newer
+        # preparation for this session (another company or sector chosen) cancels this one.
+        gen = int(session.get("prep_gen") or 0) + 1
+        session["prep_gen"] = gen
+        session["presentation_content"] = None
+        session["status"] = PresentationStatusEnum.PREPARING_PRESENTATION
+        session["progress_percentage"] = 50
+        session["message"] = f"Recording the narration for {plan['company']['name']}"
         sec = lib.sector(plan["company"]["sector_id"])
+        args = (session_id, gen, plan, ctx, sec, t0)
+        inline = "pytest" in sys.modules or not film_timeline_service.voice_enabled()
+        if inline:
+            self._finish_master_presentation(*args)
+        else:
+            threading.Thread(target=self._finish_master_presentation, args=args, daemon=True,
+                             name=f"prepare-{session_id[:8]}").start()
+        return dict(ready=inline, preparing_narration=not inline, needs_sector=False, case=plan["company"]["case"],
+                    sector_id=sec["id"], sector_name=sec["name"], subsector=plan["company"]["subsector"],
+                    classification_status=plan["company"]["classification_status"], build_ms=round((time.time() - t0) * 1000),
+                    scene_count=len(plan["scenes"]), qa_passed=plan["qa"]["passed"])
+
+    def _finish_master_presentation(self, session_id: str, gen: int, plan: Dict[str, Any], ctx: Dict[str, Any],
+                                    sec: Dict[str, Any], t0: float) -> None:
+        """Record and time the presentation's narration, then publish it to the session (see prepare_master_presentation)."""
+        from app.services.film_timeline_service import film_timeline_service
+
+        session = self._sessions.get(session_id)
+        if session is None:
+            return
+
+        def superseded() -> bool:
+            return self._sessions.get(session_id) is not session or session.get("prep_gen") != gen
+
+        try:
+            # 1. the opening's lines (Welcome + Phase 0 on the laptop: the visitor's name and business) recorded now and
+            # their beats timed by the narrator's real speech; a later scene's line still to be recorded (the close in
+            # Phase 6) is timed with a safe margin and recorded while the film plays (final round: the film does not
+            # wait for later phases)
+            voice = film_timeline_service.measure_plan_voice(plan, session_id, stop=superseded, record_scenes=1)
+            if superseded():
+                logger.info("preparation for %s replaced by a newer one (session %s)", plan["company"]["name"], session_id)
+                return
+            session["progress_percentage"] = 75
+            timeline = film_timeline_service.timeline_from_plan(plan, session_id)
+
+            # 2. the opening's clips and every line already recorded (cached: milliseconds) checked on disk; the rest
+            # follows in step 4
+            def progress(done: int, total: int) -> None:
+                if not superseded():
+                    session["progress_percentage"] = 75 + int(24 * done / max(1, total))
+
+            from app.services.presentation_director import narration
+
+            rec = film_timeline_service.record_timeline_voice(
+                timeline, session_id, stop=superseded, progress=progress,
+                only=lambda k, c: k == 0 or narration.is_measured(c["text"]))
+            if rec["cancelled"] or superseded():
+                logger.info("preparation for %s replaced by a newer one (session %s)", plan["company"]["name"], session_id)
+                return
+        except Exception as exc:  # noqa: BLE001 - reported to the preparation screen
+            logger.error("presentation narration for %s failed: %s", plan["company"]["name"], exc, exc_info=True)
+            if not superseded():
+                session["status"] = PresentationStatusEnum.FAILED
+                session["message"] = f"The narration could not be prepared: {exc}"
+            return
         presentation = CustomerPresentationContent(
             session_id=session_id,
             execution_id=f"master-{uuid.uuid4().hex[:8]}",
@@ -885,17 +1029,44 @@ class VisitorExperienceOrchestrator:
         session["presentation_content"] = presentation
         session["domain_id"] = presentation.selected_domain["id"]
         session["sector_id"] = sec["id"]
-        session["status"] = PresentationStatusEnum.READY
+        failed = rec["failed"] if rec["clips"] else 0
+        session["narration"] = dict(clips=rec["clips"], recorded=rec["recorded"], failed=failed, errors=rec["errors"][:5])
+        session["status"] = PresentationStatusEnum.PARTIAL if failed else PresentationStatusEnum.READY
         session["progress_percentage"] = 100
-        session["message"] = "Presentation ready."
-        film_timeline_service.start_background_synthesis(presentation)
+        session["message"] = ("Presentation ready." if not failed else
+                              f"Presentation ready, but {failed} of {rec['clips']} narration lines could not be recorded "
+                              f"({'; '.join(rec['errors'][:2])}); those captions are shown without voice.")
         ms = round((time.time() - t0) * 1000)
-        logger.info("master presentation for %s (%s, case %s) built in %d ms", plan["company"]["name"], sec["id"],
-                    plan["company"]["case"], ms)
-        return dict(ready=True, needs_sector=False, case=plan["company"]["case"], sector_id=sec["id"],
-                    sector_name=sec["name"], subsector=plan["company"]["subsector"],
-                    classification_status=plan["company"]["classification_status"], build_ms=ms,
-                    scene_count=len(plan["scenes"]), qa_passed=plan["qa"]["passed"])
+        log = logger.warning if failed else logger.info
+        log("master presentation for %s (%s, case %s) ready in %d ms: %d narration lines measured now, %d clips "
+            "recorded, %d failed, %d to record while it plays", plan["company"]["name"], sec["id"], plan["company"]["case"],
+            ms, voice.get("recorded", 0), rec["recorded"], failed, rec.get("deferred", 0))
+        # 4. the later scenes' remaining lines, in playing order, while the film plays (each one long before its scene:
+        # the close in Phase 6 is about 150 s away; a line takes ~1 s to record on mains power)
+        if rec.get("deferred"):
+            t1 = time.time()
+            try:
+                rest = film_timeline_service.record_timeline_voice(timeline, session_id, stop=superseded)
+            except Exception as exc:  # noqa: BLE001 - those captions show without voice; reported in the log and status
+                rest = dict(recorded=0, failed=rec["deferred"], errors=[str(exc)], cancelled=False)
+            nar = session.get("narration") or {}
+            nar.update(recorded=nar.get("recorded", 0) + rest["recorded"], failed=nar.get("failed", 0) + rest["failed"],
+                       errors=(nar.get("errors") or []) + rest["errors"][:5])
+            session["narration"] = nar
+            # the saved copy (what a backend restart restores) gets the later lines too
+            fpath = os.path.join(self.presentations_dir, f"{session_id}.json")
+            if os.path.exists(fpath) and not superseded():
+                try:
+                    tmp = fpath + ".tmp"
+                    with open(tmp, "w", encoding="utf-8") as fh:
+                        fh.write(presentation.model_dump_json())
+                    os.replace(tmp, fpath)
+                except OSError as exc:
+                    logger.warning("could not update the saved presentation %s: %s", session_id, exc)
+            (logger.error if rest["failed"] else logger.info)(
+                "later narration for %s: %d recorded in %.1f s while the film plays, %d failed%s",
+                plan["company"]["name"], rest["recorded"], time.time() - t1, rest["failed"],
+                " (preparation replaced)" if rest.get("cancelled") else "")
 
     async def select_domain_and_prepare(
         self,
@@ -1066,13 +1237,22 @@ class VisitorExperienceOrchestrator:
         session = self._sessions.get(session_id)
         if session and session.get("presentation_content"):
             return session["presentation_content"]
+        if session is not None:
+            # a live session that has no presentation yet (being prepared, or a new company confirmed): never the copy
+            # on disk, which may belong to the company this session showed before
+            raise FileNotFoundError(f"Presentation content not ready for session {session_id}.")
 
-        # Check disk
+        # Check disk (a session from before a backend restart). Kept in memory once read, so narration recorded for it
+        # afterwards (a line still pending when it was saved) stays with it
+        if session_id in self._restored:
+            return self._restored[session_id]
         fpath = os.path.join(self.presentations_dir, f"{session_id}.json")
         if os.path.exists(fpath):
             with open(fpath, "r", encoding="utf-8") as f:
                 data = json.load(f)
-                return CustomerPresentationContent(**data)
+                pres = CustomerPresentationContent(**data)
+                self._restored[session_id] = pres
+                return pres
 
         raise FileNotFoundError(f"Presentation content not ready or not found for session {session_id}.")
 

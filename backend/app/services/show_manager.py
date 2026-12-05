@@ -5,9 +5,10 @@ Display PC k is station k and always plays stage k = Phase k (PC1 = Phase 1 ... 
 own resource: different visitors occupy different stations at the same time, and a visitor moves PC1 -> ... -> PC6.
 The laptop is never held by a visitor on the displays: it takes the next visitor as soon as Phase 0 has ended.
 
-The film itself has six scenes (the first is Welcome + Phase 0 + Phase 1, 35 s by default); the visitor's timeline
-splits that first scene at the start of Phase 1 (FILM_WELCOME_SECONDS + FILM_PHASE0_SECONDS), so the laptop plays the
-first part and PC1 the second. Every length stays exactly as configured; only the screen that shows Phase 1 changes.
+Round 14: the film has seven independent scenes, one per screen (Welcome + Phase 0 on the laptop, 26 s by default;
+Phase 1 on PC1, 19 s; Phases 2-6 on PC2-PC6, 27 s each; 180 s in all), and the timeline uses them as they are. A
+six-scene film from before Round 14 is still split at the start of Phase 1 (FILM_WELCOME_SECONDS + FILM_PHASE0_SECONDS),
+so the laptop plays the first part and PC1 the second. Every length stays exactly as configured.
 The admin application (/controller) monitors and overrides; it never identifies or introduces visitors. The backend
 is the single source of truth (one manager, one scheduler).
 
@@ -82,8 +83,9 @@ LAYOUT = 3  # saved-state layout: 3 = laptop Phase 0 + six PCs (2 = laptop Phase
 
 
 def split_film(durations: List[float]) -> List[float]:
-    """The visitor's timeline from the film's six scene lengths: the first scene (Welcome + Phase 0 + Phase 1) is cut
-    where Phase 1 begins, so the laptop shows Welcome + Phase 0 and PC1 shows Phase 1. The sum never changes."""
+    """The visitor's timeline, one length per screen. Seven scene lengths (Round 14) are used as they are; a six-scene
+    film's first scene (Welcome + Phase 0 + Phase 1) is cut where Phase 1 begins, so the laptop shows Welcome + Phase 0
+    and PC1 shows Phase 1. The sum never changes."""
     d = [round(float(x), 3) for x in durations]
     if len(d) == len(DISPLAYS) + 1:
         return d  # already one length per screen

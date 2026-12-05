@@ -8,12 +8,14 @@
  * to 0.8 s (same audio, so the same words), and dropped if the visitor speaks again. Nothing is sent
  * while the kiosk itself is speaking, and echo cancellation keeps the speakers out of the microphone.
  */
-const VOICE_BASE = import.meta.env.VITE_API_URL || '/api/v1/visitor';
+import { backendApiUrl, backendWsOrigin } from '../services/backendUrl';
+
+const VOICE_BASE = import.meta.env.VITE_API_URL || backendApiUrl('/api/v1/visitor');
 const VOICE_URL = `${VOICE_BASE}/voice/transcribe`;
 const STATUS_URL = `${VOICE_BASE}/voice/status`;
 /** online voice: the backend relays the microphone to Deepgram Nova-3 (the key stays on the server) */
 const streamUrl = () => {
-  const base = VOICE_BASE.startsWith('http') ? VOICE_BASE.replace(/^http/, 'ws') : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${VOICE_BASE}`;
+  const base = VOICE_BASE.startsWith('http') ? VOICE_BASE.replace(/^http/, 'ws') : `${backendWsOrigin()}${VOICE_BASE}`;
   return `${base}/voice/stream`;
 };
 
@@ -37,7 +39,8 @@ export interface LocalVoiceEvents {
   onResult: (r: VoiceResult) => void;
   /** words so far, while the visitor is still speaking (online stream only) */
   onPartial?: (text: string) => void;
-  onError: (message: string, fatal: boolean) => void;
+  /** reason: 'denied' (the browser or the visitor refused the microphone), 'no-mic', or 'unavailable' (recognition) */
+  onError: (message: string, fatal: boolean, reason?: 'denied' | 'no-mic' | 'unavailable') => void;
 }
 
 export const localVoiceSupported = () =>
@@ -99,7 +102,7 @@ export class LocalVoice {
       if (gen !== this.gen) return;
       this.running = false;
       const denied = e?.name === 'NotAllowedError' || e?.name === 'SecurityError';
-      this.ev.onError(denied ? 'Microphone access was denied. You can hold a badge or type your company name.' : 'No microphone detected. Camera badge scanning and search remain active.', true);
+      this.ev.onError(denied ? 'Microphone access was denied. You can hold a badge or type your company name.' : 'No microphone detected. Camera badge scanning and search remain active.', true, denied ? 'denied' : 'no-mic');
       return;
     }
     this.ac = new AudioContext();
@@ -335,7 +338,7 @@ export class LocalVoice {
       if (r.text) this.ev.onResult(r);
     } catch {
       this.failures += 1;
-      this.ev.onError('Voice recognition is not available right now. Please type your company name.', this.failures >= 2);
+      this.ev.onError('Voice recognition is not available right now. Please type your company name.', this.failures >= 2, 'unavailable');
     } finally {
       this.ev.onBusy?.(false);
     }

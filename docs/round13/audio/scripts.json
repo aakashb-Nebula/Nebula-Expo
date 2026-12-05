@@ -1,0 +1,2030 @@
+{
+ "manufacturing-machining": {
+  "sector": "manufacturing",
+  "subsector": "machining",
+  "name": "",
+  "lines": [
+   {
+    "at": 0.3,
+    "seconds": 3.86,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Welcome to NEBULA ECI. What follows is industry context."
+   },
+   {
+    "at": 5.0,
+    "seconds": 4.14,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Every transformation begins with the business itself, and with what it does best."
+   },
+   {
+    "at": 9.49,
+    "seconds": 4.8,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "In this sector, the day-to-day work spans procurement & inventory and quality & inspection."
+   },
+   {
+    "at": 14.89,
+    "seconds": 4.27,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "That's why Phase Zero starts with the outcomes that matter, not with technology."
+   },
+   {
+    "at": 20.0,
+    "seconds": 5.33,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "In Phase One, from procurement & inventory to quality & inspection, every step creates data."
+   },
+   {
+    "at": 25.76,
+    "seconds": 4.2,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "But today, that data sits in separate systems. Phase One brings it together."
+   },
+   {
+    "at": 30.31,
+    "seconds": 3.63,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "One trusted foundation, and every phase that follows is built on it."
+   },
+   {
+    "at": 35.85,
+    "seconds": 4.29,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Phase Two turns to knowledge, scattered across documents, emails and systems."
+   },
+   {
+    "at": 40.88,
+    "seconds": 3.58,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Think of CAD drawings, revision register and CNC setup sheets."
+   },
+   {
+    "at": 45.23,
+    "seconds": 3.44,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "ECI reads every one of them, and pulls out the facts that matter."
+   },
+   {
+    "at": 49.31,
+    "seconds": 4.01,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Then it connects documents, machines and processes into one knowledge graph."
+   },
+   {
+    "at": 53.67,
+    "seconds": 3.78,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "So every answer traces back to its source, and respects who may see it."
+   },
+   {
+    "at": 57.79,
+    "seconds": 2.69,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "This becomes the brain for every assistant and agent."
+   },
+   {
+    "at": 62.85,
+    "seconds": 5.4,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Phase Three puts that knowledge to work. A colleague asks the assistant a question, in plain words."
+   },
+   {
+    "at": 68.6,
+    "seconds": 3.63,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "It searches approved company knowledge, and answers with its sources shown."
+   },
+   {
+    "at": 73.37,
+    "seconds": 5.48,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "And it isn't just one team. Engineering, quality, procurement and HR each get their own assistant."
+   },
+   {
+    "at": 79.2,
+    "seconds": 4.18,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Each team asks its own questions, and every answer comes back with its source."
+   },
+   {
+    "at": 83.73,
+    "seconds": 3.84,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "But an answer only informs a decision. It doesn't carry out the task."
+   },
+   {
+    "at": 89.85,
+    "seconds": 4.35,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "That's where Phase Four begins. The answer becomes a task, and an agent picks it up."
+   },
+   {
+    "at": 94.71,
+    "seconds": 4.95,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "For instance, the agent spots abnormal vibration on a machine and raises a work order."
+   },
+   {
+    "at": 100.23,
+    "seconds": 3.75,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Then it pauses. A person approves, before the work goes any further."
+   },
+   {
+    "at": 104.76,
+    "seconds": 3.65,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Once approved, it schedules the technician and reserves the spare parts."
+   },
+   {
+    "at": 109.95,
+    "seconds": 4.03,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "And the same pattern serves supplier risk, quality and inventory agents too."
+   },
+   {
+    "at": 116.85,
+    "seconds": 6.06,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Phase Five brings it all together. Agents for each area work side by side, in one operations centre."
+   },
+   {
+    "at": 123.26,
+    "seconds": 3.97,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Production, maintenance, energy and quality agents all share what they see."
+   },
+   {
+    "at": 127.58,
+    "seconds": 5.1,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Owners, approvals and hand-offs stay visible, and anything outside the rules is escalated."
+   },
+   {
+    "at": 133.03,
+    "seconds": 2.94,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "And when there's a trade-off, a person weighs it, and makes the call."
+   },
+   {
+    "at": 136.34,
+    "seconds": 4.78,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "The potential outcome? Near-zero unplanned downtime, with the systems you already use."
+   },
+   {
+    "at": 143.85,
+    "seconds": 5.24,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Finally, Phase Six. A digital twin mirrors machines, material flow, production and energy."
+   },
+   {
+    "at": 149.49,
+    "seconds": 4.26,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "You can model a new product, find the bottleneck, or test demand, all before committing."
+   },
+   {
+    "at": 154.76,
+    "seconds": 5.25,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Of course, it needs good history and validated models. Without them, it guides the discussion."
+   },
+   {
+    "at": 160.37,
+    "seconds": 3.52,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Seven phases, one journey, and each one builds on the one before."
+   },
+   {
+    "at": 164.39,
+    "seconds": 3.35,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "And that is the transformation NEBULA enables, through ECI."
+   }
+  ],
+  "stages": [
+   {
+    "kind": "welcome_foundation",
+    "seconds": 35.0,
+    "script": [
+     {
+      "beat": "greet",
+      "caption": "Welcome. What follows is industry context, not a claim about you.",
+      "said": "Welcome to NEBULA ECI. What follows is industry context.",
+      "caption_start": 0.0,
+      "start": 0.0
+     },
+     {
+      "beat": "p0",
+      "caption": "Every organisation starts from what it does best.",
+      "said": "Every transformation begins with the business itself, and with what it does best.",
+      "caption_start": 4.7,
+      "start": 4.7
+     },
+     {
+      "beat": "what",
+      "caption": "Typical work in this sector: procurement & inventory and quality & inspection.",
+      "said": "In this sector, the day-to-day work spans procurement & inventory and quality & inspection.",
+      "caption_start": 8.696,
+      "start": 9.189
+     },
+     {
+      "beat": "o1",
+      "caption": "Phase 0: start from the outcomes that matter, not from technology.",
+      "said": "That's why Phase Zero starts with the outcomes that matter, not with technology.",
+      "caption_start": 14.591,
+      "start": 14.591
+     },
+     {
+      "beat": "chaos",
+      "caption": "From procurement & inventory to quality & inspection, every step creates data.",
+      "said": "In Phase One, from procurement & inventory to quality & inspection, every step creates data.",
+      "caption_start": 19.7,
+      "start": 19.7
+     },
+     {
+      "beat": "lake",
+      "caption": "Today it sits in separate systems; Phase 1 joins it up.",
+      "said": "But today, that data sits in separate systems. Phase One brings it together.",
+      "caption_start": 25.457,
+      "start": 25.457
+     },
+     {
+      "beat": "s1",
+      "caption": "That one foundation is what the next phases build on.",
+      "said": "One trusted foundation, and every phase that follows is built on it.",
+      "caption_start": 29.742,
+      "start": 30.01
+     }
+    ]
+   },
+   {
+    "kind": "knowledge_flow",
+    "seconds": 27.0,
+    "script": [
+     {
+      "beat": "gathered",
+      "caption": "Phase 2 · The challenge: knowledge scattered in documents, emails and systems.",
+      "said": "Phase Two turns to knowledge, scattered across documents, emails and systems.",
+      "caption_start": 0.0,
+      "start": 0.0
+     },
+     {
+      "beat": "means",
+      "caption": "For example: CAD drawings, revision register and CNC setup sheets.",
+      "said": "Think of CAD drawings, revision register and CNC setup sheets.",
+      "caption_start": 5.025,
+      "start": 5.025
+     },
+     {
+      "beat": "eci",
+      "caption": "ECI indexes each document and extracts the facts that matter.",
+      "said": "ECI reads every one of them, and pulls out the facts that matter.",
+      "caption_start": 9.381,
+      "start": 9.381
+     },
+     {
+      "beat": "link",
+      "caption": "Documents, machines and processes are connected as one graph.",
+      "said": "Then it connects documents, machines and processes into one knowledge graph.",
+      "caption_start": 13.457,
+      "start": 13.457
+     },
+     {
+      "beat": "trace",
+      "caption": "Each answer traces back to its source and respects permissions.",
+      "said": "So every answer traces back to its source, and respects who may see it.",
+      "caption_start": 17.533,
+      "start": 17.818
+     },
+     {
+      "beat": "done",
+      "caption": "This becomes the brain for every assistant and agent.",
+      "said": "This becomes the brain for every assistant and agent.",
+      "caption_start": 21.721,
+      "start": 21.944
+     }
+    ]
+   },
+   {
+    "kind": "phase3_assistant",
+    "seconds": 27.0,
+    "script": [
+     {
+      "beat": "start",
+      "caption": "Phase 3 · A colleague asks the assistant a question in plain words.",
+      "said": "Phase Three puts that knowledge to work. A colleague asks the assistant a question, in plain words.",
+      "caption_start": 0.0,
+      "start": 0.0
+     },
+     {
+      "beat": "how",
+      "caption": "It searches approved company knowledge and answers with its sources.",
+      "said": "It searches approved company knowledge, and answers with its sources shown.",
+      "caption_start": 5.229,
+      "start": 5.747
+     },
+     {
+      "beat": "depts",
+      "caption": "Engineering, quality, procurement and HR each get their own assistant.",
+      "said": "And it isn't just one team. Engineering, quality, procurement and HR each get their own assistant.",
+      "caption_start": 10.524,
+      "start": 10.524
+     },
+     {
+      "beat": "asks",
+      "caption": "Each team asks; each answer comes back with its source.",
+      "said": "Each team asks its own questions, and every answer comes back with its source.",
+      "caption_start": 15.951,
+      "start": 16.353
+     },
+     {
+      "beat": "next",
+      "caption": "An answer informs the decision; it does not carry out the task.",
+      "said": "But an answer only informs a decision. It doesn't carry out the task.",
+      "caption_start": 20.386,
+      "start": 20.884
+     }
+    ]
+   },
+   {
+    "kind": "phase4_agents",
+    "seconds": 27.0,
+    "script": [
+     {
+      "beat": "move",
+      "caption": "Phase 4 · The answer becomes a task, and an agent picks it up.",
+      "said": "That's where Phase Four begins. The answer becomes a task, and an agent picks it up.",
+      "caption_start": 0.0,
+      "start": 0.0
+     },
+     {
+      "beat": "example",
+      "caption": "The agent spots abnormal vibration on a machine and raises a work order.",
+      "said": "For instance, the agent spots abnormal vibration on a machine and raises a work order.",
+      "caption_start": 4.86,
+      "start": 4.86
+     },
+     {
+      "beat": "gate",
+      "caption": "Then it waits: a person approves before the work goes on.",
+      "said": "Then it pauses. A person approves, before the work goes any further.",
+      "caption_start": 10.376,
+      "start": 10.376
+     },
+     {
+      "beat": "next",
+      "caption": "Approved, it schedules the technician and reserves the spare parts.",
+      "said": "Once approved, it schedules the technician and reserves the spare parts.",
+      "caption_start": 14.908,
+      "start": 14.908
+     },
+     {
+      "beat": "log",
+      "caption": "The same pattern serves supplier risk, quality and inventory agents.",
+      "said": "And the same pattern serves supplier risk, quality and inventory agents too.",
+      "caption_start": 20.096,
+      "start": 20.096
+     }
+    ]
+   },
+   {
+    "kind": "phase5_operations",
+    "seconds": 27.0,
+    "script": [
+     {
+      "beat": "view",
+      "caption": "Phase 5 · Agents for each area work side by side in one operations centre.",
+      "said": "Phase Five brings it all together. Agents for each area work side by side, in one operations centre.",
+      "caption_start": 0.0,
+      "start": 0.0
+     },
+     {
+      "beat": "talk",
+      "caption": "Production, maintenance, energy and quality agents share what they see.",
+      "said": "Production, maintenance, energy and quality agents all share what they see.",
+      "caption_start": 5.357,
+      "start": 6.409
+     },
+     {
+      "beat": "vis",
+      "caption": "Owners, approvals and hand-offs stay visible; exceptions are escalated.",
+      "said": "Owners, approvals and hand-offs stay visible, and anything outside the rules is escalated.",
+      "caption_start": 10.526,
+      "start": 10.727
+     },
+     {
+      "beat": "trade",
+      "caption": "A person weighs the trade-off and makes the call.",
+      "said": "And when there's a trade-off, a person weighs it, and makes the call.",
+      "caption_start": 15.696,
+      "start": 16.176
+     },
+     {
+      "beat": "keep",
+      "caption": "Potential outcome: near-zero unplanned downtime, with the systems you already use.",
+      "said": "The potential outcome? Near-zero unplanned downtime, with the systems you already use.",
+      "caption_start": 19.495,
+      "start": 19.495
+     }
+    ]
+   },
+   {
+    "kind": "simulation_finale",
+    "seconds": 27.0,
+    "script": [
+     {
+      "beat": "what",
+      "caption": "Phase 6 · A digital twin mirrors machines, material flow, production and energy.",
+      "said": "Finally, Phase Six. A digital twin mirrors machines, material flow, production and energy.",
+      "caption_start": 0.0,
+      "start": 0.0
+     },
+     {
+      "beat": "example",
+      "caption": "Model a new product, find the bottleneck, test demand — before committing.",
+      "said": "You can model a new product, find the bottleneck, or test demand, all before committing.",
+      "caption_start": 5.641,
+      "start": 5.641
+     },
+     {
+      "beat": "guard",
+      "caption": "It needs good history and validated models; otherwise it guides discussion.",
+      "said": "Of course, it needs good history and validated models. Without them, it guides the discussion.",
+      "caption_start": 10.915,
+      "start": 10.915
+     },
+     {
+      "beat": "recap",
+      "caption": "Seven phases, one journey — each builds on the one before.",
+      "said": "Seven phases, one journey, and each one builds on the one before.",
+      "caption_start": 16.249,
+      "start": 16.52
+     },
+     {
+      "beat": "end",
+      "caption": "This is the transformation NEBULA enables, through ECI.",
+      "said": "And that is the transformation NEBULA enables, through ECI.",
+      "caption_start": 20.542,
+      "start": 20.542
+     }
+    ]
+   }
+  ]
+ },
+ "healthcare-hospitals": {
+  "sector": "healthcare",
+  "subsector": "hospitals",
+  "name": "",
+  "lines": [
+   {
+    "at": 0.3,
+    "seconds": 3.86,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Welcome to NEBULA ECI. What follows is industry context."
+   },
+   {
+    "at": 5.0,
+    "seconds": 4.14,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Every transformation begins with the business itself, and with what it does best."
+   },
+   {
+    "at": 9.49,
+    "seconds": 4.93,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "In this sector, the day-to-day work spans appointments & front desk and departmental procedures."
+   },
+   {
+    "at": 15.0,
+    "seconds": 4.27,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "That's why Phase Zero starts with the outcomes that matter, not with technology."
+   },
+   {
+    "at": 20.0,
+    "seconds": 5.44,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "In Phase One, from appointments & front desk to departmental procedures, every step creates data."
+   },
+   {
+    "at": 25.94,
+    "seconds": 3.6,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "But today, it sits in separate systems. Phase One joins it up."
+   },
+   {
+    "at": 30.13,
+    "seconds": 3.63,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "One trusted foundation, and every phase that follows is built on it."
+   },
+   {
+    "at": 35.85,
+    "seconds": 4.29,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Phase Two turns to knowledge, scattered across documents, emails and systems."
+   },
+   {
+    "at": 40.9,
+    "seconds": 2.9,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Think of patient-facing instructions and appointment records."
+   },
+   {
+    "at": 45.22,
+    "seconds": 3.44,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "ECI reads every one of them, and pulls out the facts that matter."
+   },
+   {
+    "at": 49.31,
+    "seconds": 4.01,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Then it connects documents, systems and processes into one knowledge graph."
+   },
+   {
+    "at": 53.67,
+    "seconds": 3.78,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "So every answer traces back to its source, and respects who may see it."
+   },
+   {
+    "at": 57.8,
+    "seconds": 2.69,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "This becomes the brain for every assistant and agent."
+   },
+   {
+    "at": 62.85,
+    "seconds": 5.4,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Phase Three puts that knowledge to work. A colleague asks the assistant a question, in plain words."
+   },
+   {
+    "at": 68.6,
+    "seconds": 3.63,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "It searches approved company knowledge, and answers with its sources shown."
+   },
+   {
+    "at": 73.24,
+    "seconds": 3.92,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "And every team gets its own assistant, starting with appointments & front desk."
+   },
+   {
+    "at": 78.92,
+    "seconds": 4.18,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Each team asks its own questions, and every answer comes back with its source."
+   },
+   {
+    "at": 83.45,
+    "seconds": 3.84,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "But an answer only informs a decision. It doesn't carry out the task."
+   },
+   {
+    "at": 89.85,
+    "seconds": 4.35,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "That's where Phase Four begins. The answer becomes a task, and an agent picks it up."
+   },
+   {
+    "at": 95.05,
+    "seconds": 3.01,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "It works through each step, using only the approved systems."
+   },
+   {
+    "at": 99.68,
+    "seconds": 3.75,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Then it pauses. A person approves, before the work goes any further."
+   },
+   {
+    "at": 104.53,
+    "seconds": 3.52,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Once approved, it completes the remaining steps and records each one."
+   },
+   {
+    "at": 109.86,
+    "seconds": 4.08,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Autonomy is granted, never assumed, and every step stays on record."
+   },
+   {
+    "at": 116.85,
+    "seconds": 6.06,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Phase Five brings it all together. Agents for each area work side by side, in one operations centre."
+   },
+   {
+    "at": 123.26,
+    "seconds": 4.12,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Each team's agent works toward its own goal, and shares updates with the others."
+   },
+   {
+    "at": 127.73,
+    "seconds": 5.1,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Owners, approvals and hand-offs stay visible, and anything outside the rules is escalated."
+   },
+   {
+    "at": 133.17,
+    "seconds": 2.94,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "And when there's a trade-off, a person weighs it, and makes the call."
+   },
+   {
+    "at": 136.47,
+    "seconds": 4.49,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "The potential outcome? Faster, better decisions, with the systems you already use."
+   },
+   {
+    "at": 143.85,
+    "seconds": 5.39,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Finally, Phase Six: a digital model of how the organisation runs, built on its own history."
+   },
+   {
+    "at": 149.59,
+    "seconds": 3.58,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Try a change in the model, compare the outcomes, and only then decide."
+   },
+   {
+    "at": 154.19,
+    "seconds": 5.25,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Of course, it needs good history and validated models. Without them, it guides the discussion."
+   },
+   {
+    "at": 159.8,
+    "seconds": 3.52,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Seven phases, one journey, and each one builds on the one before."
+   },
+   {
+    "at": 164.22,
+    "seconds": 3.35,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "And that is the transformation NEBULA enables, through ECI."
+   }
+  ],
+  "stages": [
+   {
+    "kind": "welcome_foundation",
+    "seconds": 35.0,
+    "script": [
+     {
+      "beat": "greet",
+      "caption": "Welcome. What follows is industry context, not a claim about you.",
+      "said": "Welcome to NEBULA ECI. What follows is industry context.",
+      "caption_start": 0.0,
+      "start": 0.0
+     },
+     {
+      "beat": "p0",
+      "caption": "Every organisation starts from what it does best.",
+      "said": "Every transformation begins with the business itself, and with what it does best.",
+      "caption_start": 4.7,
+      "start": 4.7
+     },
+     {
+      "beat": "what",
+      "caption": "Typical work in this sector: appointments & front desk and departmental procedures.",
+      "said": "In this sector, the day-to-day work spans appointments & front desk and departmental procedures.",
+      "caption_start": 8.61,
+      "start": 9.189
+     },
+     {
+      "beat": "o1",
+      "caption": "Phase 0: start from the outcomes that matter, not from technology.",
+      "said": "That's why Phase Zero starts with the outcomes that matter, not with technology.",
+      "caption_start": 14.7,
+      "start": 14.7
+     },
+     {
+      "beat": "chaos",
+      "caption": "From appointments & front desk to departmental procedures, every step creates data.",
+      "said": "In Phase One, from appointments & front desk to departmental procedures, every step creates data.",
+      "caption_start": 19.7,
+      "start": 19.7
+     },
+     {
+      "beat": "lake",
+      "caption": "Today it sits in separate systems; Phase 1 joins it up.",
+      "said": "But today, it sits in separate systems. Phase One joins it up.",
+      "caption_start": 25.643,
+      "start": 25.643
+     },
+     {
+      "beat": "s1",
+      "caption": "That one foundation is what the next phases build on.",
+      "said": "One trusted foundation, and every phase that follows is built on it.",
+      "caption_start": 29.834,
+      "start": 29.834
+     }
+    ]
+   },
+   {
+    "kind": "knowledge_flow",
+    "seconds": 27.0,
+    "script": [
+     {
+      "beat": "gathered",
+      "caption": "Phase 2 · The challenge: knowledge scattered in documents, emails and systems.",
+      "said": "Phase Two turns to knowledge, scattered across documents, emails and systems.",
+      "caption_start": 0.0,
+      "start": 0.0
+     },
+     {
+      "beat": "means",
+      "caption": "For example: patient-facing instructions and appointment records.",
+      "said": "Think of patient-facing instructions and appointment records.",
+      "caption_start": 5.048,
+      "start": 5.048
+     },
+     {
+      "beat": "eci",
+      "caption": "ECI indexes each document and extracts the facts that matter.",
+      "said": "ECI reads every one of them, and pulls out the facts that matter.",
+      "caption_start": 9.366,
+      "start": 9.366
+     },
+     {
+      "beat": "link",
+      "caption": "Documents, systems and processes are connected as one graph.",
+      "said": "Then it connects documents, systems and processes into one knowledge graph.",
+      "caption_start": 13.46,
+      "start": 13.46
+     },
+     {
+      "beat": "trace",
+      "caption": "Each answer traces back to its source and respects permissions.",
+      "said": "So every answer traces back to its source, and respects who may see it.",
+      "caption_start": 17.498,
+      "start": 17.821
+     },
+     {
+      "beat": "done",
+      "caption": "This becomes the brain for every assistant and agent.",
+      "said": "This becomes the brain for every assistant and agent.",
+      "caption_start": 21.705,
+      "start": 21.947
+     }
+    ]
+   },
+   {
+    "kind": "phase3_assistant",
+    "seconds": 27.0,
+    "script": [
+     {
+      "beat": "start",
+      "caption": "Phase 3 · A colleague asks the assistant a question in plain words.",
+      "said": "Phase Three puts that knowledge to work. A colleague asks the assistant a question, in plain words.",
+      "caption_start": 0.0,
+      "start": 0.0
+     },
+     {
+      "beat": "how",
+      "caption": "It searches approved company knowledge and answers with its sources.",
+      "said": "It searches approved company knowledge, and answers with its sources shown.",
+      "caption_start": 5.161,
+      "start": 5.747
+     },
+     {
+      "beat": "depts",
+      "caption": "Every team gets its own assistant, starting with appointments & front desk.",
+      "said": "And every team gets its own assistant, starting with appointments & front desk.",
+      "caption_start": 10.388,
+      "start": 10.388
+     },
+     {
+      "beat": "asks",
+      "caption": "Each team asks; each answer comes back with its source.",
+      "said": "Each team asks its own questions, and every answer comes back with its source.",
+      "caption_start": 16.072,
+      "start": 16.072
+     },
+     {
+      "beat": "next",
+      "caption": "An answer informs the decision; it does not carry out the task.",
+      "said": "But an answer only informs a decision. It doesn't carry out the task.",
+      "caption_start": 20.45,
+      "start": 20.603
+     }
+    ]
+   },
+   {
+    "kind": "phase4_agents",
+    "seconds": 27.0,
+    "script": [
+     {
+      "beat": "move",
+      "caption": "Phase 4 · The answer becomes a task, and an agent picks it up.",
+      "said": "That's where Phase Four begins. The answer becomes a task, and an agent picks it up.",
+      "caption_start": 0.0,
+      "start": 0.0
+     },
+     {
+      "beat": "example",
+      "caption": "It works through each step using the approved systems.",
+      "said": "It works through each step, using only the approved systems.",
+      "caption_start": 5.196,
+      "start": 5.196
+     },
+     {
+      "beat": "gate",
+      "caption": "Then it waits: a person approves before the work goes on.",
+      "said": "Then it pauses. A person approves, before the work goes any further.",
+      "caption_start": 9.831,
+      "start": 9.831
+     },
+     {
+      "beat": "next",
+      "caption": "Approved, it completes the remaining steps and records each one.",
+      "said": "Once approved, it completes the remaining steps and records each one.",
+      "caption_start": 14.676,
+      "start": 14.676
+     },
+     {
+      "beat": "log",
+      "caption": "Autonomy is granted, never assumed — every step stays on record.",
+      "said": "Autonomy is granted, never assumed, and every step stays on record.",
+      "caption_start": 20.013,
+      "start": 20.013
+     }
+    ]
+   },
+   {
+    "kind": "phase5_operations",
+    "seconds": 27.0,
+    "script": [
+     {
+      "beat": "view",
+      "caption": "Phase 5 · Agents for each area work side by side in one operations centre.",
+      "said": "Phase Five brings it all together. Agents for each area work side by side, in one operations centre.",
+      "caption_start": 0.0,
+      "start": 0.0
+     },
+     {
+      "beat": "talk",
+      "caption": "Each team's agent works toward its own goal and shares updates.",
+      "said": "Each team's agent works toward its own goal, and shares updates with the others.",
+      "caption_start": 5.519,
+      "start": 6.409
+     },
+     {
+      "beat": "vis",
+      "caption": "Owners, approvals and hand-offs stay visible; exceptions are escalated.",
+      "said": "Owners, approvals and hand-offs stay visible, and anything outside the rules is escalated.",
+      "caption_start": 10.333,
+      "start": 10.876
+     },
+     {
+      "beat": "trade",
+      "caption": "A person weighs the trade-off and makes the call.",
+      "said": "And when there's a trade-off, a person weighs it, and makes the call.",
+      "caption_start": 15.659,
+      "start": 16.325
+     },
+     {
+      "beat": "keep",
+      "caption": "Potential outcome: faster, better decisions, with the systems you already use.",
+      "said": "The potential outcome? Faster, better decisions, with the systems you already use.",
+      "caption_start": 19.574,
+      "start": 19.616
+     }
+    ]
+   },
+   {
+    "kind": "simulation_finale",
+    "seconds": 27.0,
+    "script": [
+     {
+      "beat": "what",
+      "caption": "Phase 6 · A digital model of how the organisation runs, built on its history.",
+      "said": "Finally, Phase Six: a digital model of how the organisation runs, built on its own history.",
+      "caption_start": 0.0,
+      "start": 0.0
+     },
+     {
+      "beat": "example",
+      "caption": "Try a change in the model, compare the outcomes, then decide.",
+      "said": "Try a change in the model, compare the outcomes, and only then decide.",
+      "caption_start": 5.684,
+      "start": 5.743
+     },
+     {
+      "beat": "guard",
+      "caption": "It needs good history and validated models; otherwise it guides discussion.",
+      "said": "Of course, it needs good history and validated models. Without them, it guides the discussion.",
+      "caption_start": 10.345,
+      "start": 10.345
+     },
+     {
+      "beat": "recap",
+      "caption": "Seven phases, one journey — each builds on the one before.",
+      "said": "Seven phases, one journey, and each one builds on the one before.",
+      "caption_start": 15.901,
+      "start": 15.95
+     },
+     {
+      "beat": "end",
+      "caption": "This is the transformation NEBULA enables, through ECI.",
+      "said": "And that is the transformation NEBULA enables, through ECI.",
+      "caption_start": 20.371,
+      "start": 20.371
+     }
+    ]
+   }
+  ]
+ },
+ "logistics-warehousing_Zentrix-Polymers": {
+  "sector": "logistics",
+  "subsector": "warehousing",
+  "name": "Zentrix Polymers",
+  "lines": [
+   {
+    "at": 0.3,
+    "seconds": 2.86,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Welcome to NEBULA ECI, Zentrix Polymers."
+   },
+   {
+    "at": 5.0,
+    "seconds": 4.71,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "You told us you work in Warehousing & logistics parks, so that is where our story begins."
+   },
+   {
+    "at": 10.62,
+    "seconds": 3.52,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "In this sector, the day-to-day work spans shipment planning and warehousing."
+   },
+   {
+    "at": 14.66,
+    "seconds": 4.27,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "That's why Phase Zero starts with the outcomes that matter, not with technology."
+   },
+   {
+    "at": 20.0,
+    "seconds": 5.16,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Then comes Phase One. From shipment planning to warehousing, every step of the work creates data."
+   },
+   {
+    "at": 25.51,
+    "seconds": 4.2,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "But today, that data sits in separate systems. Phase One brings it together."
+   },
+   {
+    "at": 30.07,
+    "seconds": 3.63,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "One trusted foundation, and every phase that follows is built on it."
+   },
+   {
+    "at": 35.85,
+    "seconds": 5.82,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "With that foundation in place, Phase Two turns to knowledge, scattered across documents, emails and systems."
+   },
+   {
+    "at": 42.02,
+    "seconds": 3.01,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Think of WMS, gate logs and dock schedules."
+   },
+   {
+    "at": 45.38,
+    "seconds": 3.44,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "ECI reads every one of them, and pulls out the facts that matter."
+   },
+   {
+    "at": 49.17,
+    "seconds": 4.01,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Then it connects documents, systems and processes into one knowledge graph."
+   },
+   {
+    "at": 53.53,
+    "seconds": 3.78,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "So every answer traces back to its source, and respects who may see it."
+   },
+   {
+    "at": 57.65,
+    "seconds": 3.31,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "This becomes the brain that every assistant and agent will draw on."
+   },
+   {
+    "at": 62.85,
+    "seconds": 5.4,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Phase Three puts that knowledge to work. A colleague asks the assistant a question, in plain words."
+   },
+   {
+    "at": 68.6,
+    "seconds": 3.63,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "It searches approved company knowledge, and answers with its sources shown."
+   },
+   {
+    "at": 73.46,
+    "seconds": 3.41,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "And every team gets its own assistant, starting with shipment planning."
+   },
+   {
+    "at": 78.73,
+    "seconds": 4.18,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Each team asks its own questions, and every answer comes back with its source."
+   },
+   {
+    "at": 83.26,
+    "seconds": 3.84,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "But an answer only informs a decision. It doesn't carry out the task."
+   },
+   {
+    "at": 89.85,
+    "seconds": 4.35,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "That's where Phase Four begins. The answer becomes a task, and an agent picks it up."
+   },
+   {
+    "at": 95.05,
+    "seconds": 3.01,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "It works through each step, using only the approved systems."
+   },
+   {
+    "at": 99.68,
+    "seconds": 3.75,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Then it pauses. A person approves, before the work goes any further."
+   },
+   {
+    "at": 104.53,
+    "seconds": 3.52,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Once approved, it completes the remaining steps and records each one."
+   },
+   {
+    "at": 109.86,
+    "seconds": 4.08,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Autonomy is granted, never assumed, and every step stays on record."
+   },
+   {
+    "at": 116.85,
+    "seconds": 6.06,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Phase Five brings it all together. Agents for each area work side by side, in one operations centre."
+   },
+   {
+    "at": 123.26,
+    "seconds": 4.12,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Each team's agent works toward its own goal, and shares updates with the others."
+   },
+   {
+    "at": 127.73,
+    "seconds": 5.1,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Owners, approvals and hand-offs stay visible, and anything outside the rules is escalated."
+   },
+   {
+    "at": 133.17,
+    "seconds": 2.94,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "And when there's a trade-off, a person weighs it, and makes the call."
+   },
+   {
+    "at": 136.47,
+    "seconds": 4.49,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "The potential outcome? Faster, better decisions, with the systems you already use."
+   },
+   {
+    "at": 143.85,
+    "seconds": 5.39,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Finally, Phase Six: a digital model of how the organisation runs, built on its own history."
+   },
+   {
+    "at": 149.59,
+    "seconds": 3.58,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Try a change in the model, compare the outcomes, and only then decide."
+   },
+   {
+    "at": 153.59,
+    "seconds": 5.25,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Of course, it needs good history and validated models. Without them, it guides the discussion."
+   },
+   {
+    "at": 159.19,
+    "seconds": 3.52,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Seven phases, one journey, and each one builds on the one before."
+   },
+   {
+    "at": 163.06,
+    "seconds": 4.86,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "And that is the transformation NEBULA can enable for Zentrix Polymers, through ECI."
+   }
+  ],
+  "stages": [
+   {
+    "kind": "welcome_foundation",
+    "seconds": 35.0,
+    "script": [
+     {
+      "beat": "greet",
+      "caption": "Welcome, Zentrix Polymers. Here is how ECI could work for you.",
+      "said": "Welcome to NEBULA ECI, Zentrix Polymers.",
+      "caption_start": 0.0,
+      "start": 0.0
+     },
+     {
+      "beat": "p0",
+      "caption": "You told us you work in Warehousing & logistics parks.",
+      "said": "You told us you work in Warehousing & logistics parks, so that is where our story begins.",
+      "caption_start": 4.7,
+      "start": 4.7
+     },
+     {
+      "beat": "what",
+      "caption": "Typical work in this sector: shipment planning and warehousing.",
+      "said": "In this sector, the day-to-day work spans shipment planning and warehousing.",
+      "caption_start": 9.221,
+      "start": 10.321
+     },
+     {
+      "beat": "o1",
+      "caption": "Phase 0: start from the outcomes that matter, not from technology.",
+      "said": "That's why Phase Zero starts with the outcomes that matter, not with technology.",
+      "caption_start": 14.358,
+      "start": 14.358
+     },
+     {
+      "beat": "chaos",
+      "caption": "From shipment planning to warehousing, every step creates data.",
+      "said": "Then comes Phase One. From shipment planning to warehousing, every step of the work creates data.",
+      "caption_start": 19.7,
+      "start": 19.7
+     },
+     {
+      "beat": "lake",
+      "caption": "Today it sits in separate systems; Phase 1 joins it up.",
+      "said": "But today, that data sits in separate systems. Phase One brings it together.",
+      "caption_start": 24.845,
+      "start": 25.213
+     },
+     {
+      "beat": "s1",
+      "caption": "That one foundation is what the next phases build on.",
+      "said": "One trusted foundation, and every phase that follows is built on it.",
+      "caption_start": 29.441,
+      "start": 29.766
+     }
+    ]
+   },
+   {
+    "kind": "knowledge_flow",
+    "seconds": 27.0,
+    "script": [
+     {
+      "beat": "gathered",
+      "caption": "Phase 2 · The challenge: knowledge scattered in documents, emails and systems.",
+      "said": "With that foundation in place, Phase Two turns to knowledge, scattered across documents, emails and systems.",
+      "caption_start": 0.0,
+      "start": 0.0
+     },
+     {
+      "beat": "means",
+      "caption": "For example: WMS, gate logs and dock schedules.",
+      "said": "Think of WMS, gate logs and dock schedules.",
+      "caption_start": 5.257,
+      "start": 6.174
+     },
+     {
+      "beat": "eci",
+      "caption": "ECI indexes each document and extracts the facts that matter.",
+      "said": "ECI reads every one of them, and pulls out the facts that matter.",
+      "caption_start": 8.703,
+      "start": 9.532
+     },
+     {
+      "beat": "link",
+      "caption": "Documents, systems and processes are connected as one graph.",
+      "said": "Then it connects documents, systems and processes into one knowledge graph.",
+      "caption_start": 12.967,
+      "start": 13.317
+     },
+     {
+      "beat": "trace",
+      "caption": "Each answer traces back to its source and respects permissions.",
+      "said": "So every answer traces back to its source, and respects who may see it.",
+      "caption_start": 17.173,
+      "start": 17.678
+     },
+     {
+      "beat": "done",
+      "caption": "This becomes the brain for every assistant and agent.",
+      "said": "This becomes the brain that every assistant and agent will draw on.",
+      "caption_start": 21.553,
+      "start": 21.804
+     }
+    ]
+   },
+   {
+    "kind": "phase3_assistant",
+    "seconds": 27.0,
+    "script": [
+     {
+      "beat": "start",
+      "caption": "Phase 3 · A colleague asks the assistant a question in plain words.",
+      "said": "Phase Three puts that knowledge to work. A colleague asks the assistant a question, in plain words.",
+      "caption_start": 0.0,
+      "start": 0.0
+     },
+     {
+      "beat": "how",
+      "caption": "It searches approved company knowledge and answers with its sources.",
+      "said": "It searches approved company knowledge, and answers with its sources shown.",
+      "caption_start": 5.27,
+      "start": 5.747
+     },
+     {
+      "beat": "depts",
+      "caption": "Every team gets its own assistant, starting with shipment planning.",
+      "said": "And every team gets its own assistant, starting with shipment planning.",
+      "caption_start": 10.607,
+      "start": 10.607
+     },
+     {
+      "beat": "asks",
+      "caption": "Each team asks; each answer comes back with its source.",
+      "said": "Each team asks its own questions, and every answer comes back with its source.",
+      "caption_start": 15.877,
+      "start": 15.877
+     },
+     {
+      "beat": "next",
+      "caption": "An answer informs the decision; it does not carry out the task.",
+      "said": "But an answer only informs a decision. It doesn't carry out the task.",
+      "caption_start": 20.347,
+      "start": 20.408
+     }
+    ]
+   },
+   {
+    "kind": "phase4_agents",
+    "seconds": 27.0,
+    "script": [
+     {
+      "beat": "move",
+      "caption": "Phase 4 · The answer becomes a task, and an agent picks it up.",
+      "said": "That's where Phase Four begins. The answer becomes a task, and an agent picks it up.",
+      "caption_start": 0.0,
+      "start": 0.0
+     },
+     {
+      "beat": "example",
+      "caption": "It works through each step using the approved systems.",
+      "said": "It works through each step, using only the approved systems.",
+      "caption_start": 5.196,
+      "start": 5.196
+     },
+     {
+      "beat": "gate",
+      "caption": "Then it waits: a person approves before the work goes on.",
+      "said": "Then it pauses. A person approves, before the work goes any further.",
+      "caption_start": 9.831,
+      "start": 9.831
+     },
+     {
+      "beat": "next",
+      "caption": "Approved, it completes the remaining steps and records each one.",
+      "said": "Once approved, it completes the remaining steps and records each one.",
+      "caption_start": 14.676,
+      "start": 14.676
+     },
+     {
+      "beat": "log",
+      "caption": "Autonomy is granted, never assumed — every step stays on record.",
+      "said": "Autonomy is granted, never assumed, and every step stays on record.",
+      "caption_start": 20.013,
+      "start": 20.013
+     }
+    ]
+   },
+   {
+    "kind": "phase5_operations",
+    "seconds": 27.0,
+    "script": [
+     {
+      "beat": "view",
+      "caption": "Phase 5 · Agents for each area work side by side in one operations centre.",
+      "said": "Phase Five brings it all together. Agents for each area work side by side, in one operations centre.",
+      "caption_start": 0.0,
+      "start": 0.0
+     },
+     {
+      "beat": "talk",
+      "caption": "Each team's agent works toward its own goal and shares updates.",
+      "said": "Each team's agent works toward its own goal, and shares updates with the others.",
+      "caption_start": 5.519,
+      "start": 6.409
+     },
+     {
+      "beat": "vis",
+      "caption": "Owners, approvals and hand-offs stay visible; exceptions are escalated.",
+      "said": "Owners, approvals and hand-offs stay visible, and anything outside the rules is escalated.",
+      "caption_start": 10.333,
+      "start": 10.876
+     },
+     {
+      "beat": "trade",
+      "caption": "A person weighs the trade-off and makes the call.",
+      "said": "And when there's a trade-off, a person weighs it, and makes the call.",
+      "caption_start": 15.659,
+      "start": 16.325
+     },
+     {
+      "beat": "keep",
+      "caption": "Potential outcome: faster, better decisions, with the systems you already use.",
+      "said": "The potential outcome? Faster, better decisions, with the systems you already use.",
+      "caption_start": 19.574,
+      "start": 19.616
+     }
+    ]
+   },
+   {
+    "kind": "simulation_finale",
+    "seconds": 27.0,
+    "script": [
+     {
+      "beat": "what",
+      "caption": "Phase 6 · A digital model of how the organisation runs, built on its history.",
+      "said": "Finally, Phase Six: a digital model of how the organisation runs, built on its own history.",
+      "caption_start": 0.0,
+      "start": 0.0
+     },
+     {
+      "beat": "example",
+      "caption": "Try a change in the model, compare the outcomes, then decide.",
+      "said": "Try a change in the model, compare the outcomes, and only then decide.",
+      "caption_start": 5.351,
+      "start": 5.743
+     },
+     {
+      "beat": "guard",
+      "caption": "It needs good history and validated models; otherwise it guides discussion.",
+      "said": "Of course, it needs good history and validated models. Without them, it guides the discussion.",
+      "caption_start": 9.74,
+      "start": 9.74
+     },
+     {
+      "beat": "recap",
+      "caption": "Seven phases, one journey — each builds on the one before.",
+      "said": "Seven phases, one journey, and each one builds on the one before.",
+      "caption_start": 14.97,
+      "start": 15.345
+     },
+     {
+      "beat": "end",
+      "caption": "This is the transformation NEBULA can enable for Zentrix Polymers, through ECI.",
+      "said": "And that is the transformation NEBULA can enable for Zentrix Polymers, through ECI.",
+      "caption_start": 19.179,
+      "start": 19.215
+     }
+    ]
+   }
+  ]
+ },
+ "agri-agro-processing": {
+  "sector": "agri",
+  "subsector": "agro_processing",
+  "name": "",
+  "lines": [
+   {
+    "at": 0.3,
+    "seconds": 3.86,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Welcome to NEBULA ECI. What follows is industry context."
+   },
+   {
+    "at": 5.0,
+    "seconds": 4.14,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Every transformation begins with the business itself, and with what it does best."
+   },
+   {
+    "at": 9.49,
+    "seconds": 4.86,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "In this sector, the day-to-day work spans field & crop practice and processing & quality."
+   },
+   {
+    "at": 14.85,
+    "seconds": 4.27,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "That's why Phase Zero starts with the outcomes that matter, not with technology."
+   },
+   {
+    "at": 20.0,
+    "seconds": 5.4,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "In Phase One, from field & crop practice to processing & quality, every step creates data."
+   },
+   {
+    "at": 25.75,
+    "seconds": 4.2,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "But today, that data sits in separate systems. Phase One brings it together."
+   },
+   {
+    "at": 30.3,
+    "seconds": 3.63,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "One trusted foundation, and every phase that follows is built on it."
+   },
+   {
+    "at": 35.85,
+    "seconds": 4.29,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Phase Two turns to knowledge, scattered across documents, emails and systems."
+   },
+   {
+    "at": 40.97,
+    "seconds": 3.35,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "In agro-processing, think of procurement lots and weighbridge slips."
+   },
+   {
+    "at": 45.0,
+    "seconds": 3.44,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "ECI reads every one of them, and pulls out the facts that matter."
+   },
+   {
+    "at": 49.15,
+    "seconds": 4.01,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Then it connects documents, systems and processes into one knowledge graph."
+   },
+   {
+    "at": 53.51,
+    "seconds": 3.78,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "So every answer traces back to its source, and respects who may see it."
+   },
+   {
+    "at": 57.64,
+    "seconds": 3.31,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "This becomes the brain that every assistant and agent will draw on."
+   },
+   {
+    "at": 62.85,
+    "seconds": 5.4,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Phase Three puts that knowledge to work. A colleague asks the assistant a question, in plain words."
+   },
+   {
+    "at": 68.6,
+    "seconds": 3.63,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "It searches approved company knowledge, and answers with its sources shown."
+   },
+   {
+    "at": 73.35,
+    "seconds": 4.03,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "And every team gets its own assistant, starting with field & crop practice."
+   },
+   {
+    "at": 78.83,
+    "seconds": 4.18,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Each team asks its own questions, and every answer comes back with its source."
+   },
+   {
+    "at": 83.36,
+    "seconds": 3.84,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "But an answer only informs a decision. It doesn't carry out the task."
+   },
+   {
+    "at": 89.85,
+    "seconds": 4.35,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "That's where Phase Four begins. The answer becomes a task, and an agent picks it up."
+   },
+   {
+    "at": 95.05,
+    "seconds": 3.01,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "It works through each step, using only the approved systems."
+   },
+   {
+    "at": 99.68,
+    "seconds": 3.75,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Then it pauses. A person approves, before the work goes any further."
+   },
+   {
+    "at": 104.53,
+    "seconds": 3.52,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Once approved, it completes the remaining steps and records each one."
+   },
+   {
+    "at": 109.86,
+    "seconds": 4.08,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Autonomy is granted, never assumed, and every step stays on record."
+   },
+   {
+    "at": 116.85,
+    "seconds": 6.06,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Phase Five brings it all together. Agents for each area work side by side, in one operations centre."
+   },
+   {
+    "at": 123.26,
+    "seconds": 4.12,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Each team's agent works toward its own goal, and shares updates with the others."
+   },
+   {
+    "at": 127.73,
+    "seconds": 5.1,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Owners, approvals and hand-offs stay visible, and anything outside the rules is escalated."
+   },
+   {
+    "at": 133.17,
+    "seconds": 2.94,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "And when there's a trade-off, a person weighs it, and makes the call."
+   },
+   {
+    "at": 136.47,
+    "seconds": 4.49,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "The potential outcome? Faster, better decisions, with the systems you already use."
+   },
+   {
+    "at": 143.85,
+    "seconds": 5.39,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Finally, Phase Six: a digital model of how the organisation runs, built on its own history."
+   },
+   {
+    "at": 149.59,
+    "seconds": 3.58,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Try a change in the model, compare the outcomes, and only then decide."
+   },
+   {
+    "at": 154.19,
+    "seconds": 5.25,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Of course, it needs good history and validated models. Without them, it guides the discussion."
+   },
+   {
+    "at": 159.8,
+    "seconds": 3.52,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "Seven phases, one journey, and each one builds on the one before."
+   },
+   {
+    "at": 164.22,
+    "seconds": 3.35,
+    "voice": "af_sarah",
+    "speed": 1.15,
+    "text": "And that is the transformation NEBULA enables, through ECI."
+   }
+  ],
+  "stages": [
+   {
+    "kind": "welcome_foundation",
+    "seconds": 35.0,
+    "script": [
+     {
+      "beat": "greet",
+      "caption": "Welcome. What follows is industry context, not a claim about you.",
+      "said": "Welcome to NEBULA ECI. What follows is industry context.",
+      "caption_start": 0.0,
+      "start": 0.0
+     },
+     {
+      "beat": "p0",
+      "caption": "Every organisation starts from what it does best.",
+      "said": "Every transformation begins with the business itself, and with what it does best.",
+      "caption_start": 4.7,
+      "start": 4.7
+     },
+     {
+      "beat": "what",
+      "caption": "Typical work in this sector: field & crop practice and processing & quality.",
+      "said": "In this sector, the day-to-day work spans field & crop practice and processing & quality.",
+      "caption_start": 8.731,
+      "start": 9.189
+     },
+     {
+      "beat": "o1",
+      "caption": "Phase 0: start from the outcomes that matter, not from technology.",
+      "said": "That's why Phase Zero starts with the outcomes that matter, not with technology.",
+      "caption_start": 14.546,
+      "start": 14.546
+     },
+     {
+      "beat": "chaos",
+      "caption": "From field & crop practice to processing & quality, every step creates data.",
+      "said": "In Phase One, from field & crop practice to processing & quality, every step creates data.",
+      "caption_start": 19.7,
+      "start": 19.7
+     },
+     {
+      "beat": "lake",
+      "caption": "Today it sits in separate systems; Phase 1 joins it up.",
+      "said": "But today, that data sits in separate systems. Phase One brings it together.",
+      "caption_start": 25.38,
+      "start": 25.447
+     },
+     {
+      "beat": "s1",
+      "caption": "That one foundation is what the next phases build on.",
+      "said": "One trusted foundation, and every phase that follows is built on it.",
+      "caption_start": 29.705,
+      "start": 30.0
+     }
+    ]
+   },
+   {
+    "kind": "knowledge_flow",
+    "seconds": 27.0,
+    "script": [
+     {
+      "beat": "gathered",
+      "caption": "Phase 2 · The challenge: knowledge scattered in documents, emails and systems.",
+      "said": "Phase Two turns to knowledge, scattered across documents, emails and systems.",
+      "caption_start": 0.0,
+      "start": 0.0
+     },
+     {
+      "beat": "means",
+      "caption": "In agro-processing: procurement lots and weighbridge slips.",
+      "said": "In agro-processing, think of procurement lots and weighbridge slips.",
+      "caption_start": 5.115,
+      "start": 5.115
+     },
+     {
+      "beat": "eci",
+      "caption": "ECI indexes each document and extracts the facts that matter.",
+      "said": "ECI reads every one of them, and pulls out the facts that matter.",
+      "caption_start": 9.151,
+      "start": 9.151
+     },
+     {
+      "beat": "link",
+      "caption": "Documents, systems and processes are connected as one graph.",
+      "said": "Then it connects documents, systems and processes into one knowledge graph.",
+      "caption_start": 13.3,
+      "start": 13.3
+     },
+     {
+      "beat": "trace",
+      "caption": "Each answer traces back to its source and respects permissions.",
+      "said": "So every answer traces back to its source, and respects who may see it.",
+      "caption_start": 17.393,
+      "start": 17.661
+     },
+     {
+      "beat": "done",
+      "caption": "This becomes the brain for every assistant and agent.",
+      "said": "This becomes the brain that every assistant and agent will draw on.",
+      "caption_start": 21.655,
+      "start": 21.787
+     }
+    ]
+   },
+   {
+    "kind": "phase3_assistant",
+    "seconds": 27.0,
+    "script": [
+     {
+      "beat": "start",
+      "caption": "Phase 3 · A colleague asks the assistant a question in plain words.",
+      "said": "Phase Three puts that knowledge to work. A colleague asks the assistant a question, in plain words.",
+      "caption_start": 0.0,
+      "start": 0.0
+     },
+     {
+      "beat": "how",
+      "caption": "It searches approved company knowledge and answers with its sources.",
+      "said": "It searches approved company knowledge, and answers with its sources shown.",
+      "caption_start": 5.215,
+      "start": 5.747
+     },
+     {
+      "beat": "depts",
+      "caption": "Every team gets its own assistant, starting with field & crop practice.",
+      "said": "And every team gets its own assistant, starting with field & crop practice.",
+      "caption_start": 10.496,
+      "start": 10.496
+     },
+     {
+      "beat": "asks",
+      "caption": "Each team asks; each answer comes back with its source.",
+      "said": "Each team asks its own questions, and every answer comes back with its source.",
+      "caption_start": 15.976,
+      "start": 15.976
+     },
+     {
+      "beat": "next",
+      "caption": "An answer informs the decision; it does not carry out the task.",
+      "said": "But an answer only informs a decision. It doesn't carry out the task.",
+      "caption_start": 20.399,
+      "start": 20.507
+     }
+    ]
+   },
+   {
+    "kind": "phase4_agents",
+    "seconds": 27.0,
+    "script": [
+     {
+      "beat": "move",
+      "caption": "Phase 4 · The answer becomes a task, and an agent picks it up.",
+      "said": "That's where Phase Four begins. The answer becomes a task, and an agent picks it up.",
+      "caption_start": 0.0,
+      "start": 0.0
+     },
+     {
+      "beat": "example",
+      "caption": "It works through each step using the approved systems.",
+      "said": "It works through each step, using only the approved systems.",
+      "caption_start": 5.196,
+      "start": 5.196
+     },
+     {
+      "beat": "gate",
+      "caption": "Then it waits: a person approves before the work goes on.",
+      "said": "Then it pauses. A person approves, before the work goes any further.",
+      "caption_start": 9.831,
+      "start": 9.831
+     },
+     {
+      "beat": "next",
+      "caption": "Approved, it completes the remaining steps and records each one.",
+      "said": "Once approved, it completes the remaining steps and records each one.",
+      "caption_start": 14.676,
+      "start": 14.676
+     },
+     {
+      "beat": "log",
+      "caption": "Autonomy is granted, never assumed — every step stays on record.",
+      "said": "Autonomy is granted, never assumed, and every step stays on record.",
+      "caption_start": 20.013,
+      "start": 20.013
+     }
+    ]
+   },
+   {
+    "kind": "phase5_operations",
+    "seconds": 27.0,
+    "script": [
+     {
+      "beat": "view",
+      "caption": "Phase 5 · Agents for each area work side by side in one operations centre.",
+      "said": "Phase Five brings it all together. Agents for each area work side by side, in one operations centre.",
+      "caption_start": 0.0,
+      "start": 0.0
+     },
+     {
+      "beat": "talk",
+      "caption": "Each team's agent works toward its own goal and shares updates.",
+      "said": "Each team's agent works toward its own goal, and shares updates with the others.",
+      "caption_start": 5.519,
+      "start": 6.409
+     },
+     {
+      "beat": "vis",
+      "caption": "Owners, approvals and hand-offs stay visible; exceptions are escalated.",
+      "said": "Owners, approvals and hand-offs stay visible, and anything outside the rules is escalated.",
+      "caption_start": 10.333,
+      "start": 10.876
+     },
+     {
+      "beat": "trade",
+      "caption": "A person weighs the trade-off and makes the call.",
+      "said": "And when there's a trade-off, a person weighs it, and makes the call.",
+      "caption_start": 15.659,
+      "start": 16.325
+     },
+     {
+      "beat": "keep",
+      "caption": "Potential outcome: faster, better decisions, with the systems you already use.",
+      "said": "The potential outcome? Faster, better decisions, with the systems you already use.",
+      "caption_start": 19.574,
+      "start": 19.616
+     }
+    ]
+   },
+   {
+    "kind": "simulation_finale",
+    "seconds": 27.0,
+    "script": [
+     {
+      "beat": "what",
+      "caption": "Phase 6 · A digital model of how the organisation runs, built on its history.",
+      "said": "Finally, Phase Six: a digital model of how the organisation runs, built on its own history.",
+      "caption_start": 0.0,
+      "start": 0.0
+     },
+     {
+      "beat": "example",
+      "caption": "Try a change in the model, compare the outcomes, then decide.",
+      "said": "Try a change in the model, compare the outcomes, and only then decide.",
+      "caption_start": 5.684,
+      "start": 5.743
+     },
+     {
+      "beat": "guard",
+      "caption": "It needs good history and validated models; otherwise it guides discussion.",
+      "said": "Of course, it needs good history and validated models. Without them, it guides the discussion.",
+      "caption_start": 10.345,
+      "start": 10.345
+     },
+     {
+      "beat": "recap",
+      "caption": "Seven phases, one journey — each builds on the one before.",
+      "said": "Seven phases, one journey, and each one builds on the one before.",
+      "caption_start": 15.901,
+      "start": 15.95
+     },
+     {
+      "beat": "end",
+      "caption": "This is the transformation NEBULA enables, through ECI.",
+      "said": "And that is the transformation NEBULA enables, through ECI.",
+      "caption_start": 20.371,
+      "start": 20.371
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,52 @@
+[
+  {
+    "name": "http_lan: secure context is false",
+    "ok": true,
+    "detail": "{\"secure\":false,\"md\":false,\"proto\":\"http:\"}"
+  },
+  {
+    "name": "http_lan: API calls succeed (no CORS / mixed-content / network failures)",
+    "ok": true,
+    "detail": "2 calls to 10.0.0.201:8001"
+  },
+  {
+    "name": "http_lan: camera: plain secure-address message (not \"not supported by your browser\"), manual entry kept",
+    "ok": true,
+    "detail": "The camera needs a secure address: open NEBULA at https://… on this PC (or http://localhost:5173 on the laptop). Say your company name or type it below."
+  },
+  {
+    "name": "http_lan: microphone: blocked with a plain reason, typing kept",
+    "ok": true,
+    "detail": "Voice input is off on this connection: the browser allows the microphone only on a secure page (https) or on this computer’s own address (localhost). Please type your company name."
+  },
+  {
+    "name": "http_lan: microphone unavailable on plain http (browser rule), reported not crashed",
+    "ok": true,
+    "detail": "TypeError: Cannot read properties of undefined (reading 'getUserMedia')"
+  },
+  {
+    "name": "http_lan: no page errors on the kiosk",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "http_lan: display PC connects (WebSocket)",
+    "ok": true,
+    "detail": "undation Ready for the next visitor DISPLAY PC 1 · CONNECTED"
+  },
+  {
+    "name": "http_lan: phone: employee NKL2 signs in and sees the live dashboard",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "http_lan: phone: shows Reconnecting while the laptop backend is down and reconnects by itself (no reload)",
+    "ok": true,
+    "detail": "before=online; reconnecting shown=true; backend back after 1.6 s; phone online 2.1 s later"
+  },
+  {
+    "name": "http_lan: phone-size /controller renders and is live (admin here because the request comes from the laptop itself)",
+    "ok": true,
+    "detail": "data-admin=true"
+  }
+]

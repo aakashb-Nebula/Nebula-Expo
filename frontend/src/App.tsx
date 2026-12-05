@@ -17,6 +17,7 @@ import { DiscoverEciScreen } from './components/home/DiscoverEciScreen';
 import { FilmPreparationScreen } from './components/home/FilmPreparationScreen';
 import { assistantBus } from './assistant/assistantBus';
 import { SlabWipe } from './components/cinema-ui/CineKit';
+import { TakeoffTransition } from './components/cinema-ui/TakeoffTransition';
 
 import { visitorApi } from './services/api';
 import { voiceService } from './services/voiceService';
@@ -475,25 +476,54 @@ export const App: React.FC<{ multiScreen?: boolean }> = ({ multiScreen = false }
   }, []);
   useEffect(() => assistantBus.emit({ type: 'screen', step: currentStep }), [currentStep]);
 
+  // Final round: the presentation has played to its end (Phase 6 and its last line) - the takeoff, then the feedback
+  // form. Only a film that finished plays it (not a skip), once per visitor.
+  const [takeoffFor, setTakeoffFor] = useState<string | null>(null);
+  const handleFilmFinished = () => {
+    if (live.current.currentStep !== 'PRESENTATION') return;
+    if (masterPlan) {
+      setTakeoffFor(live.current.sessionId);
+      setCurrentStep('FEEDBACK');
+    } else {
+      setCurrentStep('ENGAGEMENT');
+    }
+  };
+
   // Section transitions (reference-film language): brand slabs along the company journey, an iris elsewhere
   const [wipe, setWipe] = useState<{ key: number; variant: 'slab' | 'iris' } | null>(null);
   const firstStep = useRef(true);
+  const prevStep = useRef<JourneyStep>(currentStep);
   useEffect(() => {
+    const from = prevStep.current;
+    prevStep.current = currentStep;
     if (firstStep.current) {
       firstStep.current = false;
       return;
     }
-    // Round 12: from the name (typed, said or read) straight to the sector choice, with no decorative wipe between
-    if (currentStep === 'SECTOR_SELECT') {
+    // Round 12: from the name (typed, said or read) straight to the sector choice, with no decorative wipe between.
+    // Round 15 removed the left-to-right slab wipe after YES. Final round: entering a company is never wiped, by any
+    // route (choosing it, which opens its confirmation; its preparation; its presentation, including one the laptop
+    // opens for a queued visitor), and the takeoff is the only transition from the presentation to the feedback form
+    const companyEntry = currentStep === 'COMPANY_CONFIRM' || currentStep === 'FILM_PREP' || currentStep === 'PRESENTATION';
+    const afterTakeoff = currentStep === 'FEEDBACK' && from === 'PRESENTATION';
+    if (currentStep === 'SECTOR_SELECT' || companyEntry || afterTakeoff) {
       setWipe(null);
       return;
     }
-    const journey: JourneyStep[] = ['COMPANY_CONFIRM', 'FILM_PREP', 'PRESENTATION', 'ENGAGEMENT'];
-    setWipe({ key: Date.now(), variant: journey.includes(currentStep) ? 'slab' : 'iris' });
+    setWipe({ key: Date.now(), variant: currentStep === 'ENGAGEMENT' ? 'slab' : 'iris' });
     const t = window.setTimeout(() => setWipe(null), 1000);
     return () => window.clearTimeout(t);
   }, [currentStep]);
   useEffect(() => assistantBus.emit({ type: 'voice-modal', open: isVoiceModalOpen }), [isVoiceModalOpen]);
+  // Round 15: while the visitor confirms their company (or chooses the sector for a new name), their own narration lines
+  // (the welcome and close with their name, their business) are recorded in the background, so the presentation that
+  // follows is timed by the narrator's real speech without waiting for them
+  const warmName = currentStep === 'COMPANY_CONFIRM' ? identifiedCompany?.display_name : currentStep === 'SECTOR_SELECT' ? identifiedCompany?.display_name || suggestedName : undefined;
+  const warmId = currentStep === 'COMPANY_CONFIRM' || currentStep === 'SECTOR_SELECT' ? identifiedCompany?.id : undefined;
+  useEffect(() => {
+    if (!warmName && !warmId) return;
+    void visitorApi.warmVoice(warmId && !String(warmId).startsWith('unverified') ? warmId : undefined, warmName).catch(() => {});
+  }, [warmName, warmId]);
 
   return (
     <div className="min-h-screen bg-nebula-surface-950 text-nebula-warmgrey flex flex-col justify-between selection:bg-nebula-teal selection:text-white">
@@ -665,7 +695,7 @@ export const App: React.FC<{ multiScreen?: boolean }> = ({ multiScreen = false }
             isMuted={isMuted}
             onToggleMute={handleToggleMute}
             onProceedToQA={() => setCurrentStep('QA')}
-            onComplete={() => setCurrentStep((s) => (s === 'PRESENTATION' ? (masterPlan ? 'FEEDBACK' : 'ENGAGEMENT') : s))}
+            onComplete={handleFilmFinished}
             onIntroDone={handleNextVisitor}
             onAbort={handleNextVisitor}
           />
@@ -687,7 +717,7 @@ export const App: React.FC<{ multiScreen?: boolean }> = ({ multiScreen = false }
             }
             onProceedToEngagement={() => setCurrentStep(masterPlan ? 'FEEDBACK' : 'ENGAGEMENT')}
             onProceedToQA={() => setCurrentStep('QA')}
-            onFilmComplete={() => setCurrentStep((s) => (s === 'PRESENTATION' ? (masterPlan ? 'FEEDBACK' : 'ENGAGEMENT') : s))}
+            onFilmComplete={handleFilmFinished}
             isMuted={isMuted}
             onToggleMute={handleToggleMute}
           />
@@ -704,7 +734,12 @@ export const App: React.FC<{ multiScreen?: boolean }> = ({ multiScreen = false }
           />
         )}
 
-        {currentStep === 'FEEDBACK' && (
+        {currentStep === 'FEEDBACK' && takeoffFor === sessionId && (
+          // Final round: Phase 6 has ended - "Ready for takeoff?", the airplane crosses, then the feedback form
+          <TakeoffTransition key={`takeoff-${sessionId}`} onDone={() => setTakeoffFor(null)} />
+        )}
+
+        {currentStep === 'FEEDBACK' && takeoffFor !== sessionId && (
           <FeedbackScreen
             sessionId={sessionId}
             companyName={masterPlan?.company.name || identifiedCompany?.display_name || 'your organisation'}

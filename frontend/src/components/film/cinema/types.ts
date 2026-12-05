@@ -171,4 +171,10 @@ export interface SceneCtx {
   bgOnly?: boolean;
   /** the stage's gateway is drawn by the caller, over the cleared stage */
   noGate?: boolean;
+  /** Round 14: every scene's speech and length (the Phase 0 and Phase 1 scenes draw their parts of one stage) */
+  speechAll?: (import('./speech').SceneSpeech | undefined)[];
+  durations?: number[];
+  /** which independent slide of the first stage is on screen, and when it arrived (in the drawing's own time) */
+  slide?: 'phase0' | 'phase1';
+  slideAt?: number;
 }

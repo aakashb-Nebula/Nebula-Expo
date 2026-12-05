@@ -268,6 +268,11 @@ export const ECIShowreelEngine: React.FC<ECIShowreelEngineProps> = ({
     // line waits for the previous one's last syllable); nothing plays while paused, away on another screen, or after
     // this screen's part of a shared scene (the laptop hands Phase 1 to PC1 at 20 s and falls silent there).
     const loaded = new Set<number>();
+    let endTimer = 0;
+    const liveSince = new Map<number, number>(); // scene -> when it first played live on this screen (performance.now)
+    const started = new Set<string>(); // voice keys already started on this screen
+    const missed = new Set<string>(); // voice keys reported as not recorded in time
+    const tag = `@${sessionId || ''}`; // voice keys: "<scene>|<line>@<session>"
     const prefetch = (i: number) => {
       for (const k of [i, i + 1]) {
         const clips = voiceRef.current[k];
@@ -284,40 +289,67 @@ export const ECIShowreelEngine: React.FC<ECIShowreelEngineProps> = ({
       const begin = L?.startOf?.(f.idx) ?? 0;
       const live = !f.paused && !f.blocked && !f.waiting && f.mode !== 'done' && f.said !== null && f.t < end - 0.05 && f.t >= begin - 0.05 && (!L || L.isLocal(f.idx));
       const now = soundEngine.voiceNow();
-      if (!live || (now && !now.key.startsWith(`${f.idx}|`))) {
+      // Round 15: the scene this screen plays next is loaded while it waits (a display PC between visitors), so its
+      // first line is in the browser when the scene begins
+      prefetch(f.idx);
+      // Round 15: a clip belongs to this visitor's session and this scene; anything else is stopped at once
+      if (!live || (now && !(now.key.startsWith(`${f.idx}|`) && now.key.endsWith(tag)))) {
         if (now) soundEngine.stopVoice();
         if (!live) return;
       }
-      prefetch(f.idx);
+      // Final round: when this screen's scene has just gone live (a display's allocation, the laptop's introduction),
+      // its first frames can stall while the shared clock runs on; the film is then placed ~2 s in. A line due in
+      // those first seconds is still said from its first word (the delay is carried as lag and absorbed by the gaps
+      // between the following lines), instead of being joined part-way with its opening words skipped.
+      if (!liveSince.has(f.idx)) liveSince.set(f.idx, performance.now());
+      const justLive = performance.now() - (liveSince.get(f.idx) as number) < 3000;
       const clips = voiceRef.current[f.idx] || [];
       const said = f.said as number;
       let ci = -1;
       for (let i = 0; i < clips.length && clips[i].start - 0.02 <= said; i++) ci = i;
       if (ci < 0) return;
       const c = clips[ci];
-      if (!c.audio_url) return;
-      const key = `${f.idx}|${ci}`;
+      const key = `${f.idx}|${ci}${tag}`;
+      if (!c.audio_url) {
+        // Final round: never silently: a line whose recording is not there when its caption arrives is reported once
+        // (a later scene's line is recorded while the film plays; it should always be ready long before)
+        if (said - c.start > 0.6 && !missed.has(key)) {
+          missed.add(key);
+          console.error(`[Film] narration line not recorded in time (${c.failed ? 'recording failed' : 'still recording'}); its caption is shown:`, c.text);
+        }
+        return;
+      }
       const cur = soundEngine.voiceNow();
       if (cur && cur.key === key) {
         // a seek or a long stall: put the voice back where the picture is
         const lag = lagRef.current.key === key ? lagRef.current.lag : 0;
         const want = said - c.start - lag;
-        if (Math.abs(cur.pos - want) > 1.5) soundEngine.playVoice(key, c.audio_url, Math.max(0, want));
+        if (Math.abs(cur.pos - want) > 1.5) {
+          // the scene was placed forward just after it went live here: keep saying the line, carry the difference
+          if (justLive && want - cur.pos < 3.2) lagRef.current = { key, lag: Math.max(0, said - c.start - cur.pos) };
+          else soundEngine.playVoice(key, c.audio_url, Math.max(0, want));
+        }
         return;
       }
       // the previous line is still being said (a long name): this line starts as soon as it ends, from its first word
-      if (cur && cur.key === `${f.idx}|${ci - 1}` && cur.left < 4) {
+      if (cur && cur.key === `${f.idx}|${ci - 1}${tag}` && cur.left < 4) {
         pendRef.current = key;
         return;
       }
       const off = said - c.start;
       // a line reached on time, or held back by the previous one, is said from its first word; one joined part-way
       // (a reload, a late screen, a resume) continues from where the picture is
-      const fresh = pendRef.current === key || off < 0.6;
+      // Final round: a line whose recording arrived late (never started here) is still said whole, from its first word,
+      // when it ends before the next line and before the scene does
+      const room = Math.min((clips[ci + 1]?.start ?? Infinity) - said, f.D - f.t) - 0.1;
+      const lateWhole = !started.has(key) && !!c.duration && c.duration <= room;
+      const fresh = pendRef.current === key || off < 0.6 || (justLive && off < 3) || lateWhole;
       if (!fresh && c.duration && off >= c.duration - 0.1) return; // this line has already been said
       if (soundEngine.playVoice(key, c.audio_url, fresh ? 0 : off)) {
         lagRef.current = { key, lag: fresh ? Math.max(0, off) : 0 };
         pendRef.current = '';
+        started.add(key);
+        if (lateWhole && off >= 0.6) console.warn('[Film] narration line started late (its recording arrived late), said whole:', c.text);
       }
     };
     const conductor = new FilmConductor({
@@ -367,8 +399,14 @@ export const ECIShowreelEngine: React.FC<ECIShowreelEngineProps> = ({
         else if (!directorPlan && i === 7) soundEngine.playLaserScan();
       },
       onComplete: () => {
-        soundEngine.stopAll();
-        onCompleteRef.current?.();
+        // Final round: the journey's last line is heard to its end (read from the audio clock) before what follows
+        const finish = () => {
+          soundEngine.stopAll();
+          onCompleteRef.current?.();
+        };
+        const v = soundEngine.voiceNow();
+        if (v && v.left > 0.05) endTimer = window.setTimeout(finish, Math.min(v.left, 10) * 1000 + 60);
+        else finish();
       },
     });
     conductorRef.current = conductor;
@@ -411,6 +449,7 @@ export const ECIShowreelEngine: React.FC<ECIShowreelEngineProps> = ({
     }
     return () => {
       window.clearInterval(sync);
+      window.clearTimeout(endTimer);
       conductor.dispose();
       if (conductorRef.current === conductor) conductorRef.current = null;
       if ((window as any).__NEBULA_FILM__ === conductor) delete (window as any).__NEBULA_FILM__;

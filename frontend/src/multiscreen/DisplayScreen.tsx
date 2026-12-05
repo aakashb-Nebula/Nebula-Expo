@@ -16,8 +16,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PauseCircle } from 'lucide-react';
 import { CustomerPresentationContent } from '../types/visitor';
 import { visitorApi } from '../services/api';
+import { backendApiUrl } from '../services/backendUrl';
 import { ECIShowreelEngine } from '../components/film/ECIShowreelEngine';
 import { ContactForm, contactError, type ContactData } from '../components/screens/ContactForm';
+import { TakeoffTransition } from '../components/cinema-ui/TakeoffTransition';
 import { NebulaLogo } from '../components/NebulaLogo';
 import { COLOR } from '../components/presentation/system';
 
@@ -105,11 +107,6 @@ export const DisplayScreen: React.FC<{ screen: string }> = ({ screen }) => {
             // a preloaded visitor has no position here yet: the film waits, paused, on this phase's first frame
             position: () => (targetRef.current.live ? clientRef.current.position(targetRef.current.id) : null),
             isLocal: (i: number) => i === sceneOfStage(me.stage),
-            // PC1 waits on the first frame of Phase 1 (the laptop played the first part of the scene)
-            startOf: (i: number) => {
-              const d = clientRef.current.session(targetRef.current.id)?.durations;
-              return me.stage === 1 && i === 0 && d && d.length === 7 ? d[0] : 0;
-            },
             display: true,
           }
         : null,
@@ -127,7 +124,7 @@ export const DisplayScreen: React.FC<{ screen: string }> = ({ screen }) => {
     return () => window.clearTimeout(t);
   }, [thanks]);
   const sendContact = async (sessionId: string, d: ContactData) => {
-    const r = await fetch('/api/v1/show/contact', {
+    const r = await fetch(backendApiUrl('/api/v1/show/contact'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...d, session_id: sessionId, generation: genRef.current }),
@@ -138,9 +135,38 @@ export const DisplayScreen: React.FC<{ screen: string }> = ({ screen }) => {
     return res;
   };
 
+  // the takeoff has played for this visitor (kept across a reload of this PC, so it never plays twice)
+  const [flownIds, setFlownIds] = useState<string[]>([]);
+  const flown = (sid: string) => {
+    if (flownIds.includes(sid)) return true;
+    try {
+      return window.sessionStorage.getItem(`nebula-takeoff-${sid}`) === '1';
+    } catch {
+      return false; // storage blocked: the in-memory list still prevents a replay on this page
+    }
+  };
+  const markFlown = (sid: string) => {
+    try {
+      window.sessionStorage.setItem(`nebula-takeoff-${sid}`, '1');
+    } catch (e) {
+      console.warn('[Display] could not remember the takeoff for', sid, e);
+    }
+    setFlownIds((ids) => (ids.includes(sid) ? ids : [...ids, sid]));
+  };
+
   if (!me) {
     return (
       <Idle title="Unknown display" note={`“${screen}” is not a display. Use /display/phase-1 … /display/phase-6.`} connected={client.socketOpen} />
+    );
+  }
+
+  if (feedbackFor && !flown(feedbackFor.session_id)) {
+    // Final round: Phase 6 is over - "Ready for takeoff?" and the airplane, once per visitor, then the contact form
+    return (
+      <div className="fixed inset-0 bg-[#0e0b0d]" data-testid="display-root" data-screen={screen} data-state="takeoff"
+        data-session={feedbackFor.session_id} data-generation={generation}>
+        <TakeoffTransition key={feedbackFor.session_id} onDone={() => markFlown(feedbackFor.session_id)} />
+      </div>
     );
   }
 

@@ -84,8 +84,8 @@ export const HomeSearch: React.FC<{
 
   return (
     <div className="relative w-full" data-testid="home-search">
-      <div className="flex items-center gap-3 rounded-2xl border border-[#c7a699]/30 bg-black/40 px-5 focus-within:border-[#c7a699]/70 transition-colors">
-        <Search className="w-6 h-6 text-[#c7a699] shrink-0" />
+      <div className="flex items-center gap-3 rounded-2xl border border-[#d4b98c]/30 bg-[#150a0e]/70 px-5 focus-within:border-[#d4b98c]/70 transition-colors">
+        <Search className="w-6 h-6 text-[#d4b98c] shrink-0" />
         <input
           value={q}
           onChange={(e) => {
@@ -99,15 +99,15 @@ export const HomeSearch: React.FC<{
           aria-label="Search your company name"
           autoComplete="off"
           spellCheck={false}
-          className="flex-1 bg-transparent py-4 text-lg text-white placeholder-[#9ca4a6] outline-none"
+          className="flex-1 bg-transparent py-4 text-lg text-[#f2e8dc] placeholder-[#c4a4aa] outline-none"
           data-testid="home-search-input"
         />
-        {busy && <Loader2 className="w-5 h-5 text-[#9ca4a6] animate-spin" />}
+        {busy && <Loader2 className="w-5 h-5 text-[#c4a4aa] animate-spin" />}
       </div>
       {open && term.length >= 2 && hits !== null && (
-        <div className="absolute left-0 right-0 top-full mt-2 z-30 rounded-2xl border border-white/10 bg-[#120e10]/95 backdrop-blur p-2 shadow-2xl" data-testid="home-search-results" role="listbox">
+        <div className="absolute left-0 right-0 top-full mt-2 z-30 rounded-2xl border border-white/10 bg-[#2b1219]/95 backdrop-blur p-2 shadow-2xl" data-testid="home-search-results" role="listbox">
           {list.length === 0 && (
-            <p className="px-3 py-2 text-sm text-[#9ca4a6]" data-testid="home-search-empty">
+            <p className="px-3 py-2 text-sm text-[#d4b5b9]" data-testid="home-search-empty">
               “{term}” is not in our directory. Press Enter to continue with this name and choose its industry.
             </p>
           )}
@@ -124,14 +124,14 @@ export const HomeSearch: React.FC<{
                 data-testid="home-search-hit"
                 data-verified={verified}
               >
-                <Building2 className="w-5 h-5 text-[#9ca4a6] shrink-0" />
+                <Building2 className="w-5 h-5 text-[#d4b5b9] shrink-0" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-base text-white truncate">{c.display_name}</span>
-                  <span className="block text-xs text-[#9ca4a6] truncate">
+                  <span className="block text-base text-[#f2e8dc] truncate">{c.display_name}</span>
+                  <span className="block text-xs text-[#d4b5b9] truncate">
                     {[c.legal_name && c.legal_name !== c.display_name ? c.legal_name : '', c.website_domain].filter(Boolean).join(' · ') || ' '}
                   </span>
                 </span>
-                <span className={`shrink-0 inline-flex items-center gap-1 text-[11px] font-mono uppercase tracking-wider ${verified ? 'text-[#bdd1cf]' : 'text-[#c7a699]'}`}>
+                <span className={`shrink-0 inline-flex items-center gap-1 text-[11px] font-mono uppercase tracking-wider ${verified ? 'text-[#d4b5b9]' : 'text-[#d4b98c]'}`}>
                   {verified ? <BadgeCheck className="w-3.5 h-3.5" /> : null}
                   {verified ? 'Verified' : 'Unverified record'}
                 </span>
@@ -144,10 +144,10 @@ export const HomeSearch: React.FC<{
             className={`mt-1 w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-left border-t border-white/10 ${cursor === list.length ? 'bg-white/[0.08]' : 'hover:bg-white/[0.05]'}`}
             data-testid="home-search-add"
           >
-            <Plus className="w-5 h-5 text-[#c7a699] shrink-0" />
-            <span className="text-sm text-white">
-              Can’t find your company? <span className="text-[#c7a699]">Add “{term}”</span>
-              <span className="block text-xs text-[#9ca4a6]">Choose its industry and sub-sector; the name is shown as you give it, not verified.</span>
+            <Plus className="w-5 h-5 text-[#d4b98c] shrink-0" />
+            <span className="text-sm text-[#f2e8dc]">
+              Can’t find your company? <span className="text-[#d4b98c]">Add “{term}”</span>
+              <span className="block text-xs text-[#d4b5b9]">Choose its industry and sub-sector; the name is shown as you give it, not verified.</span>
             </span>
           </button>
         </div>

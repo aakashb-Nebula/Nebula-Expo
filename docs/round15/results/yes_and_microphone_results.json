@@ -1,0 +1,117 @@
+[
+ {
+  "name": "kiosk: YES on the company confirmation goes straight on with no left-to-right wipe",
+  "ok": true,
+  "detail": "0 wipes in 6 s after YES; film started"
+ },
+ {
+  "name": "kiosk: the next existing step follows YES (preparation, then the presentation)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "kiosk: no page errors in the YES flow",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "laptop (multi-screen visitor app): YES goes straight on with no left-to-right wipe",
+  "ok": true,
+  "detail": "0 wipes in 6 s after YES; film started"
+ },
+ {
+  "name": "laptop: the next existing step follows YES",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "laptop: no page errors in the YES flow",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "'Select another company' still returns to the company search",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "microphone denied: the voice screen says why voice is unavailable",
+  "ok": true,
+  "detail": "Microphone access is blocked in this browser. Please type your company name, or hold up a badge to the camera."
+ },
+ {
+  "name": "microphone denied: no 'Speech recognition error: not-allowed' warning",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "microphone denied: nothing is taken as a recognised company",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "microphone denied: typing the company name still works",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "microphone denied: the confirmation screen explains it and asks for a tap",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "microphone denied: tapping YES continues to the presentation",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "microphone denied: no page errors",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "microphone prompt dismissed: the voice screen says why voice is unavailable",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "microphone prompt dismissed: no 'not-allowed' warning",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "microphone prompt dismissed: nothing is taken as a recognised company",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "microphone prompt dismissed: typing the company name still works",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "microphone prompt dismissed: the confirmation screen explains it and asks for a tap",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "microphone prompt dismissed: tapping YES continues to the presentation",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "microphone prompt dismissed: no page errors",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "LAN address over http (not a secure page): the reason is shown (https or localhost needed)",
+  "ok": true,
+  "detail": "isSecureContext=false"
+ },
+ {
+  "name": "LAN address over http: no recogniser 'not-allowed' error is raised",
+  "ok": true,
+  "detail": ""
+ }
+]

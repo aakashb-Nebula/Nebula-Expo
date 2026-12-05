@@ -1,0 +1,80 @@
+{
+ "summary": {
+  "combinations": 66,
+  "passed": 62,
+  "per_column": {
+   "Welcome company greeting": 62,
+   "Phase 0 narration": 66,
+   "Phase 1 narration": 66,
+   "Phase 2 narration": 66,
+   "Phase 3 narration": 66,
+   "Phase 4 narration": 66,
+   "Phase 5 narration": 66,
+   "Phase 6 narration": 66,
+   "Slide and audio synchronisation": 66,
+   "Industry-specific storytelling": 66,
+   "Audio overlap": 66,
+   "Missing or incorrect narration": 66
+  },
+  "lines": 2178,
+  "played": 2178,
+  "start_error_mean": 0.018,
+  "start_error_median": 0.014,
+  "p95": 0.044,
+  "p99": 0.099,
+  "max": 0.257,
+  "within_035": 100.0,
+  "wipes_after_yes": 0,
+  "yes_runs": 20
+ },
+ "failures": [
+  {
+   "combo": 41,
+   "run": "re-run (final code)",
+   "test": "company greeting",
+   "industry": "Manufacturing, Engineering & EPC",
+   "subsector": "Printing & publishing",
+   "phase": "Welcome + Phase 0",
+   "slide": "greet",
+   "expected": "greeting with “Qortxpro TechAdvisory”",
+   "actual": "Welcome! It's wonderful to have you with us today. Let's see how ECI could work for you.",
+   "root_cause": "name not in greeting"
+  },
+  {
+   "combo": 43,
+   "run": "re-run (final code)",
+   "test": "company greeting",
+   "industry": "Marketing Communications and Digital Media Agencies",
+   "subsector": "Advertising & digital marketing",
+   "phase": "Welcome + Phase 0",
+   "slide": "greet",
+   "expected": "greeting with “fivegrid”",
+   "actual": "Welcome! It's wonderful to have you with us today. Let's see how ECI could work for you.",
+   "root_cause": "name not in greeting"
+  },
+  {
+   "combo": 47,
+   "run": "re-run (final code)",
+   "test": "company greeting",
+   "industry": "Professional & Business Services",
+   "subsector": "Professional & Business Services",
+   "phase": "Welcome + Phase 0",
+   "slide": "greet",
+   "expected": "greeting with “Namma Office”",
+   "actual": "Welcome! It's wonderful to have you with us today. Let's see how ECI could work for you.",
+   "root_cause": "name not in greeting"
+  },
+  {
+   "combo": 65,
+   "run": "re-run (final code)",
+   "test": "company greeting",
+   "industry": "Sales Agencies, Traders & Enterprise Sales",
+   "subsector": "Exporters & sourcing agents",
+   "phase": "Welcome + Phase 0",
+   "slide": "greet",
+   "expected": "greeting with “Dean Textiles Buying Service”",
+   "actual": "Welcome! It's wonderful to have you with us today. Let's see how ECI could work for you.",
+   "root_cause": "name not in greeting"
+  }
+ ]
+}

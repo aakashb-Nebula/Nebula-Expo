@@ -69,6 +69,7 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
   // Camera state
   const [hasCamera, setHasCamera] = useState<boolean>(true);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [cameraRetry, setCameraRetry] = useState(false); // the error can be retried (permission, device busy)
   const [isCapturing, setIsCapturing] = useState<boolean>(false);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [candidates, setCandidates] = useState<LogoCandidateItem[]>([]);
@@ -165,8 +166,18 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
     setCameraError(null);
     const gen = ++cameraGenRef.current;
     try {
+      // Final round: browsers expose the camera only on a secure page (https, or http://localhost on this laptop). A
+      // display PC that opens http://<laptop-ip>:5173 has no navigator.mediaDevices at all - that is what produced
+      // "Camera access is not supported by your browser". Say what is actually wrong.
+      if (typeof window !== 'undefined' && window.isSecureContext === false) {
+        const e = new Error('insecure context');
+        e.name = 'InsecureContextError';
+        throw e;
+      }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error('Camera access is not supported by your browser.');
+        const e = new Error('mediaDevices unavailable');
+        e.name = 'NotSupportedError';
+        throw e;
       }
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
@@ -189,20 +200,25 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
       startAutoScanning();
     } catch (err: any) {
       if (gen !== cameraGenRef.current) return;
-      console.warn('Camera stream error:', err);
-      setHasCamera(false);
-      assistantBus.emit({ type: 'camera', status: 'unavailable', detail: err?.message });
-      // a plain reason and the fallbacks, never the browser's raw error text
       const name = err?.name || '';
+      console.info('[Camera] not started:', name, err?.message);
+      setHasCamera(false);
+      assistantBus.emit({ type: 'camera', status: 'unavailable', detail: name || err?.message });
+      // a plain reason and the fallbacks, never the browser's raw error text
       setCameraError(
-        name === 'NotAllowedError' || name === 'SecurityError'
-          ? 'Camera access is blocked. Say your company name or type it below.'
-          : name === 'NotFoundError' || name === 'OverconstrainedError'
-            ? 'No camera found. Say your company name or type it below.'
-            : name === 'NotReadableError'
-              ? 'The camera is in use by another program. Say your company name or type it below.'
-              : 'The camera could not start. Say your company name or type it below.',
+        name === 'InsecureContextError'
+          ? 'The camera needs a secure address: open NEBULA at https://… on this PC (or http://localhost:5173 on the laptop). Say your company name or type it below.'
+          : name === 'NotSupportedError'
+            ? 'This browser cannot open the camera. Say your company name or type it below.'
+            : name === 'NotAllowedError' || name === 'SecurityError'
+              ? 'Camera access is blocked. Allow the camera for this site and try again, or say or type your company name.'
+              : name === 'NotFoundError' || name === 'OverconstrainedError'
+                ? 'No camera found. Say your company name or type it below.'
+                : name === 'NotReadableError' || name === 'AbortError'
+                  ? 'The camera is in use by another program. Close it and try again, or say or type your company name.'
+                  : 'The camera could not start. Try again, or say or type your company name.',
       );
+      setCameraRetry(name !== 'InsecureContextError' && name !== 'NotSupportedError' && name !== 'NotFoundError');
     }
   };
 
@@ -623,7 +639,17 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
             ) : (
               <div className="text-center p-6 space-y-3">
                 <AlertTriangle className="w-10 h-10 text-nebula-blush mx-auto" />
-                <p className="text-xs text-nebula-warmgrey max-w-xs">{cameraError}</p>
+                <p className="text-xs text-nebula-warmgrey max-w-xs" data-testid="camera-error">{cameraError}</p>
+                {cameraRetry && (
+                  <button
+                    type="button"
+                    onClick={() => void startCamera()}
+                    className="block mx-auto px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition-colors"
+                    data-testid="camera-retry"
+                  >
+                    Try the camera again
+                  </button>
+                )}
                 <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-nebula-teal text-white text-xs font-medium cursor-pointer hover:bg-nebula-slate transition-colors">
                   <Upload className="w-4 h-4" />
                   <span>Upload Badge Photo</span>
@@ -776,9 +802,16 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
                 <div className="text-xs font-semibold text-white truncate">
                   {transcript ? `"${transcript}"` : 'Say company name...'}
                 </div>
-                <div className="text-[11px] font-mono text-nebula-coolgrey truncate mt-0.5">
-                  {isListening ? voiceStatus : 'Microphone off · tap Start Mic, or search'}
-                </div>
+                {speechError && !isListening ? (
+                  // Round 15: why the microphone cannot be used (never treated as an answer); search stays available
+                  <div className="text-[11px] text-nebula-blush mt-0.5" data-testid="camera-mic-error">
+                    {speechError}
+                  </div>
+                ) : (
+                  <div className="text-[11px] font-mono text-nebula-coolgrey truncate mt-0.5">
+                    {isListening ? voiceStatus : 'Microphone off · tap Start Mic, or search'}
+                  </div>
+                )}
               </div>
             </div>
           </div>

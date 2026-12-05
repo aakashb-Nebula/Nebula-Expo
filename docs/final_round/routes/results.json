@@ -1,0 +1,57 @@
+[
+  {
+    "name": "/ renders, no page errors",
+    "ok": true,
+    "detail": "ok=true ws=true errors=[] | Test Audio Voice Active ACTIONABLE INTELLIGENCE FromAIcurios"
+  },
+  {
+    "name": "/kiosk renders, no page errors",
+    "ok": true,
+    "detail": "ok=true ws=true errors=[] | Test Audio Voice Active ACTIONABLE INTELLIGENCE FromAIcurios"
+  },
+  {
+    "name": "/controller renders, no page errors",
+    "ok": true,
+    "detail": "ok=true ws=true errors=[] | NEBULA KNOWLAB × ECI · ADMIN Exhibition control Laptop · fre"
+  },
+  {
+    "name": "/employee renders, no page errors",
+    "ok": true,
+    "detail": "ok=true ws=true errors=[] | NEBULA KNOWLAB × ECI Employee sign-in Sign in"
+  },
+  {
+    "name": "/display/phase-1 renders and connects, no page errors",
+    "ok": true,
+    "detail": "ok=true ws=true errors=[] | NEBULA KNOWLAB × ECI Phase 1 · Digital Foundation Ready for "
+  },
+  {
+    "name": "/display/phase-2 renders and connects, no page errors",
+    "ok": true,
+    "detail": "ok=true ws=true errors=[] | NEBULA KNOWLAB × ECI Phase 2 · Enterprise Knowledge Layer Re"
+  },
+  {
+    "name": "/display/phase-3 renders and connects, no page errors",
+    "ok": true,
+    "detail": "ok=true ws=true errors=[] | NEBULA KNOWLAB × ECI Phase 3 · Internal AI Assistants Ready "
+  },
+  {
+    "name": "/display/phase-4 renders and connects, no page errors",
+    "ok": true,
+    "detail": "ok=true ws=true errors=[] | NEBULA KNOWLAB × ECI Phase 4 · Agentic Workflows Ready for t"
+  },
+  {
+    "name": "/display/phase-5 renders and connects, no page errors",
+    "ok": true,
+    "detail": "ok=true ws=true errors=[] | NEBULA KNOWLAB × ECI Phase 5 · Multi-Agent Centre Ready for "
+  },
+  {
+    "name": "/display/phase-6 renders and connects, no page errors",
+    "ok": true,
+    "detail": "ok=true ws=true errors=[] | NEBULA KNOWLAB × ECI Phase 6 · Simulation & Optimisation Rea"
+  },
+  {
+    "name": "camera screen without a camera: plain reason, manual entry and upload kept",
+    "ok": true,
+    "detail": "{\"err\":\"Camera access is blocked. Allow the camera for this site and try again, or say or type your company name.\",\"retry\":true,\"upload\":true,\"input\":true}"
+  }
+]

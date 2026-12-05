@@ -1,0 +1,137 @@
+[
+ {
+  "name": "localhost /: renders, no page errors, API and WebSocket on the page's own host",
+  "ok": true,
+  "detail": "text 1233 chars, display -, api 127.0.0.1:5175, ws /,/api/v1/show/ws,/api/v1/show/ws"
+ },
+ {
+  "name": "localhost /controller: renders, no page errors, API and WebSocket on the page's own host",
+  "ok": true,
+  "detail": "text 975 chars, display -, api 127.0.0.1:5175, ws /,/api/v1/show/ws,/api/v1/show/ws"
+ },
+ {
+  "name": "localhost /display/phase-1: renders, no page errors, API and WebSocket on the page's own host",
+  "ok": true,
+  "detail": "text 104 chars, display idle, api none, ws /,/api/v1/show/ws,/api/v1/show/ws"
+ },
+ {
+  "name": "localhost /display/phase-2: renders, no page errors, API and WebSocket on the page's own host",
+  "ok": true,
+  "detail": "text 112 chars, display idle, api none, ws /,/api/v1/show/ws,/api/v1/show/ws"
+ },
+ {
+  "name": "localhost /display/phase-3: renders, no page errors, API and WebSocket on the page's own host",
+  "ok": true,
+  "detail": "text 108 chars, display idle, api none, ws /,/api/v1/show/ws,/api/v1/show/ws"
+ },
+ {
+  "name": "localhost /display/phase-4: renders, no page errors, API and WebSocket on the page's own host",
+  "ok": true,
+  "detail": "text 103 chars, display idle, api none, ws /,/api/v1/show/ws,/api/v1/show/ws"
+ },
+ {
+  "name": "localhost /display/phase-5: renders, no page errors, API and WebSocket on the page's own host",
+  "ok": true,
+  "detail": "text 104 chars, display idle, api none, ws /,/api/v1/show/ws,/api/v1/show/ws"
+ },
+ {
+  "name": "localhost /display/phase-6: renders, no page errors, API and WebSocket on the page's own host",
+  "ok": true,
+  "detail": "text 111 chars, display idle, api none, ws /,/api/v1/show/ws,/api/v1/show/ws"
+ },
+ {
+  "name": "localhost /employee: renders, no page errors, API and WebSocket on the page's own host",
+  "ok": true,
+  "detail": "text 46 chars, display -, api 127.0.0.1:5175, ws /"
+ },
+ {
+  "name": "localhost /kiosk: renders, no page errors, API and WebSocket on the page's own host",
+  "ok": true,
+  "detail": "text 1233 chars, display -, api 127.0.0.1:5175, ws /"
+ },
+ {
+  "name": "LAN /: renders, no page errors, API and WebSocket on the page's own host",
+  "ok": true,
+  "detail": "text 1233 chars, display -, api 192.168.1.7:5175, ws /,/api/v1/show/ws,/api/v1/show/ws"
+ },
+ {
+  "name": "LAN /controller: renders, no page errors, API and WebSocket on the page's own host",
+  "ok": true,
+  "detail": "text 1208 chars, display -, api 192.168.1.7:5175, ws /,/api/v1/show/ws,/api/v1/show/ws"
+ },
+ {
+  "name": "LAN /display/phase-1: renders, no page errors, API and WebSocket on the page's own host",
+  "ok": true,
+  "detail": "text 104 chars, display idle, api none, ws /,/api/v1/show/ws,/api/v1/show/ws"
+ },
+ {
+  "name": "LAN /display/phase-2: renders, no page errors, API and WebSocket on the page's own host",
+  "ok": true,
+  "detail": "text 112 chars, display idle, api none, ws /,/api/v1/show/ws,/api/v1/show/ws"
+ },
+ {
+  "name": "LAN /display/phase-3: renders, no page errors, API and WebSocket on the page's own host",
+  "ok": true,
+  "detail": "text 108 chars, display idle, api none, ws /,/api/v1/show/ws,/api/v1/show/ws"
+ },
+ {
+  "name": "LAN /display/phase-4: renders, no page errors, API and WebSocket on the page's own host",
+  "ok": true,
+  "detail": "text 103 chars, display idle, api none, ws /,/api/v1/show/ws,/api/v1/show/ws"
+ },
+ {
+  "name": "LAN /display/phase-5: renders, no page errors, API and WebSocket on the page's own host",
+  "ok": true,
+  "detail": "text 104 chars, display idle, api none, ws /,/api/v1/show/ws,/api/v1/show/ws"
+ },
+ {
+  "name": "LAN /display/phase-6: renders, no page errors, API and WebSocket on the page's own host",
+  "ok": true,
+  "detail": "text 111 chars, display idle, api none, ws /,/api/v1/show/ws,/api/v1/show/ws"
+ },
+ {
+  "name": "LAN /employee: renders, no page errors, API and WebSocket on the page's own host",
+  "ok": true,
+  "detail": "text 46 chars, display -, api 192.168.1.7:5175, ws /"
+ },
+ {
+  "name": "LAN /kiosk: renders, no page errors, API and WebSocket on the page's own host",
+  "ok": true,
+  "detail": "text 1233 chars, display -, api 192.168.1.7:5175, ws /"
+ },
+ {
+  "name": "six display PCs registered, PC k = Phase k",
+  "ok": true,
+  "detail": "PC1:Phase 1:AVAILABLE PC2:Phase 2:AVAILABLE PC3:Phase 3:AVAILABLE PC4:Phase 4:AVAILABLE PC5:Phase 5:AVAILABLE PC6:Phase 6:AVAILABLE"
+ },
+ {
+  "name": "CRI Pumps reaches PC1 (Phase 1) from the laptop",
+  "ok": true,
+  "detail": "session 1ca1548d"
+ },
+ {
+  "name": "refreshing display PC1 keeps its visitor and continues where the presentation is",
+  "ok": true,
+  "detail": "before {\"state\":\"playing\",\"session\":\"1ca1548d-ed98-4073-92b3-33bcf0fa4772\",\"idx\":1,\"t\":3.07} after {\"state\":\"playing\",\"session\":\"1ca1548d-ed98-4073-92b3-33bcf0fa4772\",\"idx\":1,\"t\":3.64}"
+ },
+ {
+  "name": "no other display shows that visitor (no cross-visitor mixing)",
+  "ok": true,
+  "detail": "idle,idle,idle,idle,idle"
+ },
+ {
+  "name": "PC1 speaks only its own Phase 1 scene (scene 1)",
+  "ok": true,
+  "detail": "1|0"
+ },
+ {
+  "name": "the laptop speaks only the Welcome + Phase 0 scene (scene 0), never Phase 1",
+  "ok": true,
+  "detail": "0|0 0|1 0|2 0|3"
+ },
+ {
+  "name": "no page errors on the six displays and the laptop",
+  "ok": true,
+  "detail": ""
+ }
+]

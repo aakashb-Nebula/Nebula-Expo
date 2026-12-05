@@ -1,0 +1,5 @@
+{
+  "name": "spoken \"CRI Pumps\" recognised over https LAN, confirmation shown",
+  "ok": true,
+  "detail": "5.9 s from tapping the voice button; voice requests: /api/v1/visitor/voice/transcribe"
+}
