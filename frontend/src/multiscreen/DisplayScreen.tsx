@@ -27,6 +27,8 @@ import { COLOR } from '../components/presentation/system';
 const SURFACE = { background: `radial-gradient(ellipse at 50% 38%, ${COLOR.teal}55 0%, ${COLOR.bg} 68%)` };
 import { sceneOfStage, useShowClient } from './showClient';
 import type { FilmLink } from './link';
+import { useTunnel } from './tunnel/tunnelLink';
+import { TunnelLayer } from './tunnel/GameLayer';
 
 const DISPLAYS: Record<string, { pc: number; stage: number; phase: string; title: string }> = {
   'phase-1': { pc: 1, stage: 1, phase: 'Phase 1', title: 'Digital Foundation' },
@@ -41,6 +43,9 @@ const LAST_PC = 6;
 export const DisplayScreen: React.FC<{ screen: string }> = ({ screen }) => {
   const me = DISPLAYS[screen];
   const client = useShowClient('display', { screen: me ? screen : undefined });
+  // tunnel screens (PC1-PC6 = robots M1-M6): the ball game on top while the monitor is up; nothing changes on PC6 or
+  // when no tunnel show controller is reachable
+  const tunnel = useTunnel(me && me.stage >= 1 && me.stage <= 6 ? `M${me.stage}` : null);
   const snap = client.snap;
   const st = me ? snap?.stations.find((x) => x.stage === me.stage) : undefined;
   const ownerId = st?.owner ?? null;
@@ -200,12 +205,14 @@ export const DisplayScreen: React.FC<{ screen: string }> = ({ screen }) => {
   }
   // the film stays mounted from preload until this phase is over (nothing reloads at the allocation)
   const mounted = ready && (!pos || pos.idx <= scene);
+  // tunnel: while the robot brings the monitor down, the visitor's film shows on its first frame (it starts once down)
+  const holdFrame = tunnel.live && tunnel.mode === 'VIDEO' && onStage && !mine && mounted;
 
   return (
     <div className="fixed inset-0 bg-[#0e0b0d] overflow-hidden" data-testid="display-root" data-screen={screen}
       data-state={mine ? 'playing' : 'idle'} data-session={onStage ? ownerId ?? '' : ''} data-generation={generation}>
       {mounted && (
-        <div className={`absolute inset-0 ${mine ? '' : 'invisible'}`} data-testid="display-film">
+        <div className={`absolute inset-0 ${mine || holdFrame ? '' : 'invisible'}`} data-testid="display-film">
           <ECIShowreelEngine
             key={target!.session_id}
             presentation={content!.c}
@@ -222,7 +229,7 @@ export const DisplayScreen: React.FC<{ screen: string }> = ({ screen }) => {
           <PauseCircle className="w-4 h-4" /> {owner?.explain ? 'Explaining' : 'Paused'}
         </div>
       )}
-      {!mine && (
+      {!mine && !holdFrame && (
         <Idle
           title={`${me.phase} · ${me.title}`}
           note={
@@ -232,12 +239,15 @@ export const DisplayScreen: React.FC<{ screen: string }> = ({ screen }) => {
                 ? `${owner.company_name} · ${me.phase} done · moving to PC${me.pc + 1} when it is free`
                 : !ownerId && target
                   ? `Next · ${target.company_name}`
-                  : 'Ready for the next visitor'
+                  : onStage && owner
+                    ? `${owner.company_name} · ${me.phase}` // e.g. tunnel: the film starts when the monitor is down
+                    : 'Ready for the next visitor'
           }
           connected={client.socketOpen}
           pc={me.pc}
         />
       )}
+      {tunnel.live && <TunnelLayer link={tunnel} label={`${me.phase} · ${me.title}`} />}
     </div>
   );
 };

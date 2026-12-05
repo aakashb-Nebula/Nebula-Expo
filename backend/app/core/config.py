@@ -46,6 +46,11 @@ class Settings(BaseSettings):
     FILM_NARRATION: bool = Field(default=True, description="Speak the presentation captions (Kokoro)")
     FILM_NARRATION_VOICE: str = Field(default="af_sarah", description="Kokoro voice of the presentation narration")
 
+    # Tunnel ball game: the show controller of the five robot-held monitors (PC1-PC5 = M1-M5), for example
+    # ws://127.0.0.1:8787/tunnel/ws. Set: a phase on PC1-PC5 starts when the team member presses Bring down and the
+    # robot has brought the monitor down. Empty (default): those stations start by themselves, as before.
+    TUNNEL_CONTROLLER_URL: str = Field(default="", description="Tunnel show controller WebSocket URL (empty: no robots)")
+
     # Supabase Credentials
     SUPABASE_URL: Optional[str] = Field(default=None, description="Supabase Project URL")
     SUPABASE_SERVICE_ROLE_KEY: Optional[str] = Field(default=None, description="Supabase Service Role Key")

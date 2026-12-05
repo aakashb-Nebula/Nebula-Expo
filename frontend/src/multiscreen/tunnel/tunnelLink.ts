@@ -1,0 +1,147 @@
+/**
+ * Tunnel screens (PC1-PC6 = robots M1-M6): the link to the tunnel show controller.
+ *
+ * The display window connects through the app's own origin (/tunnel/ws, proxied by Vite to the show controller), says
+ * which screen it is, and then only follows orders: GAME (show the ball game), VIDEO (show the phase film: `hold` while
+ * the monitor comes down, `play` once it is down) or LOGO (robot out of the game). The ball position arrives about 60
+ * times a second and is kept in a ref, so it never re-renders React; only a change of mode does.
+ *
+ * Without a show controller (not running, not reachable) the page behaves exactly as before.
+ */
+import { useEffect, useRef, useState, type MutableRefObject } from 'react';
+
+export type TunnelMode = 'GAME' | 'VIDEO' | 'LOGO';
+
+/** the word the screens spell: effica while the ball travels towards M6, nebula on its way back */
+export type TunnelWord = 'effica' | 'nebula';
+
+export interface TunnelBall {
+  /** metres from the screen's centre, right positive */
+  x: number;
+  /** metres from the screen's bottom edge to the ball's centre */
+  y: number;
+  /** rolling angle, radians */
+  spin: number;
+}
+
+export interface TunnelScreenState {
+  mode: TunnelMode;
+  video?: 'hold' | 'play';
+  balls: TunnelBall[];
+  /** the edge the ball is about to leave by (a soft glow there) */
+  glow: 'LEFT' | 'RIGHT' | null;
+  /** the word this screen's letters belong to (each screen shows its own letters of it) */
+  word?: TunnelWord | null;
+}
+
+export interface TunnelFrame {
+  /** the real screen size and ball radius, metres */
+  geo: { w: number; h: number; r: number };
+  screen: TunnelScreenState;
+  /** performance.now() when it arrived */
+  at: number;
+  /** the controller's own clock (seconds) when it was made: used to draw the ball smoothly between frames */
+  t: number;
+  /** 'logo': every monitor is up, only the effica / nebula animation plays (no ball); 'game': the ball game */
+  show: 'logo' | 'game';
+}
+
+/** how many recent frames are kept (about 0.3 s): enough to draw between them and to draw the ball's trail */
+export const FRAME_BUFFER = 20;
+
+export interface TunnelLink {
+  /** the robot this window shows (M1..M6) */
+  screen: string | null;
+  /** connected and the controller accepted this screen */
+  live: boolean;
+  mode: TunnelMode | null;
+  video: 'hold' | 'play' | null;
+  frame: MutableRefObject<TunnelFrame | null>;
+  /** the last frames, oldest first */
+  frames: MutableRefObject<TunnelFrame[]>;
+}
+
+/** @param screen the robot this window shows (M1..M5), or null for a screen outside the tunnel */
+export function useTunnel(screen: string | null): TunnelLink {
+  const frame = useRef<TunnelFrame | null>(null);
+  const frames = useRef<TunnelFrame[]>([]);
+  const [live, setLive] = useState(false);
+  const [mode, setMode] = useState<TunnelMode | null>(null);
+  const [video, setVideo] = useState<'hold' | 'play' | null>(null);
+
+  useEffect(() => {
+    if (!screen) return;
+    let ws: WebSocket | null = null;
+    let retry = 500;
+    let timer = 0;
+    let gone = false;
+    let cur: { mode: TunnelMode | null; video: 'hold' | 'play' | null } = { mode: null, video: null };
+
+    const reset = () => {
+      frame.current = null;
+      frames.current = [];
+      cur = { mode: null, video: null };
+      setLive(false);
+      setMode(null);
+      setVideo(null);
+    };
+
+    const open = () => {
+      if (gone) return;
+      const url = `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}/tunnel/ws`;
+      const sock = new WebSocket(url);
+      ws = sock;
+      sock.onopen = () => {
+        retry = 500;
+        sock.send(JSON.stringify({ type: 'hello', role: 'screen', screens: [screen] }));
+      };
+      sock.onmessage = (e) => {
+        let m: { type?: string; screens?: unknown; geo?: TunnelFrame['geo']; t?: number; show?: string };
+        try {
+          m = JSON.parse(String(e.data));
+        } catch {
+          return;
+        }
+        if (m.type === 'welcome') {
+          setLive(Array.isArray(m.screens) && m.screens.includes(screen));
+        } else if (m.type === 'frame' && m.geo && m.screens && typeof m.screens === 'object') {
+          const s = (m.screens as Record<string, TunnelScreenState>)[screen];
+          if (!s) return;
+          const f: TunnelFrame = {
+            geo: m.geo, screen: s, at: performance.now(), t: typeof m.t === 'number' ? m.t : performance.now() / 1000,
+            show: m.show === 'logo' ? 'logo' : 'game',
+          };
+          const buf = frames.current;
+          if (buf.length && f.t <= buf[buf.length - 1].t) buf.length = 0; // the controller restarted: start again
+          buf.push(f);
+          if (buf.length > FRAME_BUFFER) buf.splice(0, buf.length - FRAME_BUFFER);
+          frame.current = f;
+          const v = s.mode === 'VIDEO' ? s.video ?? 'play' : null;
+          if (s.mode !== cur.mode || v !== cur.video) {
+            cur = { mode: s.mode, video: v };
+            setMode(s.mode);
+            setVideo(v);
+          }
+        }
+      };
+      sock.onclose = () => {
+        if (ws === sock) ws = null;
+        reset();
+        if (gone) return;
+        timer = window.setTimeout(open, retry);
+        retry = Math.min(4000, retry * 2);
+      };
+      sock.onerror = () => sock.close();
+    };
+
+    open();
+    return () => {
+      gone = true;
+      window.clearTimeout(timer);
+      ws?.close();
+      reset();
+    };
+  }, [screen]);
+
+  return { screen, live: live && mode !== null, mode, video, frame, frames };
+}

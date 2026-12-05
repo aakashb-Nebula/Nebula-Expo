@@ -1,0 +1,171 @@
+{
+  "port": 8787,
+  "robots": {
+    "M1": {
+      "ip": "192.168.10.11",
+      "port": 23,
+      "pretend": false,
+      "protocol": "as"
+    },
+    "M2": {
+      "ip": "192.168.10.12",
+      "port": 23,
+      "pretend": false,
+      "protocol": "as"
+    },
+    "M3": {
+      "ip": "192.168.10.13",
+      "port": 23,
+      "pretend": false,
+      "protocol": "as"
+    },
+    "M4": {
+      "ip": "192.168.10.14",
+      "port": 23,
+      "pretend": false,
+      "protocol": "as"
+    },
+    "M5": {
+      "ip": "192.168.10.15",
+      "port": 23,
+      "pretend": false,
+      "protocol": "as"
+    },
+    "M6": {
+      "ip": "192.168.10.16",
+      "port": 23,
+      "pretend": false,
+      "protocol": "as"
+    }
+  },
+  "requireScreens": true,
+  "startWaitSeconds": 120,
+  "normalTiltDeg": 10,
+  "quickTiltDeg": 17,
+  "brakeDeg": 3.5,
+  "rockDeg": 6,
+  "liftCm": 11,
+  "rollGravity": 7.0,
+  "rollFriction": 0.15,
+  "logoWhenAllUp": true,
+  "logoStepSeconds": 1.1,
+  "logoHoldSeconds": 3.5,
+  "restSeconds": 0.6,
+  "throwSecondsPerCabinet": 0.8,
+  "heartbeatTimeoutSeconds": 3,
+  "testVideoSeconds": 12,
+  "asIo": {
+    "statePollMs": 200,
+    "outputCount": 16,
+    "pollMs": 100,
+    "ioPollMs": 500,
+    "moveTimeoutSeconds": 20,
+    "simpleMoveSeconds": 6,
+    "faultSignal": null,
+    "moves": {
+      "PARK": {
+        "start": null,
+        "done": null
+      },
+      "DOCK LEFT": {
+        "start": null,
+        "done": null
+      },
+      "DOCK RIGHT": {
+        "start": null,
+        "done": null
+      },
+      "DOCK LEFT LIFT": {
+        "start": null,
+        "done": null
+      },
+      "DOCK RIGHT LIFT": {
+        "start": null,
+        "done": null
+      },
+      "TILT LEFT": {
+        "start": null,
+        "done": null
+      },
+      "TILT RIGHT": {
+        "start": null,
+        "done": null
+      },
+      "TILT LEFT QUICK": {
+        "start": null,
+        "done": null
+      },
+      "TILT RIGHT QUICK": {
+        "start": null,
+        "done": null
+      },
+      "TILT LEFT ROCK": {
+        "start": null,
+        "done": null
+      },
+      "TILT RIGHT ROCK": {
+        "start": null,
+        "done": null
+      },
+      "BRAKE LEFT": {
+        "start": null,
+        "done": null
+      },
+      "BRAKE RIGHT": {
+        "start": null,
+        "done": null
+      },
+      "LEVEL": {
+        "start": null,
+        "done": null
+      },
+      "WINDUP LEFT": {
+        "start": null,
+        "done": null
+      },
+      "WINDUP RIGHT": {
+        "start": null,
+        "done": null
+      },
+      "THROW LEFT": {
+        "start": null,
+        "done": null
+      },
+      "THROW RIGHT": {
+        "start": null,
+        "done": null
+      },
+      "CATCH LEFT": {
+        "start": null,
+        "done": null
+      },
+      "CATCH RIGHT": {
+        "start": null,
+        "done": null
+      },
+      "LOWER": {
+        "start": 1,
+        "done": null
+      },
+      "RAISE": {
+        "start": null,
+        "done": null
+      }
+    },
+    "states": {
+      "down": null,
+      "up": null,
+      "fault": null
+    }
+  },
+  "pretend": {
+    "dockSeconds": 1,
+    "parkSeconds": 1,
+    "lowerSeconds": 2,
+    "raiseSeconds": 2,
+    "tiltDegPerSecond": 15,
+    "quickTiltDegPerSecond": 40
+  },
+  "logoWord": "both",
+  "panelPin": "9417"
+}

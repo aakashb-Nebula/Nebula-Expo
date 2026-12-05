@@ -1,6 +1,6 @@
 /** Shared pieces of the exhibition operations views (laptop panel, queue page, employee phones). */
 import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, MessageCircle, Pause, Play, RotateCcw, CheckCircle2, Loader2 } from 'lucide-react';
+import { ArrowDownToLine, ChevronLeft, ChevronRight, MessageCircle, Pause, Play, RotateCcw, CheckCircle2, Loader2 } from 'lucide-react';
 import { ShowClient, VisitorSession, STAGE_LABELS, STATE_LABELS, fmtTime } from './showClient';
 import { backendApiUrl } from '../services/backendUrl';
 
@@ -12,6 +12,11 @@ export const TERMINAL = ['COMPLETED', 'CANCELLED'];
 
 /** what a visitor is doing now, in words */
 export function phaseText(client: ShowClient, s: VisitorSession): string {
+  if (s.segment === 'station' && s.station && (s.robot === 'up' || s.robot === 'lowering')) {
+    return s.robot === 'up'
+      ? `${STAGE_LABELS[s.station]} at M${s.station} · press Bring down when the visitor is there`
+      : `${STAGE_LABELS[s.station]} · monitor M${s.station} coming down`;
+  }
   const p = client.stagePosition(s.session_id);
   if (p) return STAGE_LABELS[p.idx] + (p.idx === 0 ? ' (laptop)' : ` (PC${p.idx})`);
   if (s.state === 'WAITING' && s.want) {
@@ -68,9 +73,12 @@ const STATE_STYLE: Record<string, string> = {
   INTERRUPTED: 'bg-nebula-crimson/40 text-nebula-blush',
 };
 
+/** tunnel: the visitor is at its cabinet and the film has not started (waiting for Bring down, or the monitor is coming down) */
+const robotWaits = (s: VisitorSession) => s.segment === 'station' && (s.robot === 'up' || s.robot === 'lowering');
+
 export const StateBadge: React.FC<{ s: VisitorSession }> = ({ s }) => (
   <span className={`inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider ${STATE_STYLE[s.state] || ''}`} data-state={s.state}>
-    {s.state === 'PAUSED' && s.explain ? 'Explaining' : STATE_LABELS[s.state]}
+    {robotWaits(s) ? (s.robot === 'up' ? `Ready at M${s.station}` : 'Coming down') : s.state === 'PAUSED' && s.explain ? 'Explaining' : STATE_LABELS[s.state]}
   </span>
 );
 
@@ -141,6 +149,42 @@ const Btn: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & { tone?: 'go
 );
 export { Btn };
 
+/** Tunnel cabinets (PC1-PC6 = robots M1-M6): the team member's button. The robot passes the ball on, brings the
+ *  monitor down, and the visitor's film starts when it is in front of them. */
+export const BringDown: React.FC<{ client: ShowClient; s: VisitorSession }> = ({ client, s }) => {
+  const { busy, error, run } = useAction();
+  const t = client.snap?.tunnel;
+  const k = s.station;
+  if (!t?.enabled || s.segment !== 'station' || !k || k > 6 || (s.state !== 'PRESENTING' && s.state !== 'PAUSED') || !s.robot) return null;
+  if (s.robot === 'down') return null; // the film is playing: the usual controls apply
+  if (s.robot === 'lowering') {
+    return (
+      <div className="rounded-lg border border-nebula-sage/30 bg-nebula-teal/20 px-3 py-3 text-sm text-white flex items-center gap-2" data-testid="emp-lowering">
+        <ArrowDownToLine className="w-4 h-4 animate-bounce" /> M{k} is coming down. The film starts when it is in front of the visitor.
+      </div>
+    );
+  }
+  const pos = t.positions?.[String(k)];
+  const why = !t.connected
+    ? 'The robot controller is not connected.'
+    : pos === 'out'
+      ? `Robot M${k} is out of the game: check it.`
+      : pos === 'lowering' || pos === 'down' || pos === 'raising'
+        ? `M${k} is still moving for the previous visitor: a moment.`
+        : null;
+  return (
+    <div className="space-y-1.5" data-testid="emp-bring-down-box">
+      <Btn tone="go" className="w-full min-h-[4rem] text-base" disabled={busy || !!why} onClick={() => run(() => client.bringDown(s.session_id))} data-testid="emp-bring-down">
+        <ArrowDownToLine className="w-5 h-5" /> {busy ? 'Sending…' : `Bring down M${k}`}
+      </Btn>
+      <p className="text-[11px] text-nebula-coolgrey">
+        {why ?? `Press when ${s.company_name} is standing at cabinet M${k}. The ball is passed on first, then the Phase ${k} film plays.`}
+      </p>
+      {error && <p className="text-[11px] text-nebula-blush">{error}</p>}
+    </div>
+  );
+};
+
 /** the phase label of a stage (0 = the laptop's Welcome and Phase 0; k = Phase k on PC k) */
 const phaseName = (stage: number) => `Phase ${stage}`;
 
@@ -194,7 +238,8 @@ export const SessionControls: React.FC<{ client: ShowClient; s: VisitorSession; 
   const paused = s.state === 'PAUSED';
   const prevWhy = stage !== null ? previousBlocked(client, s, stage) : null;
   const where = stage === null ? '' : stage === 0 ? 'Laptop' : `PC${stage}`;
-  const status = busy ? 'Sending…' : paused ? (s.explain ? 'Paused to explain' : 'Paused') : s.state === 'INTRO_PLAYING' || s.state === 'PRESENTING' ? 'Playing' : '';
+  const waits = robotWaits(s); // nothing to pause, explain or restart until the film has started
+  const status = busy ? 'Sending…' : waits ? (s.robot === 'up' ? 'Waiting for Bring down' : 'Monitor coming down') : paused ? (s.explain ? 'Paused to explain' : 'Paused') : s.state === 'INTRO_PLAYING' || s.state === 'PRESENTING' ? 'Playing' : '';
   const tall = big ? 'min-h-[3.25rem] text-sm' : '';
 
   return (
@@ -207,11 +252,11 @@ export const SessionControls: React.FC<{ client: ShowClient; s: VisitorSession; 
                 <Play className="w-3.5 h-3.5" /> {s.explain ? 'Resume after explaining' : 'Resume'}
               </Btn>
             ) : (
-              <Btn className={`${sz} w-[13.5rem] shrink-0 whitespace-nowrap`} disabled={off} onClick={() => press(() => client.pause(id))} data-testid="ctl-pause">
+              <Btn className={`${sz} w-[13.5rem] shrink-0 whitespace-nowrap`} disabled={off || waits} onClick={() => press(() => client.pause(id))} data-testid="ctl-pause">
                 <Pause className="w-3.5 h-3.5" /> Pause
               </Btn>
             )}
-            <Btn className={sz} disabled={off || paused} onClick={() => press(() => client.pause(id, true))} title="Pause to explain; resume from the same moment" data-testid="ctl-explain">
+            <Btn className={sz} disabled={off || paused || waits} onClick={() => press(() => client.pause(id, true))} title="Pause to explain; resume from the same moment" data-testid="ctl-explain">
               <MessageCircle className="w-3.5 h-3.5" /> Explain
             </Btn>
           </div>
@@ -264,7 +309,7 @@ export const SessionControls: React.FC<{ client: ShowClient; s: VisitorSession; 
             <div className="flex justify-end">
               <button
                 type="button"
-                disabled={off}
+                disabled={off || waits}
                 data-testid="ctl-restart"
                 onClick={() => window.confirm(`Restart ${phaseName(stage)} for ${s.company_name} from its start?`) && press(() => client.goto(id, stage, stage, gen, 'restart'))}
                 className="inline-flex items-center gap-1 px-2 py-1.5 text-[11px] text-nebula-coolgrey hover:text-white disabled:opacity-40 cursor-pointer"

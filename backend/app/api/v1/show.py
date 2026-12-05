@@ -249,6 +249,11 @@ async def intro(req: IntroStart, request: Request):
     return await _run(sm.show_manager.intro_start(req.session_id, req.durations, actor_of(request)))
 
 
+@router.post("/bring-down", summary="Tunnel: the team member's button - the robot passes the ball on and brings the visitor's monitor down; the film starts when it is down")
+async def bring_down(req: SessionRef, request: Request):
+    return await _run(sm.show_manager.bring_down(req.session_id, actor_of(request)))
+
+
 @router.post("/play", summary="Admin override (Start anyway): give a waiting visitor the station it waits for now (normal allocation is automatic)")
 async def play(req: PlayReq, request: Request):
     return await _run(sm.show_manager.play(req.session_id, actor_of(request), req.force))

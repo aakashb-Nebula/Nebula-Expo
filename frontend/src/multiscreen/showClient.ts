@@ -72,6 +72,9 @@ export interface VisitorSession {
   cancelled_at: number | null;
   ended_reason: string | null;
   interrupted_from: string | null;
+  /** tunnel stations (PC1-PC5, robot-held monitors): up = waiting for the team member's Bring down; lowering = the
+   *  robot is bringing the monitor down (the film waits on its first frame); down = the film is playing */
+  robot?: 'up' | 'lowering' | 'down' | null;
 }
 
 export type StationState = 'AVAILABLE' | 'PLAYING' | 'PAUSED' | 'COMPLETED' | 'FEEDBACK' | 'OFFLINE';
@@ -137,6 +140,8 @@ export interface ShowSnapshot {
   next_eligible: string | null;
   next_intro: string | null;
   employees: Employee[];
+  /** the tunnel show controller: connected, and where each monitor is (by station: up, lowering, down, raising, out) */
+  tunnel?: { enabled: boolean; connected: boolean; positions: Record<string, string> };
 }
 
 export const LIVE: SessionState[] = ['INTRO_PLAYING', 'PRESENTING', 'PAUSED'];
@@ -302,6 +307,10 @@ export class ShowClient {
   }
   pause(session_id: string, explain = false) {
     return this.post('pause', { session_id, explain });
+  }
+  /** tunnel: the team member's button - the robot passes the ball on and brings this visitor's monitor down */
+  bringDown(session_id: string) {
+    return this.post('bring-down', { session_id });
   }
   resume(session_id: string) {
     return this.post('resume', { session_id });

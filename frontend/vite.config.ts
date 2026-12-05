@@ -39,6 +39,13 @@ export default defineConfig({
         // exhibition admin, never a phone or display PC that reaches it through this proxy
         xfwd: true,
       },
+      '/tunnel': {
+        // the tunnel show controller (robots + ball game). The tunnel screens (/display/phase-1..5) reach it through
+        // this proxy, so it works over https too. NEBULA_SHOW_CONTROLLER: its address when it runs on another PC.
+        target: process.env.NEBULA_SHOW_CONTROLLER || 'http://127.0.0.1:8787',
+        changeOrigin: true,
+        ws: true,
+      },
     },
   },
   build: {

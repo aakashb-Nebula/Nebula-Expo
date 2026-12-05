@@ -8,7 +8,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { BellRing, LogOut, UserCheck, UserMinus } from 'lucide-react';
 import { ShowClient, VisitorSession, useShowClient, useTick, fmtTime } from './showClient';
 import { backendApiUrl } from '../services/backendUrl';
-import { Btn, CompanyInfo, Logo, Progress, SessionControls, StateBadge, phaseLeft, phaseText, readiness, useAction, whereText } from './ui';
+import { BringDown, Btn, CompanyInfo, Logo, Progress, SessionControls, StateBadge, phaseLeft, phaseText, readiness, useAction, whereText } from './ui';
 
 const KEY = 'nebula.employee';
 const readId = () => {
@@ -41,6 +41,17 @@ export const EmployeeApp: React.FC = () => {
     setEmp(null);
   };
 
+  const phones = usePhoneServer();
+  if (phones === 'off') {
+    return (
+      <Shell>
+        <div className="p-6 pt-16 space-y-3" data-testid="emp-phones-off">
+          <h1 className="text-2xl font-bold text-white">Not started yet</h1>
+          <p className="text-sm text-nebula-coolgrey">The phone server is not started. On the laptop, open the robot panel, go to <b>Phones</b> and press <b>Start phone server</b>. This page opens by itself then.</p>
+        </div>
+      </Shell>
+    );
+  }
   if (!known) return <Shell><p className="text-sm text-nebula-coolgrey p-6">Connecting…</p></Shell>;
   if (!valid || !client) {
     return (
@@ -65,6 +76,31 @@ export const EmployeeApp: React.FC = () => {
     </Shell>
   );
 };
+
+/**
+ * "Start phone server" on the laptop's robot panel: until it is pressed, this page does not open on the phones.
+ * The laptop itself is never held back, and without the robot brain the page works as it always did.
+ */
+function usePhoneServer(): 'on' | 'off' | 'unknown' {
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+  const [st, setSt] = useState<'on' | 'off' | 'unknown'>('unknown');
+  useEffect(() => {
+    if (local) return;
+    let stop = false;
+    const ask = () =>
+      fetch('/tunnel/api/phones', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => !stop && setSt(d && typeof d.on === 'boolean' ? (d.on ? 'on' : 'off') : 'unknown'))
+        .catch(() => !stop && setSt('unknown'));
+    ask();
+    const t = window.setInterval(ask, 3000);
+    return () => {
+      stop = true;
+      window.clearInterval(t);
+    };
+  }, [local]);
+  return local ? 'on' : st;
+}
 
 const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="min-h-screen bg-nebula-surface-950 text-nebula-warmgrey" data-testid="employee-app">
@@ -193,6 +229,7 @@ const Dashboard: React.FC<{ client: ShowClient; emp: string; name: string; onSig
                   <td className="py-0.5 truncate">{v ? `${v.company_name}${mineHere ? ' ★' : ''}` : st.state === 'OFFLINE' ? 'Offline' : 'Available'}</td>
                   <td className="py-0.5 text-right font-mono">{left !== null ? fmtTime(left) : v ? (v.state === 'FEEDBACK' ? 'Feedback' : v.state === 'WAITING' ? 'Done' : '') : ''}</td>
                   <td className="py-0.5 pl-2 text-right font-mono text-nebula-slate w-12" data-testid={`emp-queue-${st.station}`}>{st.queue.length ? `+${st.queue.length} wait` : ''}</td>
+                  {snap?.tunnel?.enabled && <td className="py-1 pl-2 text-right w-[4.5rem]"><StartPhase client={client} emp={emp} k={st.station} v={v} /></td>}
                 </tr>
               );
             })}
@@ -231,6 +268,40 @@ const Dashboard: React.FC<{ client: ShowClient; emp: string; name: string; onSig
   );
 };
 
+/**
+ * The Start button of one phase: the team member presses it when their visitor stands at that cabinet. The robot
+ * passes the ball on if it has it, brings the monitor down, the phase film plays, and the monitor goes back up.
+ */
+const StartPhase: React.FC<{ client: ShowClient; emp: string; k: number; v: VisitorSession | null | undefined }> = ({ client, emp, k, v }) => {
+  const { busy, error, run } = useAction();
+  const pos = client.snap?.tunnel?.positions?.[String(k)];
+  const here = !!v && v.segment === 'station' && (v.state === 'PRESENTING' || v.state === 'PAUSED');
+  const why = !client.snap?.tunnel?.connected
+    ? 'The robot brain is not connected'
+    : !here
+      ? 'No visitor at this phase yet'
+      : v!.employee_id !== emp
+        ? 'This visitor is with another team member'
+        : v!.robot === 'lowering'
+          ? 'Coming down'
+          : v!.robot === 'down'
+            ? 'The film is playing'
+            : pos === 'out'
+              ? `Robot M${k} is out of the game`
+              : pos && pos !== 'up'
+                ? 'Still moving for the previous visitor'
+                : '';
+  const label = busy ? '…' : here && v!.robot === 'lowering' ? 'Coming' : here && v!.robot === 'down' ? 'Playing' : 'Start';
+  return (
+    <button
+      className="w-full px-2 py-2 rounded-lg text-xs font-bold border cursor-pointer bg-nebula-teal-dark border-nebula-sage/40 text-white disabled:bg-nebula-surface-800 disabled:border-nebula-sage/20 disabled:text-nebula-slate disabled:cursor-not-allowed"
+      disabled={busy || !!why} title={error || why || `Bring M${k} down and play Phase ${k}`} data-testid={`emp-start-${k}`} data-why={why}
+      onClick={() => v && run(() => client.bringDown(v.session_id))}>
+      {label}
+    </button>
+  );
+};
+
 const Mine: React.FC<{ client: ShowClient; s: VisitorSession }> = ({ client, s }) => {
   const { busy, error, run } = useAction();
   return (
@@ -256,6 +327,7 @@ const Mine: React.FC<{ client: ShowClient; s: VisitorSession }> = ({ client, s }
       </div>
       <Journey s={s} />
       <Progress client={client} s={s} />
+      <BringDown client={client} s={s} />
       <SessionControls client={client} s={s} big />
       <CompanyInfo s={s} />
       <div className="flex justify-end">

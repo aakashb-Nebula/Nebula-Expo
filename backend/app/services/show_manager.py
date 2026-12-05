@@ -38,6 +38,12 @@ Scheduling (schedule(), run after every change and on every clock tick):
     busy or offline keeps its current station (its phase finished, nothing is interrupted) and waits.
     PC6 is released when the visitor's contact form is submitted there.
 
+Tunnel (optional, TUNNEL_CONTROLLER_URL): PC1-PC5 are the five robot-held monitors M1-M5 (tunnel_link.py). A visitor
+given one of those stations does not start at once: its film waits on its first frame (`robot` = "up") until the team
+member presses Bring down; the controller passes the ball on and lowers the monitor ("lowering"), and the visitor's clock
+starts when the robot reports the monitor is down ("down"). Whenever a monitor is down and nobody's film is playing on
+it any more (phase ended, Next, Previous, removed, reset) the controller is told to raise it.
+
 Every command runs on the event loop with no await between its check and its change, so two simultaneous events (two
 phase completions, a claim and a claim, a release and an allocation) can never both take a resource. Repeated
 commands are no-ops (Pause on a paused visitor, Next carrying the stage it was pressed on, PC6's form retried).
@@ -180,6 +186,8 @@ class ShowManager:
         # called as fn(kind, record, session) for every event ("event") and transition ("transition")
         self.listeners: List[Callable[[str, Dict[str, Any], Optional[Dict[str, Any]]], None]] = []
         self.sync: Any = None  # the Supabase copy (exhibition_sync.SupabaseSync), attached to the live manager only
+        self.tunnel: Any = None  # the tunnel show controller link (tunnel_link.TunnelLink), when configured
+        self._raise_sent: Dict[int, float] = {}
         if load:
             self.load()
 
@@ -461,6 +469,7 @@ class ShowManager:
             laptop=dict(self.laptop),
             stations=[self.station_view(k, screens, now) for k in STATIONS],
             feedback_screen=FEEDBACK_SCREEN, next_eligible=self.next_eligible(), next_intro=self.next_intro(),
+            tunnel=self.tunnel.view() if self.tunnel is not None else dict(enabled=False, connected=False, positions={}),
             employees=[dict(id=e["id"], name=e["name"], online=e["id"] in online,
                             sessions=[s["session_id"] for s in open_ if s.get("employee_id") == e["id"]])
                        for e in self.employees],
@@ -593,7 +602,10 @@ class ShowManager:
         st.update(owner=s["session_id"], generation=st["generation"] + 1, since=now)
         s.update(state=PRESENTING, segment="station", station=k, want=None, base=self.starts(s["durations"])[k],
                  started_at=now, paused_at=None, paused_total=0.0, explain=False, stage=k, stage_started_at=now,
-                 station_started_at=now, generation=st["generation"], waiting_since=None)
+                 station_started_at=now, generation=st["generation"], waiting_since=None, robot=None)
+        if self._gated(k):
+            # a tunnel monitor: the film waits on its first frame until the robot has brought the monitor down
+            s.update(started_at=None, frozen_t=s["base"], robot="up")
         if k == STATIONS[0]:
             s["display_started_at"] = now
         self._tx(s, "PHASE_STARTED", actor, phase_of_station(prev) or 0, phase_of_station(k), prev, k, forced=forced)
@@ -716,6 +728,7 @@ class ShowManager:
         if k not in done:
             done.append(k)
         self._freeze(s, self._stage_end(s, k))
+        s["robot"] = None  # the monitor goes back up (_reconcile_tunnel)
         events: List[tuple] = [("PHASE_COMPLETED", s, actor, dict(station=k, played=played))]
         if k == LAST:
             # Phase 6 done: the contact form opens on PC6 (the station stays this visitor's until it is submitted)
@@ -830,6 +843,7 @@ class ShowManager:
         if s["state"] not in RUNNING:
             what = f"waiting for Display PC {s['want']}" if s["state"] == WAITING and s.get("want") else s["state"].replace("_", " ").lower()
             raise ShowError(f"{s['company_name']} is not playing ({what}).")
+        self._film_started(s)
         s.update(state=PAUSED, paused_at=time.time(), explain=bool(explain))
         return await self.emit("EXPLAIN_STARTED" if explain else "SESSION_PAUSED", s, actor)
 
@@ -885,6 +899,7 @@ class ShowManager:
             return await self._previous(s, cur, actor, now)
         if action == "next":
             return await (self._end_intro(s, actor) if s["segment"] == "intro" else self._phase_done(s, actor))
+        self._film_started(s)
         self._place(s, cur, now)
         self._tx(s, "PHASE_REPLAYED", actor, cur_phase, cur_phase, s.get("station"), s.get("station"))
         return await self.emit("PHASE_RESTARTED", s, actor)
@@ -1087,6 +1102,92 @@ class ShowManager:
         rows = sorted(self.sessions.values(), key=lambda s: s.get("created_at") or 0, reverse=True)
         return [dict(self.public(s, now), feedback_records=fb.get(s["session_id"], [])) for s in rows]
 
+    # ------------------------------------------------------------------ tunnel (robot-held monitors PC1-PC6)
+
+    def _gated(self, k: Optional[int]) -> bool:
+        from app.services.tunnel_link import TUNNEL_STATIONS
+
+        return self.tunnel is not None and k in TUNNEL_STATIONS
+
+    def _film_started(self, s: Dict[str, Any]) -> None:
+        if s.get("segment") == "station" and s.get("robot") in ("up", "lowering"):
+            raise ShowError(f"{s['company_name']}'s film has not started yet: press Bring down M{s['station']} first.")
+
+    async def bring_down(self, session_id: str, actor: Actor) -> Dict[str, Any]:
+        """The team member's button at a tunnel cabinet: the robot passes the ball on and brings the monitor down; the
+        visitor's film starts when it is down (robot_moved). Repeated presses change nothing."""
+        s = self._get(session_id)
+        self._control(s, actor)
+        k = s.get("station")
+        if s["state"] not in (PRESENTING, PAUSED) or s.get("segment") != "station" or not self._gated(k):
+            where = f"waiting for PC{s['want']}" if s["state"] == WAITING and s.get("want") else s["state"].replace("_", " ").lower()
+            raise ShowError(f"{s['company_name']} is not at a tunnel cabinet ({where}).")
+        if s.get("robot") != "up":
+            return self.snapshot()  # already coming down, or down and playing
+        gen = self.stations[k]["generation"]
+        res = await self.tunnel.present(k)
+        if not res.get("ok"):
+            reason = res.get("reason") or "the robot is not ready"
+            self._tx(s, "ROBOT_REFUSED", actor, k, k, k, k, result="refused", reason=reason)
+            raise ShowConflict(f"M{k} cannot come down now: {reason}.")
+        # the controller answered: still the same visitor on the same station? (otherwise the reconcile raises it again)
+        if self.stations[k]["owner"] != session_id or self.stations[k]["generation"] != gen or s.get("robot") != "up":
+            return self.snapshot()
+        s.update(robot="lowering", robot_at=time.time())
+        self._tx(s, "ROBOT_LOWERING", actor, k, k, k, k)
+        return await self.emit("ROBOT_LOWERING", s, actor, station=k)
+
+    async def robot_moved(self, robot: str, pos: str) -> None:
+        """The controller reports a monitor's position: up | lowering | down | raising | out."""
+        from app.services.tunnel_link import station_of
+
+        k = station_of(robot)
+        if k is None:
+            return
+        now = time.time()
+        owner = self.stations[k]["owner"]
+        s = self.sessions.get(owner) if owner else None
+        mine = s is not None and s["state"] in (PRESENTING, PAUSED) and s.get("station") == k
+        if mine and pos == "down" and s.get("robot") == "lowering":
+            # the monitor is in front of the visitor: the film starts now, from the first frame of this phase
+            s.update(robot="down", started_at=now, paused_at=None, paused_total=0.0, frozen_t=0.0, base=self.starts(s["durations"])[k],
+                     state=PRESENTING, explain=False, stage=k, stage_started_at=now, station_started_at=now)
+            self._tx(s, "ROBOT_DOWN", None, k, k, k, k)
+            await self.emit("ROBOT_DOWN", s, None, station=k)
+        elif mine and pos in ("up", "out") and s.get("robot") == "lowering":
+            # the robot did not come down (fault, or it went back): the button can be pressed again
+            s["robot"] = "up"
+            self._tx(s, "ROBOT_NOT_DOWN", None, k, k, k, k, result="refused", reason=f"robot M{k} is {pos}")
+            await self.emit("ROBOT_MOVED", s, None, station=k, robot=robot, pos=pos)
+        else:
+            await self.emit("ROBOT_MOVED", None, None, station=k, robot=robot, pos=pos)
+        await self._reconcile_tunnel(now)
+
+    async def tunnel_changed(self) -> None:
+        """The controller connected or disconnected (or sent every robot's position)."""
+        connected = bool(self.tunnel and self.tunnel.connected)
+        await self.emit("TUNNEL_CONNECTED" if connected else "TUNNEL_DISCONNECTED", None, None)
+        await self._reconcile_tunnel(time.time())
+
+    async def _reconcile_tunnel(self, now: float) -> None:
+        """A monitor that is down with nobody's film on it goes back up (phase over, Next, Previous, removed, reset)."""
+        if self.tunnel is None or not self.tunnel.connected:
+            return
+        from app.services.tunnel_link import TUNNEL_STATIONS, robot_of
+
+        for k in TUNNEL_STATIONS:
+            if self.tunnel.positions.get(robot_of(k)) != "down":
+                continue
+            owner = self.stations[k]["owner"]
+            s = self.sessions.get(owner) if owner else None
+            playing = (s is not None and s["state"] in (PRESENTING, PAUSED) and s.get("station") == k
+                       and s.get("robot") in ("lowering", "down"))
+            # M6: the monitor stays down while the visitor fills in the contact form after Phase 6
+            playing = playing or (s is not None and s["state"] == FEEDBACK and s.get("station") == k)
+            if not playing and now - self._raise_sent.get(k, 0.0) > 2.0:
+                self._raise_sent[k] = now
+                await self.tunnel.video_done(k)
+
     # ------------------------------------------------------------------ clock
 
     def _ensure_ticker(self) -> None:
@@ -1095,6 +1196,8 @@ class ShowManager:
             self._task = loop.create_task(self._ticker())
         if self.sync is not None:
             self.sync.ensure_running()
+        if self.tunnel is not None:
+            self.tunnel.ensure_running()
 
     async def step(self, now: Optional[float] = None) -> None:
         """One tick: each running visitor's own clock (end of introduction, end of a station's phase), stations going
@@ -1118,6 +1221,7 @@ class ShowManager:
                 if not first or scr["connected"]:
                     await self.emit("STATION_ONLINE" if scr["connected"] else "STATION_OFFLINE", None, None, station=k)
         await self.schedule()
+        await self._reconcile_tunnel(now)
         if now - self._last_hb >= HEARTBEAT:
             self._last_hb = now
             # answered by the page on message receipt: a browser runs that at once even in a hidden tab, where its
@@ -1177,6 +1281,11 @@ def _live_manager() -> ShowManager:
         SupabaseSync(m.dir).attach(m)
     except Exception as exc:  # noqa: BLE001 - the exhibition runs without the cloud copy
         logger.error("exhibition Supabase copy not available: %s", exc)
+    if settings.TUNNEL_CONTROLLER_URL:
+        from app.services.tunnel_link import TunnelLink
+
+        m.tunnel = TunnelLink(settings.TUNNEL_CONTROLLER_URL, m)
+        logger.info("tunnel show controller: %s (PC1-PC5 wait for Bring down)", settings.TUNNEL_CONTROLLER_URL)
     return m
 
 

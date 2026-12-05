@@ -5,6 +5,7 @@ import ReactDOM from 'react-dom/client';
 const App = lazy(() => import('./App').then((m) => ({ default: m.App })));
 const DisplayScreen = lazy(() => import('./multiscreen/DisplayScreen').then((m) => ({ default: m.DisplayScreen })));
 const EmployeeApp = lazy(() => import('./multiscreen/EmployeeApp').then((m) => ({ default: m.EmployeeApp })));
+const RobotPanel = lazy(() => import('./multiscreen/tunnel/RobotPanel').then((m) => ({ default: m.RobotPanel })));
 const AdminApp = lazy(() => import('./multiscreen/AdminApp').then((m) => ({ default: m.AdminApp })));
 import '@fontsource-variable/plus-jakarta-sans';
 import '@fontsource/dm-mono/400.css';
@@ -16,6 +17,7 @@ import './index.css';
 //                           identification (Phases 1-6 and the contact form continue on the display PCs)
 //   /controller             the admin application (monitoring and overrides only; it never identifies visitors)
 //   /employee               employees' phones
+//   /robots                 the robot panel on the laptop (IO map, Stop all, Start phone server; asks for the PIN)
 //   /display/phase-1 ... 6  the six display PCs (PC k = Phase k)
 //   /kiosk                  the original single-screen kiosk (whole film and feedback on one screen), unchanged
 const path = window.location.pathname.replace(/\/+$/, '');
@@ -28,6 +30,13 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
       <DisplayScreen screen={display[1]} />
     ) : path === '/employee' ? (
       <EmployeeApp />
+    ) : path === '/robots' ? (
+      <div className="min-h-screen bg-nebula-surface-950 text-nebula-warmgrey">
+        <div className="max-w-2xl mx-auto p-4 space-y-4">
+          <h1 className="text-xl font-bold text-white">Robot panel</h1>
+          <RobotPanel />
+        </div>
+      </div>
     ) : path === '/controller' || path.startsWith('/controller/') ? (
       <AdminApp />
     ) : (
