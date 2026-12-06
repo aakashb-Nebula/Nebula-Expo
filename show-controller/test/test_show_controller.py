@@ -4,8 +4,8 @@ Tests for show_controller.py (run from the show-controller folder):
     python -m unittest discover -s test -p "test_*.py" -v
 
   * The game brain with pretend robots, in simulated time (hours run in seconds).
-  * A Kawasaki AS robot against a fake AS terminal that also plays the robot's AS program: when a move's start
-    signal goes on it finishes the move (done on); when start goes off, done goes off again.
+  * A Kawasaki AS robot against a fake AS terminal that also plays the robot's AS program as the signal sheet
+    describes it (Tilt right / left, Quick speed, Go home, Cabin call in; Throw, Steady, At home, Start video out).
   * The whole script: the control panel's HTTP API, the phone remote, and the WebSocket the screens and the app's
     backend use (with the same websockets client the backend uses, if it is installed).
 """
@@ -284,31 +284,39 @@ class BrainTests(unittest.TestCase):
         g.until(cond, 3)
         self.assertTrue(0.002 < top[0] < 0.05, "bounce %s" % top[0])
 
-    def test_words_effica_then_nebula(self):
+    def test_no_letters_in_the_ball_game(self):
         g = rig()
         g.until(lambda b: b.started, 10)
-
-        def words():
-            f = g.brain.frame()
-            return [f["screens"][rid]["word"] or "" for rid in g.brain.ids]
-
-        seen = []
+        seen = set()
 
         def cond(b):
-            w = ",".join(words())
-            if not seen or seen[-1] != w:
-                seen.append(w)
-            return all(x == "nebula" for x in words())
+            f = b.frame()
+            self.assertEqual(f["show"], "game")
+            seen.update(f["screens"][rid]["word"] for rid in b.ids)
+            return b.stats["passes"] >= 8
 
-        g.until(cond, 120)
-        E, N, _ = "effica", "nebula", ""
-        row = lambda *a: ",".join(a)      # noqa: E731
-        expect = [
-            row(_, _, _, _, _),
-            row(E, _, _, _, _), row(E, E, _, _, _), row(E, E, E, _, _), row(E, E, E, E, _), row(E, E, E, E, E),
-            row(E, E, E, E, N), row(E, E, E, N, N), row(E, E, N, N, N), row(E, N, N, N, N), row(N, N, N, N, N),
-        ]
-        self.assertEqual(seen, expect)
+        self.assertTrue(g.until(cond, 120), "the ball is passed along")
+        self.assertEqual(seen, {None}, "no screen shows a logo letter while the ball game plays")
+
+    def test_ball_stays_on_one_robot(self):
+        g = rig({"ballStaysOn": "M1", "logoWhenAllUp": True})
+        g.until(lambda b: b.started, 10)
+        seen = set()
+
+        def cond(b):
+            f = b.frame()
+            seen.update(rid for rid in b.ids if f["screens"][rid]["balls"])
+            self.assertEqual(f["show"], "game")
+            return b.time > 40
+
+        g.until(cond, 60)
+        self.assertEqual(seen, {"M1"}, "the ball is only ever on M1's screen")
+        self.assertEqual(g.brain.stats["passes"], 0)
+        self.assertTrue(g.brain.present("M1")["ok"])
+        self.assertTrue(g.until(lambda b: b.robot("M1").mode == "video", 30), "Start still brings M1 down")
+        self.assertEqual(g.brain.ball.mode, "parked")
+        self.assertTrue(g.until(lambda b: b.robot("M1").mode == "game" and b.ball.mode == "held" and b.ball.at == 0, 60),
+                        "back up: the ball is on M1 again")
 
     def test_six_screens_all_up_only_the_logo_show(self):
         six = {rid: {"ip": "127.0.0.1", "port": 1, "pretend": True} for rid in IDS + ["M6"]}
@@ -518,43 +526,109 @@ class OrchestrationTests(unittest.TestCase):
         self.assertTrue(all(l.split()[1] == "PARK" for l in g.sent[sent:sent + 6]), "every robot goes to Park first")
 
     def test_signal_numbers_for_all_robots_and_for_one(self):
-        cfg = {"robots": {"M1": {}, "M2": {"io": {"moves": {"PARK": {"start": 77, "done": None}},
-                                                  "states": {"down": 1500}}}, "M3": {}},
-               "asIo": {"moves": {"PARK": {"start": 5, "done": 1005}}, "states": {"down": 1010, "up": None}}}
-        self.assertEqual(sc.io_map(cfg, "M1")["moves"]["PARK"], {"start": 5, "done": 1005})
-        self.assertEqual(sc.io_map(cfg, "M2")["moves"]["PARK"], {"start": 77, "done": 1005}, "its own start, the common done")
-        self.assertEqual(sc.io_map(cfg, "M2")["states"]["down"], 1500)
-        self.assertEqual(sc.io_map(cfg, "M3")["states"], {"down": 1010, "up": None, "fault": None})
-        self.assertNotIn("DOCK LEFT", sc.keys_for(0, 3), "the first robot has no left neighbour")
-        self.assertIn("TILT LEFT ROCK", sc.keys_for(0, 3), "but it rocks the ball both ways")
-        self.assertNotIn("THROW RIGHT", sc.keys_for(2, 3))
-        self.assertIn("THROW RIGHT", sc.keys_for(1, 3))
-        self.assertNotIn("LEVEL", sc.keys_for(1, 3))
-        self.assertIn("LOWER", sc.map_missing(cfg, "M1"))
-        self.assertNotIn("PARK", sc.map_missing(cfg, "M1"))
+        cfg = {"robots": {"M1": {}, "M2": {"io": {"signals": {"tiltRight": 77, "steady": 1500}}}, "M3": {}},
+               "asIo": {"signals": dict(sc.SIGNAL_DEFAULT, atHome=None)}}
+        self.assertEqual(sc.io_map(cfg, "M1")["tiltRight"], 11)
+        self.assertEqual(sc.io_map(cfg, "M2")["tiltRight"], 77, "its own number")
+        self.assertEqual(sc.io_map(cfg, "M2")["tiltLeft"], 12, "the common number")
+        self.assertEqual(sc.io_map(cfg, "M2")["steady"], 1500)
+        self.assertEqual(sc.map_missing(cfg, "M1"), ["atHome"])
+        self.assertEqual(sc.SIGNAL_DEFAULT, {"cabin": 1, "tiltRight": 11, "tiltLeft": 12, "lightRight": 15,
+                                             "lightLeft": 16, "quick": 13, "home": 14, "throwRight": 31,
+                                             "throwLeft": 32, "steady": 33, "atHome": 34, "atLightRight": 35,
+                                             "atLightLeft": 36, "video": 6},
+                         "the numbers of the signal sheet")
+        old = {"robots": {"M1": {}}, "asIo": {"signals": dict(sc.SIGNAL_DEFAULT, **{k: None for k in sc.OPTIONAL_KEYS})}}
+        self.assertEqual(sc.map_missing(old, "M1"), [], "a map from before the light tilt still plays the game")
+
+    def test_settings_start_with_the_sheet_numbers(self):
+        d = tempfile.mkdtemp()
+        try:
+            path = os.path.join(d, "s.json")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump({"robots": {"M1": "192.168.10.11"},
+                           "asIo": {"moves": {"LOWER": {"start": 1, "done": None}}, "states": {"down": None}}}, f)
+            cfg = sc.load_settings(path)
+            self.assertEqual(cfg["asIo"]["signals"], sc.SIGNAL_DEFAULT)
+            self.assertNotIn("moves", cfg["asIo"], "the old move map is gone")
+            self.assertNotIn("states", cfg["asIo"])
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump({"robots": {"M1": "192.168.10.11"}, "asIo": {"signals": {"cabin": 5, "video": None}}}, f)
+            cfg = sc.load_settings(path)
+            self.assertEqual(cfg["asIo"]["signals"]["cabin"], 5, "numbers changed on the panel are kept")
+            self.assertIsNone(cfg["asIo"]["signals"]["video"])
+            self.assertIsNone(cfg["asIo"]["signals"]["steady"])
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
 
     def test_signal_map_is_checked(self):
         cfg = {"robots": {"M1": {}, "M2": {}}}
-        common, robots, errors = sc.validate_map({
-            "common": {"moves": {"PARK": {"start": 12, "done": 1012}, "LOWER": {"start": "", "done": None}},
-                       "states": {"down": "1100", "up": ""}},
-            "robots": {"M2": {"moves": {"PARK": {"start": 2050}}}}}, cfg)
+        common, robots, cabin, errors = sc.validate_map({
+            "common": dict(sc.SIGNAL_DEFAULT, steady="1033", atHome=""),
+            "robots": {"M2": {"tiltRight": 2050}},
+            "cabinSeconds": {"M1": 33, "M2": "25"}}, cfg)
         self.assertEqual(errors, [])
-        self.assertEqual(common["moves"]["PARK"], {"start": 12, "done": 1012})
-        self.assertEqual(common["moves"]["LOWER"], {"start": None, "done": None})
-        self.assertEqual(common["states"], {"down": 1100, "up": None, "fault": None})
-        self.assertEqual(robots["M2"], {"moves": {"PARK": {"start": 2050, "done": None}}, "states": {}})
-        self.assertEqual(robots["M1"], {"moves": {}, "states": {}})
-        for bad in ({"start": 1001}, {"start": 961}, {"done": 3000}, {"done": "x"}, {"start": 0}):
-            errors = sc.validate_map({"common": {"moves": {"PARK": bad}}}, cfg)[2]
-            self.assertEqual(len(errors), 1, bad)
+        self.assertEqual(common["steady"], 1033)
+        self.assertIsNone(common["atHome"])
+        self.assertEqual(robots, {"M1": {}, "M2": {"tiltRight": 2050}})
+        self.assertEqual(cabin, {"M1": 33, "M2": 25})
+        for key, bad in (("tiltRight", 1011), ("cabin", 961), ("steady", 3000), ("video", "x"), ("home", 0)):
+            errors = sc.validate_map({"common": dict(sc.SIGNAL_DEFAULT, **{key: bad})}, cfg)[3]
+            self.assertEqual(len(errors), 1, (key, bad, errors))
+        errors = sc.validate_map({"common": dict(sc.SIGNAL_DEFAULT, tiltLeft=11)}, cfg)[3]
+        self.assertTrue(errors and "both have number 11" in errors[0], "one number for two signals is refused")
+        errors = sc.validate_map({"common": sc.SIGNAL_DEFAULT, "cabinSeconds": {"M1": 0}}, cfg)[3]
+        self.assertEqual(len(errors), 1)
+
+    def test_time_in_the_cabin(self):
+        cfg = {"robots": {"M1": {}, "M6": {"cabinSeconds": 25}}, "asIo": {"cabinSeconds": 33}}
+        self.assertEqual(sc.cabin_seconds(cfg, "M1"), 33)
+        self.assertEqual(sc.cabin_seconds(cfg, "M6"), 25)
+        # a Kawasaki robot goes up when its time in the cabin is over; the app telling "film finished" does not end it
+        robots = {rid: {"ip": "127.0.0.1", "port": 23, "pretend": False, "protocol": "as"} for rid in SIX}
+        robots["M6"]["cabinSeconds"] = 5
+        g = rig({"robots": robots, "asIo": {"cabinSeconds": 9}, "testVideoSeconds": 0})
+        g.brain.auto_video_end = False
+        g.until(lambda b: b.started, 10)
+        for rid, stay in (("M6", 5), ("M2", 9)):
+            g.brain.present(rid)
+            self.assertTrue(g.until(lambda b: b.robot(rid).mode == "video", 60))
+            t0 = g.brain.time
+            self.assertFalse(g.brain.video_done(rid), "the film's end does not take the robot up early")
+            self.assertEqual(g.R(rid).mode, "video")
+            self.assertTrue(g.until(lambda b: b.robot(rid).mode == "raise", 30))
+            self.assertAlmostEqual(g.brain.time - t0, stay, delta=0.1)
+            self.assertTrue(g.until(lambda b: b.robot(rid).mode == "game", 10))
+
+    def test_the_app_hears_when_a_robot_joins_the_game(self):
+        """a robot that connects after the app did: the app must learn it is up, or Start stays greyed out"""
+        g = rig({"robots": SIX})
+        events = []
+        g.brain.event_out = lambda rid, pos: events.append((rid, pos))
+        g.until(lambda b: b.started and all(r.mode == "game" for r in b.robots), 20)
+        self.assertEqual({rid for rid, pos in events if pos == "up"}, set(SIX))
+        g.pretend.tool("M2", "unplug")
+        self.assertTrue(g.until(lambda b: b.robot("M2").mode == "out", 20))
+        self.assertEqual(events[-1], ("M2", "out"))
+        g.pretend.tool("M2", "plug")
+        self.assertTrue(g.until(lambda b: b.robot("M2").mode == "game", 20))
+        self.assertEqual(events[-1], ("M2", "up"))
+
+    def test_a_fast_throw_is_told_to_the_robot(self):
+        g = rig({"robots": SIX})
+        g.until(lambda b: b.started, 10)
+        g.until(lambda b: b.ball.mode == "held" and b.ball.at == 2 and not b.pass_, 60)
+        g.brain.present("M3")
+        self.assertTrue(g.until(lambda b: b.robot("M3").mode == "lower", 10))
+        self.assertIn("M3 THROW RIGHT QUICK", g.sent)
+        self.assertFalse(any(l.endswith("QUICK") and not l.startswith("M3") for l in g.sent), "only the robot in a hurry")
 
 
 # ----------------------------------------------------------------------------------------------- fake AS terminal
 class FakeController:
     """the Kawasaki AS terminal (login, SIGNAL, TYPE SIG, TYPE BITS) and the robot's AS program (start -> done)"""
 
-    def __init__(self, moves=None, login=True, move_s=0.06, auto_done=True):
+    def __init__(self, moves=None, login=True, move_s=0.06, auto_done=True):     # moves: an old start -> done program
         self.sig = {}
         self.commands = []
         self.conns = []
@@ -632,11 +706,79 @@ class FakeController:
                 pass
 
 
-MOVES = {
-    "PARK": {"start": 2001, "done": 1001},
-    "DOCK RIGHT LIFT": {"start": 2002, "done": 1002},
-    "TILT RIGHT QUICK": {"start": 2003, "done": 1003},
-}
+class SheetRobot(FakeController):
+    """
+    The AS terminal plus a robot program that does what the signal sheet says:
+      Tilt right / left on  -> goes to that tilt point, then Throw right / left on; off again when the tilt goes off
+      Light tilt right / left on -> goes to that small tilt, then Light tilted right / left on
+      Go home on            -> goes home, then At home on
+      none of them on       -> goes to steady, then Steady on
+      Cabin call on         -> goes into the cabin, Start video on for a while; stays `stay_s` (None: until Cabin call
+                               is switched off), goes back to steady and switches Cabin call off itself
+    `broken`: signals the robot never switches on.
+    """
+
+    def __init__(self, move_s=0.08, cabin_s=0.25, video_s=0.4, stay_s=None, broken=(), numbers=None, login=True):
+        super().__init__(login=login)
+        self.n = dict(sc.SIGNAL_DEFAULT, **(numbers or {}))
+        self.move_s, self.cabin_s, self.video_s, self.stay_s, self.broken = move_s, cabin_s, video_s, stay_s, set(broken)
+        self.at = self.to = "steady"
+        self.arrive = self.since = 0.0
+        self.moving = self.leaving = False
+        self.together = []                       # moments when more than one of Tilt right / Tilt left / Go home was on
+        self.visits = 0
+        self.put("steady", True)
+        self.alive = True
+        threading.Thread(target=self.program, daemon=True).start()
+
+    def get(self, key):
+        return bool(self.sig.get(self.n[key]))
+
+    def put(self, key, on):
+        self.sig[self.n[key]] = bool(on) and key not in self.broken
+
+    def answer(self, line):
+        out = super().answer(line)
+        on = [k for k in sc.ONE_AT_A_TIME if self.get(k)]
+        if len(on) > 1:
+            self.together.append(on)
+        return out
+
+    def program(self):
+        while self.alive:
+            time.sleep(0.005)
+            now = time.time()
+            if self.at == "cabin" and not self.moving:
+                if now - self.since > self.video_s:
+                    self.put("video", False)
+                if not self.get("cabin") or (self.stay_s is not None and now - self.since > self.stay_s):
+                    self.leaving = True
+            want = ("steady" if self.leaving else "cabin" if self.get("cabin") else "home" if self.get("home")
+                    else "right" if self.get("tiltRight") else "left" if self.get("tiltLeft")
+                    else "lightRight" if self.get("lightRight") else "lightLeft" if self.get("lightLeft") else "steady")
+            if want != self.to:
+                self.arrive = now + (self.cabin_s if "cabin" in (want, self.at) else self.move_s)
+                self.to, self.moving = want, True
+                for k in ("throwRight", "throwLeft", "steady", "atHome", "atLightRight", "atLightLeft", "video"):
+                    self.put(k, False)
+            if self.moving and now >= self.arrive:
+                self.moving, self.at, self.since = False, self.to, now
+                if self.at == "cabin":
+                    self.visits += 1
+                    self.put("video", True)
+                else:
+                    self.put({"right": "throwRight", "left": "throwLeft", "home": "atHome", "steady": "steady",
+                              "lightRight": "atLightRight", "lightLeft": "atLightLeft"}[self.at], True)
+                if self.leaving:
+                    self.leaving = False
+                    self.put("cabin", False)       # the robot switches Cabin call off after returning to steady
+
+    def sent(self, key, on=True):
+        return ("SIGNAL %d" if on else "SIGNAL -%d") % self.n[key] in self.commands
+
+    def close(self):
+        self.alive = False
+        super().close()
 
 
 def wait_for(cond, seconds=6.0):
@@ -648,10 +790,11 @@ def wait_for(cond, seconds=6.0):
     return cond()
 
 
-def link_to(port, moves=MOVES, **extra):
+def link_to(port, signals=None, **extra):
     lines, logs = [], []
-    asio = dict({"outputCount": 16, "pollMs": 20, "ioPollMs": 100, "moveTimeoutSeconds": 2, "moves": moves}, **extra)
-    cfg = {"normalTiltDeg": 10, "asIo": asio}
+    asio = dict({"outputCount": 16, "pollMs": 20, "ioPollMs": 100, "moveTimeoutSeconds": 2, "cabinTimeoutSeconds": 3,
+                 "signals": dict(sc.SIGNAL_DEFAULT, **(signals or {}))}, **extra)
+    cfg = {"normalTiltDeg": 10, "robots": {"M1": {}}, "asIo": asio}
     io = NS(line=lambda i, l: lines.append(l), gone=lambda i: lines.append("GONE"), log=logs.append)
     link = sc.AsRobotLink("M1", {"ip": "127.0.0.1", "port": port}, io, cfg)
     return link, lines, logs
@@ -673,82 +816,224 @@ class KawasakiTests(unittest.TestCase):
             b = re.search(r"^%s.*?(?=^\S)" % re.escape(name), mine, re.S | re.M).group(0).rstrip()
             self.assertEqual(a, b, name)
 
-    def test_move_keys(self):
+    def test_move_parts(self):
         cfg = {"normalTiltDeg": 10}
-        self.assertEqual(sc.move_key("TILT RIGHT 10", cfg), "TILT RIGHT")
-        self.assertEqual(sc.move_key("TILT LEFT 17", cfg), "TILT LEFT QUICK")
-        self.assertEqual(sc.move_key("TILT RIGHT 6", cfg), "TILT RIGHT ROCK")
-        self.assertEqual(sc.move_key("DOCK LEFT LIFT", cfg), "DOCK LEFT LIFT")
-        self.assertEqual(sc.move_key("park", cfg), "PARK")
+        self.assertEqual(sc.move_parts("TILT RIGHT 10", cfg), ("TILT", "RIGHT", False))
+        self.assertEqual(sc.move_parts("TILT LEFT 17", cfg), ("TILT", "LEFT", True))
+        self.assertEqual(sc.move_parts("TILT RIGHT 6", cfg), ("TILT", "RIGHT", False))
+        self.assertEqual(sc.move_parts("THROW LEFT QUICK", cfg), ("THROW", "LEFT", True))
+        self.assertEqual(sc.move_parts("dock left lift", cfg), ("DOCK", "LEFT", False))
+        self.assertEqual(sc.move_parts("park", cfg), ("PARK", "", False))
 
-    def test_a_move_handshake_and_moves_in_order(self):
-        f = FakeController(MOVES)
+    def ready(self, lines):
+        return [l for l in lines if l.startswith("READY")]
+
+    def test_tilt_holds_until_the_next_move_and_park_waits_for_steady(self):
+        f = SheetRobot()
         link, lines, _ = link_to(f.port)
         try:
             self.assertTrue(wait_for(lambda: "HELLO" in lines))
+            self.assertLess(lines.index("STATE DOWN 0"), lines.index("HELLO"), "where the robot is, before HELLO")
+            for key in ("tiltRight", "tiltLeft", "quick", "home"):
+                self.assertTrue(f.sent(key, False), "%s is switched off when connecting" % key)
+            self.assertFalse(f.sent("cabin", False), "Cabin call is left alone")
             link.send("DOCK RIGHT LIFT")
-            link.send("TILT RIGHT 17")
-            link.send("PARK")
-            ready = lambda: [l for l in lines if l.startswith("READY")]      # noqa: E731
-            self.assertTrue(wait_for(lambda: len(ready()) == 3), lines)
-            self.assertEqual(ready(), ["READY DOCK", "READY TILT", "READY PARK"])
-            self.assertFalse(f.sig.get(2002))
-            self.assertFalse(f.sig.get(2003))
-            on = [c for c in f.commands if re.match(r"^SIGNAL 200\d$", c)]
-            self.assertEqual(on, ["SIGNAL 2002", "SIGNAL 2003", "SIGNAL 2001"], "each starts after the last is done")
-            self.assertTrue(wait_for(lambda: "ALIVE" in lines, 3))
-        finally:
-            link.close()
-            f.close()
-
-    def test_a_move_with_no_signals_is_a_fault(self):
-        f = FakeController(MOVES)
-        link, lines, logs = link_to(f.port, dict(MOVES, LOWER={"start": None, "done": None}))
-        try:
-            self.assertTrue(wait_for(lambda: "HELLO" in lines))
-            link.send("LOWER")
-            self.assertTrue(wait_for(lambda: "FAULT" in lines))
-            self.assertTrue(any('"LOWER"' in m for m in logs))
-        finally:
-            link.close()
-            f.close()
-
-    def test_only_the_coming_down_signal_is_known(self):
-        only = {"LOWER": {"start": 1, "done": None}}
-        f = FakeController(only, auto_done=False)
-        link, lines, logs = link_to(f.port, only, simpleMoveSeconds=0.4)
-        try:
-            self.assertTrue(wait_for(lambda: "HELLO" in lines))
-            link.send("LOWER")
-            self.assertTrue(wait_for(lambda: f.sig.get(1) is True, 3), "output 1 goes on")
-            self.assertNotIn("READY LOWER", lines, "not counted as down at once")
-            self.assertTrue(wait_for(lambda: "READY LOWER" in lines, 3), "counted as down after the set time")
+            link.send("TILT RIGHT 10")
+            self.assertTrue(wait_for(lambda: self.ready(lines) == ["READY DOCK", "READY TILT"]), lines)
+            self.assertTrue(f.get("throwRight"), "READY only once the robot says Throw right")
             time.sleep(0.3)
-            self.assertTrue(f.sig.get(1), "output 1 stays on while the monitor is down")
-            link.send("RAISE")
-            self.assertTrue(wait_for(lambda: f.sig.get(1) is False, 3), "output 1 goes off: the monitor goes up")
-            self.assertTrue(wait_for(lambda: "READY RAISE" in lines, 3))
+            self.assertTrue(f.get("tiltRight"), "the tilt stays on while the ball rolls")
+            self.assertFalse(f.get("quick"))
+            link.send("PARK")
+            self.assertTrue(wait_for(lambda: self.ready(lines)[-1] == "READY PARK"), lines)
+            self.assertFalse(f.get("tiltRight"))
+            self.assertTrue(f.get("steady"), "READY PARK only once the robot is at steady")
+            link.send("WINDUP LEFT")
+            link.send("CATCH LEFT")
+            link.send("BRAKE LEFT")
+            self.assertTrue(wait_for(lambda: self.ready(lines)[-3:] == ["READY WINDUP", "READY CATCH", "READY BRAKE"]))
+            on = [c for c in f.commands if re.match(r"^SIGNAL \d+$", c)]
+            self.assertEqual(on, ["SIGNAL 11", "SIGNAL 16"], "Tilt right to throw, Light tilt left to catch, nothing else")
+            self.assertTrue(wait_for(lambda: "ALIVE" in lines, 3))
             self.assertNotIn("FAULT", lines)
-            link.send("PARK")                       # any other move still has no numbers: a fault, as before
-            self.assertTrue(wait_for(lambda: "FAULT" in lines, 3))
         finally:
             link.close()
             f.close()
 
-    def test_no_done_signal_is_a_fault_after_the_timeout(self):
-        f = FakeController(MOVES, auto_done=False)
-        link, lines, _ = link_to(f.port, MOVES, moveTimeoutSeconds=0.3)
+    def test_fast_pass_then_the_other_side_never_two_at_once(self):
+        f = SheetRobot()
+        link, lines, _ = link_to(f.port)
         try:
             self.assertTrue(wait_for(lambda: "HELLO" in lines))
+            link.send("THROW RIGHT QUICK")
+            self.assertTrue(wait_for(lambda: self.ready(lines) == ["READY THROW"]), lines)
+            self.assertTrue(f.get("quick") and f.get("tiltRight"))
+            link.send("TILT LEFT 6")                       # rocking the ball alone: straight over to the other side
+            self.assertTrue(wait_for(lambda: self.ready(lines) == ["READY THROW", "READY TILT"]), lines)
+            self.assertTrue(f.get("tiltLeft") and f.get("throwLeft"))
+            self.assertFalse(f.get("tiltRight") or f.get("quick"))
+            link.send("TILT LEFT 17")                      # a visitor is waiting: the same tilt, now fast
+            self.assertTrue(wait_for(lambda: len(self.ready(lines)) == 3), lines)
+            self.assertTrue(f.get("quick") and f.get("tiltLeft"))
             link.send("PARK")
+            self.assertTrue(wait_for(lambda: len(self.ready(lines)) == 4), lines)
+            self.assertFalse(f.get("quick") or f.get("tiltLeft"))
+            self.assertEqual(f.together, [], "Tilt right, Tilt left and Go home are never on together")
+        finally:
+            link.close()
+            f.close()
+
+    def test_cabin_call_video_signal_and_back(self):
+        f = SheetRobot(cabin_s=0.4)
+        link, lines, _ = link_to(f.port)
+        try:
+            self.assertTrue(wait_for(lambda: "HELLO" in lines))
+            link.send("TILT RIGHT 10")
+            link.send("PARK")
+            link.send("LOWER")
+            self.assertTrue(wait_for(lambda: f.get("cabin"), 3))
+            self.assertFalse(f.get("tiltRight"))
+            self.assertNotIn("READY LOWER", lines, "not down before the robot says Start video")
+            self.assertTrue(wait_for(lambda: "READY LOWER" in lines, 3))
+            self.assertEqual(f.visits, 1)
+            self.assertIn("STATE DOWN 1", lines)
+            time.sleep(0.6)
+            self.assertTrue(f.get("cabin"), "Cabin call stays on while the visitor watches")
+            link.send("RAISE")
+            self.assertTrue(wait_for(lambda: "READY RAISE" in lines, 3))
+            self.assertTrue(f.get("steady") and not f.get("cabin"))
+            self.assertEqual(lines[-2:], ["STATE DOWN 0", "READY RAISE"], lines[-4:])
+            self.assertNotIn("FAULT", lines)
+        finally:
+            link.close()
+            f.close()
+
+    def test_the_robot_ends_its_cabin_visit_itself(self):
+        f = SheetRobot(stay_s=0.5)
+        link, lines, _ = link_to(f.port)
+        try:
+            self.assertTrue(wait_for(lambda: "HELLO" in lines))
+            link.send("LOWER")
+            self.assertTrue(wait_for(lambda: "READY LOWER" in lines, 3))
+            self.assertTrue(wait_for(lambda: f.at == "steady" and not f.get("cabin"), 3), "the robot went back by itself")
+            link.send("RAISE")
+            self.assertTrue(wait_for(lambda: "READY RAISE" in lines, 3))
+            self.assertEqual(f.visits, 1, "switching Cabin call off again does not send it anywhere")
+        finally:
+            link.close()
+            f.close()
+
+    def test_the_receiving_robot_gets_a_light_tilt(self):
+        f = SheetRobot()
+        link, lines, logs = link_to(f.port)
+        try:
+            self.assertTrue(wait_for(lambda: "HELLO" in lines))
+            link.send("DOCK LEFT")                                   # the ball comes from the left
+            self.assertTrue(wait_for(lambda: "READY DOCK" in lines), logs[-3:])
+            self.assertTrue(f.get("lightLeft") and f.get("atLightLeft") and f.at == "lightLeft")
+            self.assertFalse(f.sent("tiltLeft") or f.sent("tiltRight") or f.sent("lightRight"))
+            link.send("BRAKE LEFT")
+            self.assertTrue(wait_for(lambda: "READY BRAKE" in lines))
+            link.send("PARK")
+            self.assertTrue(wait_for(lambda: "READY PARK" in lines))
+            self.assertTrue(f.at == "steady" and not f.get("lightLeft"))
+            link.send("CATCH RIGHT")
+            self.assertTrue(wait_for(lambda: "READY CATCH" in lines))
+            self.assertTrue(f.at == "lightRight")
+            link.send("TILT RIGHT 10")                               # now it throws: full tilt, light tilt off
+            self.assertTrue(wait_for(lambda: "READY TILT" in lines))
+            self.assertTrue(f.at == "right" and not f.get("lightRight"))
+            link.send("DOCK RIGHT LIFT")                             # the throwing robot's own dock: no light tilt
+            self.assertTrue(wait_for(lambda: lines.count("READY DOCK") == 2))
+            self.assertEqual(f.at, "steady")
+            self.assertEqual(f.together, [], "never two of the tilts / Go home on together")
+            self.assertNotIn("FAULT", lines)
+        finally:
+            link.close()
+            f.close()
+
+    def test_without_light_tilt_numbers_it_catches_at_steady_as_before(self):
+        f = SheetRobot()
+        link, lines, logs = link_to(f.port, {k: None for k in sc.OPTIONAL_KEYS})
+        try:
+            self.assertTrue(wait_for(lambda: "HELLO" in lines))
+            for move in ("DOCK LEFT", "CATCH RIGHT", "BRAKE LEFT"):
+                link.send(move)
+            self.assertTrue(wait_for(lambda: "READY BRAKE" in lines), logs[-3:])
+            self.assertEqual(f.at, "steady")
+            self.assertFalse(f.sent("lightLeft") or f.sent("lightRight"), "the light tilt is never switched")
+            self.assertNotIn("FAULT", lines)
+        finally:
+            link.close()
+            f.close()
+
+    def test_a_signal_without_a_number_is_a_fault(self):
+        f = SheetRobot()
+        link, lines, logs = link_to(f.port, {"throwLeft": None})
+        try:
+            self.assertTrue(wait_for(lambda: "HELLO" in lines))
+            link.send("TILT RIGHT 10")
+            self.assertTrue(wait_for(lambda: "READY TILT" in lines))
+            link.send("TILT LEFT 10")
             self.assertTrue(wait_for(lambda: "FAULT" in lines))
-            self.assertFalse(f.sig.get(2001), "start switched off again")
+            self.assertTrue(any("no number for Throw left" in m for m in logs), logs[-3:])
+            self.assertFalse(f.sent("tiltLeft"), "nothing was switched on")
+        finally:
+            link.close()
+            f.close()
+
+    def test_no_answer_from_the_robot(self):
+        f = SheetRobot(broken=("throwRight", "video"))
+        link, lines, logs = link_to(f.port, moveTimeoutSeconds=0.4, cabinTimeoutSeconds=0.6, rejoinSeconds=0.3)
+        try:
+            self.assertTrue(wait_for(lambda: "HELLO" in lines))
+            link.send("LOWER")
+            self.assertTrue(wait_for(lambda: "READY LOWER" in lines, 3), "the film is not held back by a missing signal")
+            self.assertTrue(any("the film starts anyway" in m for m in logs))
+            self.assertNotIn("FAULT", lines)
+            link.send("RAISE")
+            self.assertTrue(wait_for(lambda: "READY RAISE" in lines, 3))
+            link.send("TILT RIGHT 10")
+            self.assertTrue(wait_for(lambda: "FAULT" in lines, 3), "no Throw right: the robot leaves the game")
+            self.assertFalse(f.get("tiltRight"), "and its tilt is switched off again")
+            self.assertTrue(wait_for(lambda: "CLEAR" in lines[lines.index("FAULT"):], 3),
+                            "back at Steady, it rejoins by itself")
+            self.assertTrue(any("rejoins the game" in m for m in logs), logs[-3:])
+        finally:
+            link.close()
+            f.close()
+
+    def test_stop_go_home_and_signals_by_hand(self):
+        f = SheetRobot()
+        link, lines, _ = link_to(f.port)
+        try:
+            self.assertTrue(wait_for(lambda: "HELLO" in lines))
+            link.send("TILT RIGHT 17")
+            self.assertTrue(wait_for(lambda: "READY TILT" in lines))
+            link.send("LOWER")
+            link.halt()
+            self.assertTrue(wait_for(lambda: not f.get("tiltRight") and not f.get("quick")))
+            time.sleep(0.3)
+            self.assertFalse(f.get("cabin"), "the move not started yet was forgotten")
+            link.halt(home=True)
+            self.assertTrue(wait_for(lambda: f.get("atHome")))
+            self.assertIn("STATE DOWN 1", lines, "a robot at home is not one to pass the ball to")
+            self.assertTrue(wait_for(lambda: link.sig.get("atHome") is True))
+            link.set_key("tiltLeft", True).result(5)
+            self.assertFalse(f.get("home"), "Go home goes off before Tilt left goes on")
+            self.assertTrue(wait_for(lambda: f.get("throwLeft")))
+            link.set_key("tiltRight", True).result(5)
+            self.assertFalse(f.get("tiltLeft"))
+            with self.assertRaises(ValueError):
+                link.set_key("steady", True).result(5)
+            link.set_key("tiltRight", False).result(5)
+            self.assertEqual(f.together, [])
         finally:
             link.close()
             f.close()
 
     def test_io_panel_through_the_same_connection(self):
-        f = FakeController(MOVES, login=False)
+        f = SheetRobot(login=False)
         link, lines, _ = link_to(f.port)
         try:
             self.assertTrue(wait_for(lambda: "HELLO" in lines))
@@ -769,7 +1054,7 @@ class KawasakiTests(unittest.TestCase):
             f.close()
 
     def test_connection_drop_tells_the_brain(self):
-        f = FakeController(MOVES)
+        f = SheetRobot()
         link, lines, _ = link_to(f.port)
         try:
             self.assertTrue(wait_for(lambda: "HELLO" in lines))
@@ -794,22 +1079,23 @@ def free_port():
 class WholeScriptTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        moves = {k: {"start": 2001 + i, "done": 1001 + i} for i, k in enumerate(sc.MOVE_KEYS)}
-        cls.fake = FakeController(moves, move_s=0.15)
+        # M1..M5 are Kawasaki AS robots that behave as the signal sheet says; M6 is a pretend robot
+        cls.fakes = {rid: SheetRobot(move_s=0.15, cabin_s=0.4, video_s=0.5) for rid in list(SIX)[:5]}
+        cls.fake = cls.fakes["M1"]
         cls.tmp = tempfile.mkdtemp()
         here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         with open(os.path.join(here, "settings.json"), encoding="utf-8") as f:
             cfg = json.load(f)
         cls.port = free_port()
         cfg["port"] = cls.port
-        cfg["robots"] = {rid: {"ip": "192.168.10.%d" % (11 + i), "port": 10000, "pretend": True, "protocol": "line"}
-                         for i, rid in enumerate(IDS)}
-        cfg["robots"]["M1"] = {"ip": "127.0.0.1", "port": cls.fake.port, "pretend": False, "protocol": "as"}
+        cfg["robots"] = {rid: {"ip": "127.0.0.1", "port": f.port, "pretend": False, "protocol": "as", "cabinSeconds": 2}
+                         for rid, f in cls.fakes.items()}
+        cfg["robots"]["M6"] = {"ip": "192.168.10.16", "port": 10000, "pretend": True, "protocol": "line"}
         cfg["requireScreens"] = False
         cfg["startWaitSeconds"] = 3
         cfg["logoWhenAllUp"] = False             # play the ball game even while every monitor is up
-        cfg["asIo"]["moves"] = moves
-        cfg["asIo"]["pollMs"] = 30
+        cfg["asIo"] = {"pollMs": 30, "signals": dict(sc.SIGNAL_DEFAULT)}
+        cfg.pop("panelPin", None)
         cls.settings = os.path.join(cls.tmp, "settings.json")
         with open(cls.settings, "w", encoding="utf-8") as f:
             json.dump(cfg, f)
@@ -833,7 +1119,8 @@ class WholeScriptTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.loop.call_soon_threadsafe(cls.task.cancel)
         cls.thread.join(10)
-        cls.fake.close()
+        for f in cls.fakes.values():
+            f.close()
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
     def http(self, path, body=None, port=None):
@@ -860,26 +1147,92 @@ class WholeScriptTests(unittest.TestCase):
         self.assertEqual(code, 200)
         code, out = self.http("/api/robots")
         self.assertEqual(out["robots"]["M1"]["protocol"], "as")
-        self.assertEqual(out["robots"]["M2"]["link"]["state"], "pretend")
+        self.assertEqual(out["robots"]["M6"]["link"]["state"], "pretend")
         code, out = self.http("/api/robots", {"robots": {"M1": {"ip": "999.1.1.1", "port": 23}}})
         self.assertEqual(code, 400)
         self.assertTrue(any("not an IP" in e for e in out["errors"]))
 
-    def test_2_the_as_robot_plays_the_ball_game(self):
-        self.assertTrue(wait_for(lambda: self.app.brain.robot("M1").mode == "game", 15), "M1 joined the game")
-        self.assertTrue(wait_for(lambda: self.app.brain.stats["passes"] >= 1, 20), "a pass happened")
-        starts = {c for c in self.fake.commands if re.match(r"^SIGNAL \d+$", c)}
-        park = "SIGNAL %d" % self.app.cfg["asIo"]["moves"]["PARK"]["start"]
-        dock = "SIGNAL %d" % self.app.cfg["asIo"]["moves"]["DOCK RIGHT LIFT"]["start"]
-        self.assertIn(park, starts)
-        self.assertIn(dock, starts, "M1 docked with M2 through its signals")
+    def on_loop(self, fn, *a):
+        """call the brain on its own thread, as a message from the app's backend does"""
+        done = threading.Event()
+        box = []
+        self.loop.call_soon_threadsafe(lambda: (box.append(fn(*a)), done.set()))
+        self.assertTrue(done.wait(5))
+        return box[0]
+
+    def mode(self, rid):
+        return self.app.brain.robot(rid).mode
+
+    def test_2_the_robots_play_the_ball_game_with_the_sheet_signals(self):
+        brain = self.app.brain
+        self.assertTrue(wait_for(lambda: brain.started and all(r.mode == "game" for r in brain.robots), 20),
+                        [(r.id, r.mode) for r in brain.robots])
+        self.assertTrue(wait_for(lambda: brain.stats["passes"] >= 3, 40), "the ball is passed along the robots")
+        self.assertTrue(self.fake.sent("tiltRight"), "M1 passed the ball with Tilt right")
+        self.assertFalse(self.fake.sent("tiltLeft"), "M1, the first robot, has nobody on its left")
+        self.assertTrue(self.fakes["M2"].sent("tiltRight"))
+        for rid, f in self.fakes.items():
+            self.assertEqual(f.together, [], "%s: Tilt right, Tilt left and Go home never on together" % rid)
+            self.assertFalse(f.sent("cabin"), "%s: nobody was called into a cabin" % rid)
+            self.assertFalse(f.sent("home"))
+
+    def test_2b_start_for_a_visitor_end_to_end(self):
+        """Start on the staff phone: ball passed on fast, robot into its cabin, film on its signal, back after its time"""
+        brain = self.app.brain
+        self.assertTrue(wait_for(lambda: brain.started and all(r.mode == "game" for r in brain.robots), 20))
+        events = []
+        brain_event = brain.event_out
+        brain.event_out = lambda rid, pos: (events.append((rid, pos)), brain_event(rid, pos))
+        try:
+            # 1. Start at the robot that holds the ball
+            self.assertTrue(wait_for(lambda: brain.ball.mode == "held" and brain.ball.at == 2 and not brain.pass_, 60))
+            f = self.fakes["M3"]
+            n = len(f.commands)
+            self.assertEqual(self.on_loop(brain.present, "M3"), {"ok": True})
+            self.assertTrue(wait_for(lambda: f.get("cabin"), 15), "Cabin call goes on")
+            cmds = [c for c in f.commands[n:] if c.startswith("SIGNAL")]
+            self.assertIn("SIGNAL 13", cmds, "Quick speed for the pass before the visitor goes in")
+            self.assertLess(cmds.index("SIGNAL 13"), cmds.index("SIGNAL 1"), "the ball leaves first, then Cabin call")
+            tilt = [c for c in cmds if c in ("SIGNAL 11", "SIGNAL 12")][0]
+            self.assertLess(cmds.index(tilt.replace(" ", " -")), cmds.index("SIGNAL 1"), "tilt off before Cabin call")
+            self.assertFalse(brain.ball.mode == "held" and brain.ball.at == 2, "the ball is not on M3 any more")
+            self.assertEqual(self.mode("M3"), "lower")
+            self.assertEqual(brain.frame()["screens"]["M3"]["video"], "hold", "no film before the robot is inside")
+            # 2. the robot's Start video signal starts the film
+            self.assertTrue(wait_for(lambda: self.mode("M3") == "video", 5))
+            self.assertEqual(f.visits, 1)
+            self.assertIn(("M3", "down"), events, "the app is told: the monitor is down, play the film")
+            t_down = time.time()
+            # 3. meanwhile the others throw the ball over M3; a second visitor can start as well
+            throws = brain.stats["throws"]
+            self.assertEqual(self.on_loop(brain.present, "M5"), {"ok": True})
+            self.assertTrue(wait_for(lambda: self.mode("M5") in ("lower", "video"), 20))
+            self.assertFalse(self.on_loop(brain.video_done, "M3"), "the film's end does not take the robot up early")
+            # 4. after its time in the cabin (2 s here) Cabin call is off and the robot is back in the game
+            self.assertTrue(wait_for(lambda: self.mode("M3") == "game", 10))
+            self.assertGreaterEqual(time.time() - t_down, 1.9)
+            self.assertFalse(f.get("cabin"))
+            self.assertTrue(f.get("steady"))
+            self.assertIn(("M3", "raising"), events)
+            self.assertEqual(events[-1][1] if events[-1][0] == "M3" else "up", "up")
+            self.assertTrue(wait_for(lambda: self.mode("M5") == "game", 15))
+            self.assertTrue(wait_for(lambda: brain.stats["throws"] > throws or brain.stats["passes"] > 0, 5))
+            self.assertEqual(self.fakes["M5"].visits, 1)
+            self.assertEqual([f.together for f in self.fakes.values()], [[]] * 5)
+            # 5. a robot called into its cabin by somebody else (not by Start) is not passed to
+            self.fakes["M2"].sig[1] = True
+            self.assertTrue(wait_for(lambda: self.mode("M2") == "out", 10))
+            self.fakes["M2"].sig[1] = False
+            self.assertTrue(wait_for(lambda: self.mode("M2") == "game", 15))
+        finally:
+            brain.event_out = brain_event
 
     def test_3_io_panel(self):
         self.assertTrue(wait_for(lambda: self.http("/api/io")[1]["robots"]["M1"].get("state") == "connected", 10))
-        code, out = self.http("/api/io/set", {"robots": ["M1", "M2"], "n": 300, "on": True})
+        code, out = self.http("/api/io/set", {"robots": ["M1", "M6"], "n": 300, "on": True})
         self.assertEqual(code, 200)
         self.assertEqual(out["results"]["M1"], {"ok": True, "value": True})
-        self.assertFalse(out["results"]["M2"]["ok"])
+        self.assertFalse(out["results"]["M6"]["ok"])
         code, out = self.http("/api/io/read", {"robots": ["M1"], "n": 300})
         self.assertIs(out["results"]["M1"]["value"], True)
         code, out = self.http("/api/io/set", {"robots": ["M1"], "n": 1005, "on": True})
@@ -889,7 +1242,7 @@ class WholeScriptTests(unittest.TestCase):
         code, io = self.http("/api/io")
         self.assertEqual(io["robots"]["M1"]["count"], 8)
         self.assertEqual(len(io["robots"]["M1"]["signals"]), 8)
-        self.assertFalse(io["robots"]["M2"]["available"])
+        self.assertFalse(io["robots"]["M6"]["available"])
         self.assertTrue(any("signal 300 -> ON" in l for l in io["log"]), io["log"])
         code, out = self.http("/api/io/alloff", {"robots": ["M1"]})
         self.assertTrue(out["results"]["M1"]["ok"])
@@ -906,8 +1259,8 @@ class WholeScriptTests(unittest.TestCase):
         self.assertIn("M1 IO", page)
         code, out = self.http("/api/set?n=3&v=1&t=0000x", port=port)
         self.assertEqual(code, 403, "wrong PIN refused")
-        self.http("/api/set?n=3&v=1&t=%s" % pin, port=port)
-        self.assertTrue(wait_for(lambda: self.http("/api/state", port=port)[1]["state"].get("3") is True, 5))
+        self.http("/api/set?n=5&v=1&t=%s" % pin, port=port)
+        self.assertTrue(wait_for(lambda: self.http("/api/state", port=port)[1]["state"].get("5") is True, 5))
         code, out = self.http("/api/io/phone", {"on": False})
         self.assertIsNone(out["phone"])
 
@@ -923,67 +1276,107 @@ class WholeScriptTests(unittest.TestCase):
         except urllib.error.HTTPError as e:
             return e.code, json.loads(e.read())
 
-    def test_6_robot_panel_pin_map_stop_and_test(self):
+    def test_6_robot_panel_pin_map_actions_stop_and_home(self):
         with open(self.settings, encoding="utf-8") as f:
             pin = json.load(f)["panelPin"]
         self.assertRegex(pin, r"^\d{4}$", "a PIN is made and saved")
         self.assertEqual(self.panel("state")[0], 401, "no PIN")
         self.assertEqual(self.panel("state", pin="x" + pin)[0], 401, "wrong PIN")
         self.assertEqual(self.panel("stop", {"on": True}, pin="99999")[0], 401)
+        self.assertEqual(self.panel("home", {}, pin="99999")[0], 401)
         self.assertFalse(self.app.stopped)
         code, st = self.panel("state", pin=pin)
         self.assertEqual(code, 200)
+        self.assertEqual([k["key"] for k in st["signalKeys"]], sc.SIGNAL_KEYS)
+        self.assertEqual({k["key"] for k in st["signalKeys"] if k["who"] == "set"}, set(sc.SET_KEYS))
         self.assertTrue(st["robots"]["M1"]["usesMap"])
         self.assertEqual(st["robots"]["M1"]["missing"], [])
-        self.assertFalse(st["robots"]["M2"]["usesMap"])
-        self.assertNotIn("LEVEL", st["moveKeys"])
-        self.assertNotIn("DOCK LEFT", st["robots"]["M1"]["keys"])
+        self.assertEqual(st["robots"]["M1"]["numbers"], sc.SIGNAL_DEFAULT)
+        self.assertEqual(st["robots"]["M1"]["cabinSeconds"], 2)
+        self.assertFalse(st["robots"]["M6"]["usesMap"])
+        self.assertEqual(st["map"]["common"], sc.SIGNAL_DEFAULT)
+        self.assertTrue(wait_for(lambda: self.panel("state", pin=pin)[1]["robots"]["M4"]["signals"].get("steady") in (True, False), 5),
+                        "the live signals are read from the robot")
 
-        # the map: a wrong number is refused and nothing changes; a robot's own number and a state signal are saved
-        m = st["map"]
+        # the map: wrong numbers are refused and nothing changes; a robot's own number and its cabin time are saved
+        m = {"common": st["map"]["common"], "robots": st["map"]["robots"]}
         bad = json.loads(json.dumps(m))
-        bad["common"]["moves"]["PARK"]["start"] = 1001
+        bad["common"]["tiltRight"] = 1011
         code, out = self.panel("map", bad, pin=pin)
         self.assertEqual(code, 400)
         self.assertIn("input", out["errors"][0])
+        bad = json.loads(json.dumps(m))
+        bad["robots"]["M2"] = {"quick": 14}
+        code, out = self.panel("map", bad, pin=pin)
+        self.assertEqual(code, 400)
+        self.assertIn("both have number 14", out["errors"][0])
+        self.assertEqual(self.app.cfg["asIo"]["signals"], sc.SIGNAL_DEFAULT, "nothing changed")
         good = json.loads(json.dumps(m))
-        good["common"]["states"]["down"] = 1900
-        good["robots"]["M1"] = {"moves": {"RAISE": {"start": 2500, "done": ""}}, "states": {}}
+        good["robots"]["M4"] = {"quick": 2013, "home": ""}
+        good["cabinSeconds"] = {"M4": 4}
+        self.fakes["M4"].n["quick"] = 2013
         code, out = self.panel("map", good, pin=pin)
         self.assertEqual(code, 200, out)
         with open(self.settings, encoding="utf-8") as f:
             saved = json.load(f)
-        self.assertEqual(saved["asIo"]["states"]["down"], 1900)
-        self.assertEqual(saved["robots"]["M1"]["io"]["moves"]["RAISE"], {"start": 2500, "done": None})
-        self.assertEqual(sc.io_map(self.app.cfg, "M1")["moves"]["RAISE"]["start"], 2500)
-        self.assertTrue(wait_for(lambda: self.panel("state", pin=pin)[1]["robots"]["M1"]["signals"].get("down") is False, 5),
-                        "the state signal is read from the robot")
-        # the robot says it is in the tunnel: the brain takes it out of the game
-        self.fake.sig[1900] = True
-        self.assertTrue(wait_for(lambda: self.app.brain.robot("M1").mode == "out", 6))
-        self.fake.sig[1900] = False
-        self.assertTrue(wait_for(lambda: self.app.brain.robot("M1").mode == "game", 10))
+        self.assertEqual(saved["robots"]["M4"]["io"], {"signals": {"quick": 2013}})
+        self.assertEqual(saved["robots"]["M4"]["cabinSeconds"], 4)
+        self.assertEqual(saved["asIo"]["signals"], sc.SIGNAL_DEFAULT)
+        self.assertEqual(out["robots"]["M4"]["numbers"]["quick"], 2013)
+        self.assertEqual(out["robots"]["M4"]["numbers"]["home"], 14)
+        self.assertEqual(out["robots"]["M1"]["numbers"]["quick"], 13)
+        # a signal taken away: that robot leaves the ball game, with the reason shown; given back, it plays again
+        hole = json.loads(json.dumps(good))
+        hole["common"]["atHome"] = ""
+        code, out = self.panel("map", hole, pin=pin)
+        self.assertEqual(out["robots"]["M2"]["missing"], ["At home"])
+        self.assertIn("1 signal not filled in", out["status"]["robots"][1]["blocked"])
+        self.panel("map", good, pin=pin)
+        self.assertTrue(wait_for(lambda: all(r.mode == "game" for r in self.app.brain.robots), 20))
 
-        # a test move is refused while the game runs; after Stop all it is sent, and nothing else is
-        code, out = self.panel("test", {"robot": "M1", "key": "CATCH RIGHT"}, pin=pin)
+        # a signal by hand is refused while the game runs
+        code, out = self.panel("signal", {"robot": "M1", "key": "tiltRight", "on": True}, pin=pin)
         self.assertEqual(code, 400)
         self.assertIn("Stop all", out["errors"][0])
+        # Stop all: every tilt goes off, nothing more is sent
         code, out = self.panel("stop", {"on": True}, pin=pin)
         self.assertTrue(out["stopped"])
-        time.sleep(0.6)
-        n = len(self.fake.commands)
-        catch = self.app.cfg["asIo"]["moves"]["CATCH RIGHT"]
-        code, out = self.panel("test", {"robot": "M1", "key": "CATCH RIGHT"}, pin=pin)
-        self.assertEqual(code, 200, out)
-        self.assertTrue(wait_for(lambda: "SIGNAL %d" % catch["start"] in self.fake.commands[n:], 5))
-        self.assertTrue(wait_for(lambda: "SIGNAL -%d" % catch["start"] in self.fake.commands[n:], 5), "and off when done")
+        self.assertTrue(wait_for(lambda: all(f.at == "steady" and not f.moving for f in self.fakes.values()), 5),
+                        "with nothing on, every robot waits at steady")
+        time.sleep(0.5)
+        counts = {rid: len([c for c in f.commands if c.startswith("SIGNAL")]) for rid, f in self.fakes.items()}
         time.sleep(1.0)
-        on = [c for c in self.fake.commands[n:] if re.match(r"^SIGNAL \d+$", c)]
-        self.assertEqual(on, ["SIGNAL %d" % catch["start"]], "only the test move was started")
-        # started again: every robot goes to Park and the game runs
+        self.assertEqual(counts, {rid: len([c for c in f.commands if c.startswith("SIGNAL")])
+                                  for rid, f in self.fakes.items()}, "no signal is switched while stopped")
+        # the action buttons: one signal on one robot; of Tilt right / Tilt left / Go home only one stays on
+        f = self.fakes["M1"]
+        code, out = self.panel("signal", {"robot": "M1", "key": "tiltRight", "on": True}, pin=pin)
+        self.assertEqual(code, 200, out)
+        self.assertTrue(f.get("tiltRight"))
+        self.assertTrue(wait_for(lambda: self.panel("state", pin=pin)[1]["robots"]["M1"]["signals"]["throwRight"] is True, 5),
+                        "the panel shows the robot's answer")
+        self.panel("signal", {"robot": "M1", "key": "tiltLeft", "on": True}, pin=pin)
+        self.assertTrue(f.get("tiltLeft") and not f.get("tiltRight"))
+        self.assertEqual(self.panel("signal", {"robot": "M1", "key": "steady", "on": True}, pin=pin)[0], 400,
+                         "a signal the robot switches cannot be switched from here")
+        self.assertEqual(self.panel("signal", {"robot": "M6", "key": "home", "on": True}, pin=pin)[0], 400)
+        self.panel("signal", {"robot": "M1", "key": "cabin", "on": True}, pin=pin)
+        self.assertTrue(wait_for(lambda: f.at == "cabin", 5), "Cabin call by hand")
+        self.panel("signal", {"robot": "M1", "key": "cabin", "on": False}, pin=pin)
+        self.assertTrue(wait_for(lambda: f.at == "left", 5))
+        self.panel("signal", {"robot": "M1", "key": "tiltLeft", "on": False}, pin=pin)
+        self.assertFalse(self.fakes["M2"].get("tiltRight") or self.fakes["M2"].get("tiltLeft"), "only M1 was touched")
+        # Go home: every robot is sent home and held there
+        code, out = self.panel("home", {}, pin=pin)
+        self.assertTrue(out["home"] and out["stopped"])
+        self.assertTrue(wait_for(lambda: all(f.get("atHome") for f in self.fakes.values()), 5))
+        self.assertTrue(wait_for(lambda: self.panel("state", pin=pin)[1]["robots"]["M3"]["signals"]["atHome"] is True, 5))
+        # Start again: Go home off, robots back to steady, the game runs
         code, out = self.panel("stop", {"on": False}, pin=pin)
-        self.assertFalse(out["stopped"])
-        self.assertTrue(wait_for(lambda: self.app.brain.started and self.app.brain.robot("M1").mode == "game", 15))
+        self.assertFalse(out["stopped"] or out["home"])
+        self.assertTrue(wait_for(lambda: self.app.brain.started and all(r.mode == "game" for r in self.app.brain.robots), 20))
+        self.assertFalse(any(f.get("home") for f in self.fakes.values()))
+        self.assertEqual([f.together for f in self.fakes.values()], [[]] * 5)
 
         # Start phone server: off until it is pressed; the staff phone page may ask without the PIN
         self.assertEqual(self.http("/tunnel/api/phones"), (200, {"on": False}))

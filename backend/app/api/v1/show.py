@@ -115,6 +115,10 @@ class ReloadReq(BaseModel):
     screen: str
 
 
+class EntryPhaseReq(BaseModel):
+    entry_phase: int = Field(..., ge=1, le=6, description="the visitor ahead must reach this phase before the next one starts Phase 1 (1: no waiting)")
+
+
 class StationReq(BaseModel):
     station: int = Field(..., ge=1, le=6, description="1 = PC1 (Phase 1) ... 6 = PC6 (Phase 6)")
 
@@ -318,6 +322,11 @@ async def cancel(req: CancelReq, request: Request):
 @router.post("/recover", summary="Admin: return an interrupted visitor to its waiting line")
 async def recover(req: SessionRef, request: Request):
     return await _run(sm.show_manager.recover(req.session_id, actor_of(request)))
+
+
+@router.post("/settings/entry-phase", summary="Admin: the next visitor starts Phase 1 only when the visitor ahead has reached this phase")
+async def set_entry_phase(req: EntryPhaseReq, request: Request):
+    return await _run(sm.show_manager.set_entry_phase(req.entry_phase, actor_of(request)))
 
 
 @router.post("/stations/reset", summary="Admin: free one station (the visitor on it becomes INTERRUPTED, recoverable)")

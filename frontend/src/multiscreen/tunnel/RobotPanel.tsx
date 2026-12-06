@@ -3,34 +3,35 @@
  * robot brain) through the app's own origin (/tunnel/api/panel/...), and every call carries the panel's PIN, which the
  * controller checks (settings.json, "panelPin"; it is printed in the robot brain's window when it starts).
  *
- * - Live: every robot, what it is doing, what it says about itself (in the tunnel / above it / fault), the ball.
+ * - Live: every robot, what it is doing, what it says about itself (steady / in its cabin / at home), the ball.
  * - Logo: which logo the screens play while every monitor is up.
- * - IO map: the signal numbers of every move (start: this PC switches it on; done: the robot switches it on when the
- *   move is finished) and of the robot's state signals. One number "for all robots", and, where a robot differs, its
- *   own. Nothing is filled in by the program: the numbers are typed here.
+ * - IO map and actions: the signals of the robots' signal sheet. Five are switched by this PC (Cabin call, Tilt
+ *   right, Tilt left, Quick speed, Go home) and five by the robot (Throw right, Throw left, Steady, At home, Start
+ *   video). One number "for all robots", and, where a robot differs, its own. For one robot the page also shows every
+ *   signal live and, while the game is stopped, switches this PC's signals on and off by hand.
  * - Network: each robot's address and kind.
  * - Phones: Start phone server. The staff phone page (/employee) works on the phones only after this is pressed; the
  *   addresses to type on the phones are shown here.
- * - Stop all: the brain sends nothing more and every start signal goes off (not an emergency stop). While stopped, one
- *   move at a time can be tested on one robot.
+ * - Stop all: the brain sends nothing more and both tilts go off, so every robot waits at steady (not an emergency
+ *   stop). Go home: stopped, and every robot is held at its home safe position. Start again ends both.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { OctagonX, Play, RefreshCw } from 'lucide-react';
+import { Home, OctagonX, Play, RefreshCw } from 'lucide-react';
 import { Btn } from '../ui';
 
 type Sig = number | null;
-type MoveSig = { start: Sig; done: Sig };
-type Part = { moves: Record<string, MoveSig>; states: Record<string, Sig> };
+type SignalKey = { key: string; name: string; who: 'set' | 'read' };
 type RobotInfo = {
   ip: string;
   port: number;
   pretend: boolean;
   protocol: 'line' | 'as';
   link: { state: string; error: string | null; move?: string | null };
-  keys: string[];
   usesMap: boolean;
   missing: string[];
+  numbers: Record<string, Sig>;
   signals: Record<string, boolean | null>;
+  cabinSeconds: number;
   log: string[];
 };
 type BrainRobot = {
@@ -47,16 +48,15 @@ type BrainRobot = {
 };
 type PanelState = {
   stopped: boolean;
+  home: boolean;
   phones: { on: boolean; ips: string[] };
   status: { ball: string; show: 'logo' | 'game'; logo: string; dir: string; started: boolean; robots: BrainRobot[]; log: { t: number; msg: string }[] };
-  moveKeys: string[];
-  stateKeys: string[];
-  map: { common: Part; robots: Record<string, Part> };
+  signalKeys: SignalKey[];
+  map: { common: Record<string, Sig>; robots: Record<string, Record<string, Sig>> };
   robots: Record<string, RobotInfo>;
 };
 /** what is typed in the boxes: text, so a half-typed number is kept */
-type Draft = { common: DraftPart; robots: Record<string, DraftPart> };
-type DraftPart = { moves: Record<string, { start: string; done: string }>; states: Record<string, string> };
+type Draft = { common: Record<string, string>; robots: Record<string, Record<string, string>>; cabin: Record<string, string> };
 
 const PIN_KEY = 'nebula.tunnelPin';
 const readPin = () => {
@@ -67,34 +67,31 @@ const readPin = () => {
   }
 };
 
-const side = (k: string) => (k.includes(' LEFT') ? 'left' : k.includes(' RIGHT') ? 'right' : '');
-/** plain words for each move the brain sends */
-const moveLabel = (k: string): string => {
-  const s = side(k);
-  if (k === 'PARK') return 'Park (up, level, in the middle)';
-  if (k === 'LOWER') return 'Lower into the tunnel (to the visitor)';
-  if (k === 'RAISE') return 'Raise out of the tunnel';
-  if (k.startsWith('DOCK')) return k.endsWith('LIFT') ? `Dock ${s} and lift (it has the ball)` : `Dock ${s} (meet the neighbour)`;
-  if (k.startsWith('TILT')) return k.endsWith('QUICK') ? `Tilt ${s}, quick (a visitor is waiting)` : k.endsWith('ROCK') ? `Tilt ${s}, gentle (rocking the ball alone)` : `Tilt ${s} (the ball rolls ${s})`;
-  if (k.startsWith('BRAKE')) return `Brake ${s} (slow the arriving ball)`;
-  if (k.startsWith('WINDUP')) return `Wind up to throw ${s}`;
-  if (k.startsWith('THROW')) return `Throw ${s}`;
-  if (k.startsWith('CATCH')) return `Catch from the ${s}`;
-  return k;
-};
-const STATE_LABEL: Record<string, string> = {
-  down: 'In the tunnel (down, with the visitor)',
-  up: 'Above the tunnel (up, any position)',
-  fault: 'Fault (something is wrong)',
+/** plain words for each signal of the sheet */
+const SIGNAL_TEXT: Record<string, string> = {
+  cabin: 'A visitor is in the cabin: the robot goes in and plays the video',
+  tiltRight: 'Throwing robot: goes to its full right tilt and holds: the ball moves right',
+  tiltLeft: 'Throwing robot: goes to its full left tilt and holds: the ball moves left',
+  lightRight: 'Receiving robot: goes to a small right tilt and holds',
+  lightLeft: 'Receiving robot: goes to a small left tilt and holds',
+  quick: 'The robot moves fast (the pass before a visitor goes in)',
+  home: 'The robot goes to its home safe position and holds',
+  throwRight: 'Right tilt reached: the ball is released to the right',
+  throwLeft: 'Left tilt reached: the ball is released to the left',
+  steady: 'At the steady position, ready to catch the ball',
+  atHome: 'At the home safe position',
+  atLightRight: 'The small right tilt is reached',
+  atLightLeft: 'The small left tilt is reached',
+  video: 'Inside the cabin: the video starts now',
 };
 const MODE: Record<string, string> = {
   out: 'Out of the game',
-  starting: 'Going to Park',
-  standby: 'Up: comes down on Start (no ball game yet)',
+  starting: 'Going to steady',
+  standby: 'Up: goes into its cabin on Start (no ball game yet)',
   game: 'In the game',
-  lower: 'Coming down',
-  video: 'Down: film playing',
-  raise: 'Going up',
+  lower: 'Going into the cabin',
+  video: 'In the cabin: film playing',
+  raise: 'Coming back',
 };
 
 /** '' = empty (fine), a number text = fine if it is a signal of the right kind */
@@ -112,14 +109,18 @@ const numberProblem = (text: string, settable: boolean): string => {
 };
 
 const toText = (n: Sig | undefined) => (n === null || n === undefined ? '' : String(n));
-const draftPart = (p: Part | undefined, moveKeys: string[], stateKeys: string[]): DraftPart => ({
-  moves: Object.fromEntries(moveKeys.map((k) => [k, { start: toText(p?.moves?.[k]?.start), done: toText(p?.moves?.[k]?.done) }])),
-  states: Object.fromEntries(stateKeys.map((k) => [k, toText(p?.states?.[k])])),
-});
-const toDraft = (s: PanelState): Draft => ({
-  common: draftPart(s.map.common, s.moveKeys, s.stateKeys),
-  robots: Object.fromEntries(Object.keys(s.robots).map((id) => [id, draftPart(s.map.robots[id], s.moveKeys, s.stateKeys)])),
-});
+const toDraft = (s: PanelState): Draft => {
+  const part = (p: Record<string, Sig> | undefined) => Object.fromEntries(s.signalKeys.map((k) => [k.key, toText(p?.[k.key])]));
+  return {
+    common: part(s.map.common),
+    robots: Object.fromEntries(Object.keys(s.robots).map((id) => [id, part(s.map.robots[id])])),
+    cabin: Object.fromEntries(Object.entries(s.robots).map(([id, r]) => [id, String(r.cabinSeconds)])),
+  };
+};
+const secondsProblem = (text: string): string => {
+  const n = Number(text.trim());
+  return text.trim() && Number.isFinite(n) && n >= 1 && n <= 600 ? '' : 'from 1 to 600 seconds';
+};
 
 export const RobotPanel: React.FC = () => {
   const [pin, setPin] = useState(readPin);
@@ -217,26 +218,42 @@ export const RobotPanel: React.FC = () => {
   }
   if (!state) return <p className="text-sm text-nebula-coolgrey" data-testid="robot-panel-loading">{offline ? 'The robot brain cannot be reached. Is it started on the laptop?' : 'Connecting to the robot brain…'}</p>;
 
-  const TABS: [typeof tab, string][] = [['live', 'Live'], ['phones', 'Phones'], ['logo', 'Logo'], ['map', 'IO map'], ['net', 'Network'], ['log', 'Log']];
+  const TABS: [typeof tab, string][] = [['live', 'Live'], ['phones', 'Phones'], ['logo', 'Logo'], ['map', 'IO map and actions'], ['net', 'Network'], ['log', 'Log']];
   return (
     <div className="space-y-4" data-testid="robot-panel" data-stopped={state.stopped}>
       {/* Stop all is always in reach */}
       {state.stopped ? (
         <div className="rounded-xl border border-nebula-crimson/50 bg-nebula-plum/60 p-3 space-y-2">
-          <p className="text-sm font-bold text-nebula-blush">Stopped. Nothing is sent to the robots.</p>
-          <Btn tone="go" className="w-full min-h-[3rem] text-sm" disabled={busy} data-testid="robot-start"
-            onClick={() => window.confirm('Start again? Every robot goes to Park, then the game starts.') && act('stop', { on: false }, 'Started again.')}>
-            <Play className="w-4 h-4" /> Start again
-          </Btn>
+          <p className="text-sm font-bold text-nebula-blush" data-testid="robot-stopped-text">
+            {state.home ? 'Go home is on: every robot is held at its home position.' : 'Stopped. Nothing is sent to the robots; they wait at steady.'}
+          </p>
+          <div className="flex gap-2">
+            <Btn tone="go" className="flex-1 min-h-[3rem] text-sm" disabled={busy} data-testid="robot-start"
+              onClick={() => window.confirm('Start again? Every robot goes to steady, then the game starts.') && act('stop', { on: false }, 'Started again.')}>
+              <Play className="w-4 h-4" /> Start again
+            </Btn>
+            {!state.home && (
+              <Btn className="min-h-[3rem] text-sm" disabled={busy} data-testid="robot-home"
+                onClick={() => window.confirm('Send every robot to its home position? Make sure nobody is near the robots.') && act('home', {}, 'Go home sent to every robot.')}>
+                <Home className="w-4 h-4" /> Go home
+              </Btn>
+            )}
+          </div>
         </div>
       ) : (
-        <button
-          className="w-full min-h-[3.25rem] rounded-xl bg-nebula-crimson text-white font-bold text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-          disabled={busy} onClick={() => act('stop', { on: true })} data-testid="robot-stop">
-          <OctagonX className="w-5 h-5" /> STOP ALL
-        </button>
+        <div className="flex gap-2">
+          <button
+            className="flex-1 min-h-[3.25rem] rounded-xl bg-nebula-crimson text-white font-bold text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            disabled={busy} onClick={() => act('stop', { on: true })} data-testid="robot-stop">
+            <OctagonX className="w-5 h-5" /> STOP ALL
+          </button>
+          <Btn className="min-h-[3.25rem] text-sm" disabled={busy} data-testid="robot-home"
+            onClick={() => window.confirm('Stop the game and send every robot to its home position?') && act('home', {}, 'Go home sent to every robot.')}>
+            <Home className="w-4 h-4" /> Go home
+          </Btn>
+        </div>
       )}
-      <p className="text-[11px] text-nebula-slate -mt-2">Stop all stops the game sending moves and switches the start signals off. It is not an emergency stop: use the robot's own stop for danger.</p>
+      <p className="text-[11px] text-nebula-slate -mt-2">Stop all stops the game and switches both tilts off, so every robot waits at steady. A robot inside a cabin finishes there. It is not an emergency stop: use the robot's own stop for danger.</p>
 
       <div className="flex gap-1 overflow-x-auto">
         {TABS.map(([k, label]) => (
@@ -307,9 +324,9 @@ const Live: React.FC<TabProps> = ({ state, busy, act }) => {
             {(why || info?.link.error) && <p className="text-xs text-nebula-blush">{[why, info?.link.error].filter(Boolean).join(' · ')}</p>}
             {r.moves.length > 0 && <p className="text-[11px] text-nebula-coolgrey">Move: {r.moves[0]}</p>}
             <div className="flex items-center gap-3 flex-wrap">
-              <Light on={r.down} label="In the tunnel" />
-              <Light on={r.up} label="Above the tunnel" />
-              <Light on={info?.signals.fault} label="Fault" bad />
+              <Light on={info?.signals.steady} label="Steady" />
+              <Light on={info?.signals.cabin} label="Cabin call" />
+              <Light on={info?.signals.atHome} label="At home" />
               {!info?.pretend && (
                 <Btn className="ml-auto !py-1 !px-2" disabled={busy} onClick={() => act('reconnect', { robot: r.id })} data-testid={`robot-reconnect-${r.id}`}>
                   <RefreshCw className="w-3 h-3" /> Reconnect
@@ -319,7 +336,7 @@ const Live: React.FC<TabProps> = ({ state, busy, act }) => {
           </div>
         );
       })}
-      <p className="text-[11px] text-nebula-slate">A dashed light means that signal has no number in the IO map (or the robot is a pretend one).</p>
+      <p className="text-[11px] text-nebula-slate">A dashed light means that signal is not read yet: the robot is not connected, or the signal has no number in the IO map.</p>
     </div>
   );
 };
@@ -366,64 +383,81 @@ const MapTab: React.FC<TabProps> = ({ state, busy, act }) => {
   const [who, setWho] = useState<string>('all'); // 'all' or a robot id
   const [draft, setDraft] = useState<Draft>(() => toDraft(state));
   const [dirty, setDirty] = useState(false);
-  const [errors, setErrors] = useState<string[]>([]);
-  // until something is typed, the boxes follow what is saved (another phone may have changed it)
+  // until something is typed, the boxes follow what is saved
   useEffect(() => {
     if (!dirty) setDraft(toDraft(state));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(state.map), dirty]);
+  }, [JSON.stringify([state.map, Object.values(state.robots).map((r) => r.cabinSeconds)]), dirty]);
 
   const part = who === 'all' ? draft.common : draft.robots[who];
   const info = who === 'all' ? null : state.robots[who];
-  const edit = (fn: (p: DraftPart) => void) => {
+  const edit = (fn: (d: Draft) => void) => {
     setDraft((d) => {
       const next: Draft = JSON.parse(JSON.stringify(d));
-      fn(who === 'all' ? next.common : next.robots[who]);
+      fn(next);
       return next;
     });
     setDirty(true);
-    setErrors([]);
   };
+  const setNumber = (key: string, v: string) => edit((d) => ((who === 'all' ? d.common : d.robots[who])[key] = v));
   const problems = useMemo(() => {
     let n = 0;
     for (const p of [draft.common, ...Object.values(draft.robots)]) {
-      for (const m of Object.values(p.moves)) n += (numberProblem(m.start, true) ? 1 : 0) + (numberProblem(m.done, false) ? 1 : 0);
-      for (const s of Object.values(p.states)) n += numberProblem(s, false) ? 1 : 0;
+      for (const k of state.signalKeys) n += numberProblem(p[k.key] || '', k.who === 'set') ? 1 : 0;
     }
+    for (const t of Object.values(draft.cabin)) n += secondsProblem(t) ? 1 : 0;
     return n;
-  }, [draft]);
+  }, [draft, state.signalKeys]);
 
   const save = async () => {
-    const num = (t: string) => (t.trim() ? Number(t.trim()) : null);
-    const out = (p: DraftPart): Part => ({
-      moves: Object.fromEntries(Object.entries(p.moves).map(([k, m]) => [k, { start: num(m.start), done: num(m.done) }])),
-      states: Object.fromEntries(Object.entries(p.states).map(([k, s]) => [k, num(s)])),
-    });
-    // LEVEL is never sent by the brain: whatever is saved for it is kept as it is
-    const common = out(draft.common);
-    if (state.map.common.moves.LEVEL) common.moves.LEVEL = state.map.common.moves.LEVEL;
-    const ok = await act('map', { common, robots: Object.fromEntries(ids.map((id) => [id, out(draft.robots[id])])) }, 'IO map saved.');
+    const out = (p: Record<string, string>) => Object.fromEntries(Object.entries(p).map(([k, t]) => [k, t.trim() ? Number(t.trim()) : null]));
+    const ok = await act('map', {
+      common: out(draft.common),
+      robots: Object.fromEntries(ids.map((id) => [id, out(draft.robots[id])])),
+      cabinSeconds: Object.fromEntries(ids.map((id) => [id, Number(draft.cabin[id])])),
+    }, 'IO map saved.');
     if (ok) setDirty(false);
   };
 
-  const keys = (info ? info.keys : state.moveKeys).filter((k) => state.moveKeys.includes(k));
-  const groups: [string, string[]][] = [
-    ['Into and out of the tunnel', keys.filter((k) => ['PARK', 'LOWER', 'RAISE'].includes(k))],
-    ['Above the tunnel: left side', keys.filter((k) => side(k) === 'left')],
-    ['Above the tunnel: right side', keys.filter((k) => side(k) === 'right')],
-  ];
-  const common = (k: string, f: 'start' | 'done') => draft.common.moves[k]?.[f] || '';
-  const canTest = state.stopped && !dirty && !!info;
+  const connected = info?.link.state === 'connected';
+  const canAct = state.stopped && !dirty && !!info && info.usesMap && connected;
+  const why = !info ? '' : !info.usesMap ? '' : !state.stopped ? 'Press Stop all first: then the buttons below switch one signal on this robot.' : dirty ? 'Save the IO map first.' : !connected ? `${who} is not connected.` : 'The buttons switch one signal on this robot. Make sure nobody is near it.';
 
-  const box = (value: string, onChange: (v: string) => void, settable: boolean, fallback: string, id: string) => {
-    const bad = numberProblem(value, settable);
+  const row = (k: SignalKey) => {
+    const value = part[k.key] || '';
+    const fallback = who === 'all' ? '' : draft.common[k.key] || '';
+    const bad = numberProblem(value, k.who === 'set');
     const empty = !value.trim() && !fallback.trim();
+    const now = info?.signals[k.key];
     return (
-      <div>
-        <input value={value} onChange={(e) => onChange(e.target.value)} inputMode="numeric" data-testid={id}
-          placeholder={who !== 'all' && fallback ? `all: ${fallback}` : '–'} title={bad}
-          className={`${numBox} ${bad ? 'border-nebula-crimson' : empty ? 'border-amber-400/60' : 'border-nebula-sage/20'}`} />
-        {bad && <p className="text-[10px] text-nebula-blush leading-tight mt-0.5">{bad}</p>}
+      <div key={k.key} className="grid grid-cols-[1fr_5rem_auto] gap-x-3 gap-y-1 items-start py-2 border-b border-nebula-surface-700/40" data-testid={`robot-map-row-${k.key}`}>
+        <div>
+          <p className="text-sm text-white font-semibold">{k.name}</p>
+          <p className="text-[11px] text-nebula-coolgrey leading-snug">{SIGNAL_TEXT[k.key] || ''}</p>
+        </div>
+        <div>
+          <input value={value} onChange={(e) => setNumber(k.key, e.target.value)} inputMode="numeric" data-testid={`map-${k.key}`}
+            placeholder={who !== 'all' && fallback ? `all: ${fallback}` : '–'} title={bad} aria-label={`${k.name}, signal number`}
+            className={`${numBox} ${bad ? 'border-nebula-crimson' : empty ? 'border-amber-400/60' : 'border-nebula-sage/20'}`} />
+          {bad && <p className="text-[10px] text-nebula-blush leading-tight mt-0.5">{bad}</p>}
+        </div>
+        {info && (
+          <div className="flex items-center gap-2 min-w-[9.5rem] justify-end pt-1" data-testid={`robot-now-${k.key}`} data-on={String(now)}>
+            <Light on={now} label={now === true ? 'ON' : now === false ? 'off' : '–'} />
+            {k.who === 'set' && (
+              <>
+                <Btn tone="go" className="!py-1 !px-2 text-xs" disabled={!canAct || busy || now === true} data-testid={`robot-on-${k.key}`}
+                  onClick={() => window.confirm(`Switch "${k.name}" ON at ${who}? ${SIGNAL_TEXT[k.key]}. Make sure nobody is near the robot.`) && act('signal', { robot: who, key: k.key, on: true }, `${who}: ${k.name} ON`)}>
+                  On
+                </Btn>
+                <Btn className="!py-1 !px-2 text-xs" disabled={!canAct || busy} data-testid={`robot-off-${k.key}`}
+                  onClick={() => act('signal', { robot: who, key: k.key, on: false }, `${who}: ${k.name} off`)}>
+                  Off
+                </Btn>
+              </>
+            )}
+          </div>
+        )}
       </div>
     );
   };
@@ -445,54 +479,43 @@ const MapTab: React.FC<TabProps> = ({ state, busy, act }) => {
         </div>
         <p className="text-[11px] text-nebula-coolgrey mt-2">
           {who === 'all'
-            ? 'These numbers are used by every robot. Open a robot to give it a different number for a move.'
-            : `Only fill in what is different on ${who}. An empty box uses the number for all robots (shown in grey).`}
+            ? 'These numbers are used by every robot (they start as the numbers of the signal sheet). Open a robot to see its signals live and to switch them by hand.'
+            : `Only fill in a number that is different on ${who}. An empty box uses the number for all robots (shown in grey).`}
         </p>
         {info && info.usesMap && info.missing.length > 0 && (
-          <p className="text-xs text-amber-200 mt-1" data-testid="robot-map-missing">{who} does not play the ball game yet: {info.missing.length} move{info.missing.length === 1 ? '' : 's'} without numbers. With a Start number for “Lower into the tunnel” it still comes down on Start.</p>
+          <p className="text-xs text-amber-200 mt-1" data-testid="robot-map-missing">{who} does not play the ball game yet. No number for: {info.missing.join(', ')}.</p>
         )}
         {info && !info.usesMap && <p className="text-[11px] text-nebula-slate mt-1">{who} is {info.pretend ? 'a pretend robot' : 'not a Kawasaki AS robot'}: it does not use these numbers (see Network).</p>}
+        {why && <p className={`text-xs mt-1 ${canAct ? 'text-amber-200' : 'text-nebula-coolgrey'}`} data-testid="robot-map-why">{why}</p>}
       </div>
 
-      {groups.map(([title, list]) => list.length > 0 && (
-        <section key={title} className="space-y-2">
-          <h3 className="text-[11px] font-mono uppercase tracking-widest text-nebula-slate">{title}</h3>
-          <div className="grid grid-cols-[1fr_4.75rem_4.75rem] gap-x-2 text-[10px] text-nebula-slate">
-            <span /> <span>Start</span> <span>Done</span>
-          </div>
-          {list.map((k) => (
-            <div key={k} className="grid grid-cols-[1fr_4.75rem_4.75rem] gap-x-2 gap-y-1 items-start" data-testid={`robot-map-row-${k.replace(/ /g, '-')}`}>
-              <div className="text-xs text-nebula-warmgrey pt-1.5">
-                {moveLabel(k)}
-                {info && (
-                  <button className="ml-2 underline text-nebula-sage disabled:text-nebula-slate disabled:no-underline cursor-pointer disabled:cursor-not-allowed"
-                    disabled={!canTest || busy} data-testid={`robot-test-${k.replace(/ /g, '-')}`}
-                    onClick={() => window.confirm(`Send "${moveLabel(k)}" to ${who} now? Make sure nobody is near the robot.`) && act('test', { robot: who, key: k }, `Test sent to ${who}: ${moveLabel(k)}`)}>
-                    Test
-                  </button>
-                )}
-              </div>
-              {box(part.moves[k].start, (v) => edit((p) => (p.moves[k].start = v)), true, who === 'all' ? '' : common(k, 'start'), `map-${k.replace(/ /g, '-')}-start`)}
-              {box(part.moves[k].done, (v) => edit((p) => (p.moves[k].done = v)), false, who === 'all' ? '' : common(k, 'done'), `map-${k.replace(/ /g, '-')}-done`)}
-            </div>
-          ))}
-        </section>
-      ))}
-
-      <section className="space-y-2">
-        <h3 className="text-[11px] font-mono uppercase tracking-widest text-nebula-slate">What the robot reports</h3>
-        {state.stateKeys.map((k) => (
-          <div key={k} className="grid grid-cols-[1fr_4.75rem_4.75rem] gap-x-2 items-start">
-            <div className="text-xs text-nebula-warmgrey pt-1.5">{STATE_LABEL[k] || k}</div>
-            <div className="pt-2">{info && <Light on={info.signals[k]} label={info.signals[k] === true ? 'on' : info.signals[k] === false ? 'off' : '–'} bad={k === 'fault'} />}</div>
-            {box(part.states[k], (v) => edit((p) => (p.states[k] = v)), false, who === 'all' ? '' : draft.common.states[k] || '', `map-state-${k}`)}
-          </div>
-        ))}
-        <p className="text-[11px] text-nebula-slate">These three are optional. With “In the tunnel” filled in, the ball is never sent to a robot that says it is down.</p>
+      <section>
+        <h3 className="text-[11px] font-mono uppercase tracking-widest text-nebula-slate">This PC switches (the robot obeys)</h3>
+        {state.signalKeys.filter((k) => k.who === 'set').map(row)}
+      </section>
+      <section>
+        <h3 className="text-[11px] font-mono uppercase tracking-widest text-nebula-slate">The robot switches (this PC reads)</h3>
+        {state.signalKeys.filter((k) => k.who === 'read').map(row)}
+        <p className="text-[11px] text-nebula-slate mt-2">Of Tilt right, Tilt left, Light tilt right, Light tilt left and Go home only one is ever on: switching one on switches the others off first.</p>
       </section>
 
-      {info && <p className="text-[11px] text-nebula-slate">Test sends one move to {who}. It works only after Stop all, and after the map is saved.</p>}
-      {errors.map((e) => <p key={e} className="text-xs text-nebula-blush">{e}</p>)}
+      <section className="space-y-2">
+        <h3 className="text-[11px] font-mono uppercase tracking-widest text-nebula-slate">Time in the cabin (seconds)</h3>
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+          {ids.map((id) => {
+            const bad = secondsProblem(draft.cabin[id] ?? '');
+            return (
+              <label key={id} className="text-[11px] text-nebula-coolgrey">
+                {id}
+                <input value={draft.cabin[id] ?? ''} onChange={(e) => edit((d) => (d.cabin[id] = e.target.value))} inputMode="numeric" data-testid={`map-cabin-${id}`} title={bad}
+                  className={`${numBox} ${bad ? 'border-nebula-crimson' : 'border-nebula-sage/20'}`} />
+              </label>
+            );
+          })}
+        </div>
+        <p className="text-[11px] text-nebula-slate">Counted from the robot's Start video signal. When it is over, Cabin call is switched off and the robot is expected back at steady. Keep it a little longer than the phase film.</p>
+      </section>
+
       <div className="sticky bottom-0 -mx-4 px-4 py-2 flex gap-2 bg-nebula-surface-950 border-t border-nebula-sage/10">
         <Btn tone="go" className="flex-1 py-3 text-sm" disabled={busy || !dirty || problems > 0} onClick={save} data-testid="robot-map-save">
           {problems > 0 ? `${problems} number${problems === 1 ? '' : 's'} to correct` : dirty ? 'Save the IO map' : 'Saved'}

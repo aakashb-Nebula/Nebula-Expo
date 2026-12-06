@@ -37,10 +37,9 @@ up**: the neighbour (the two monitors dock and the ball rolls across) or one fur
 robots that are down, however many). Nobody up that way: the ball turns round. Nobody up at all: it rocks on the robot
 that has it. If the chosen robot goes down before the ball has left, the pass is cancelled and the brain chooses again.
 
-A robot counts as down when the brain sent it down for a visitor, and also when the robot itself says so: its
-**In the tunnel** signal is on, or its **Above the tunnel** signal is off while it is waiting (IO map, "What the robot
-reports"). Such a robot is taken out of the game, nothing is sent to it, and it comes back by itself when its signals
-say it is up again.
+A robot counts as away when the brain sent it into its cabin for a visitor, and also when the robot's own signals say
+so: its **Cabin call**, **Go home** or **At home** signal is on. Such a robot is taken out of the game, nothing is sent
+to it, and it comes back by itself when those signals are off again.
 
 ## Robot panel (on the laptop: `/robots`)
 
@@ -48,31 +47,29 @@ say it is up again.
 printed in the robot brain's window). The controller checks the PIN on every call (`/api/panel/...`, header
 `X-Tunnel-Pin`); eight wrong PINs lock the panel for a minute. The laptop page `/tunnel/` is as before, without a PIN.
 
-- **Live:** each robot, what it is doing, its state signals, the ball. **Reconnect** per robot.
+- **Live:** each robot, what it is doing, its Steady / Cabin call / At home signals, the ball. **Reconnect** per robot.
 - **Phones:** **Start phone server**. Until it is pressed, the staff page `/employee` shows "not started" on the phones
   (the laptop itself is never held back); once started, the addresses to type on the phones are listed. It is off
   again after the robot brain is restarted. On the staff page every phase has a **Start** button: the team member
-  presses it when their visitor stands at that cabinet (the ball is passed on, the monitor comes down, the film plays,
-  the monitor goes back up).
+  presses it when their visitor stands at that cabin (the ball is passed on fast, the robot goes into the cabin, the
+  film plays, the robot comes back).
 - **Logo:** effica / Nebula / both.
-- **IO map:** for every move a **start** number (an output 1–960 or internal signal 2001–2960 this PC switches on) and
-  a **done** number (any signal the robot switches on when the move is finished), and the three state signals. Under
-  **All robots** the numbers every robot uses; under **M1** … **M6** only what is different on that robot (an empty box
-  uses the number for all robots). The first robot has no left-side moves and the last no right-side ones. Nothing is
-  filled in by the program, except the one number the owner gave: output 1 starts "Lower into the tunnel" on every
-  robot. A real Kawasaki AS robot plays the ball game only when every move it can be sent has both numbers.
-- **A robot with only its coming-down signal** (LOWER has a start number and no done number) plays no ball game but
-  stands by: on **Start** that signal goes on and stays on while the monitor is down (the film starts after
-  `asIo.simpleMoveSeconds`, 6 s), and it goes off when the film ends (counted as up after the same time). Meanwhile
-  the screens play the logo animation.
+- **IO map and actions:** the signals of the robots' signal sheet (see "Kawasaki AS robots" below). Under
+  **All robots** the numbers every robot uses (they start as the sheet's numbers); under **M1** … **M6** only what is
+  different on that robot (an empty box uses the number for all robots). With a robot chosen, every signal is shown
+  live, and while the game is stopped the signals this PC switches have **On** / **Off** buttons (of Tilt right,
+  Tilt left, Light tilt right, Light tilt left and Go home only one stays on). **Time in the cabin** is set per robot
+  here too. A real Kawasaki AS robot plays the ball game only when its signals have a number (the four light tilt
+  signals may stay empty: it then catches at steady); with at least Cabin call it still goes into its cabin on Start.
 - **Network:** each robot's address and kind. (`"pretend": true` in `settings.json` still gives a pretend robot for
   testing without hardware; the panels no longer offer it.)
-- **Stop all:** the brain sends nothing more, moves not yet started are forgotten and every start signal is switched
-  off. It is not an emergency stop. **Start again** connects every robot afresh and sends it to Park.
-- **Test** (IO map, with a robot chosen): one move on that robot, only while stopped and after the map is saved.
+- **Stop all:** the brain sends nothing more, moves not yet started are forgotten, and both tilts and Quick speed go
+  off, so every robot waits at steady. A robot inside its cabin finishes there. It is not an emergency stop.
+- **Go home:** Stop all, and Go home is switched on at every robot (they are held at the home safe position).
+- **Start again** (after either) connects every robot afresh, switches Go home off and starts the game.
 
-In `settings.json` the numbers for all robots are in `asIo.moves` and `asIo.states`, a robot's own in
-`robots.<id>.io`.
+In `settings.json` the numbers for all robots are in `asIo.signals`, a robot's own in `robots.<id>.io.signals`, and a
+robot's time in the cabin in `robots.<id>.cabinSeconds`.
 
 ## Robot IP settings
 
@@ -112,17 +109,43 @@ Instead of a robot program that speaks the messages above, a robot can be driven
 AS terminal (telnet, port 23), the way `kawasaki_io_app.py` does it: set its **Type** to *Kawasaki AS* on the status
 page (`"protocol": "as"` in `settings.json`) and its port to 23.
 
-Each move then has two signal numbers in `asIo.moves`: `start` (an output 1–960 or internal 2001–2960 that this PC
-switches on) and `done` (any signal the robot's AS program switches on when the move is finished; inputs 1001–1960
-are fine). One move at a time, in the order received:
+The robot is driven with the signals of the robots' signal sheet, the same numbers on every robot:
 
-1. wait until `done` is off, 2. switch `start` on, 3. wait until `done` is on, 4. switch `start` off and count the move
-as READY. The AS program must then switch `done` off again.
+| Signal | Number | Switched by | Meaning |
+|---|---|---|---|
+| Cabin call | 1 | this PC | A visitor is in the cabin: the robot goes in and plays the video. The robot switches it off after returning to steady. |
+| Tilt right / Tilt left | 11 / 12 | this PC | Throwing robot: goes to that full tilt and holds while on: the ball moves that way |
+| Light tilt right / Light tilt left | 15 / 16 | this PC | Receiving robot: goes to a small tilt on that side and holds while on |
+| Quick speed | 13 | this PC | The robot moves fast (the pass before a visitor goes in) |
+| Go home | 14 | this PC | The robot goes to its home safe position and holds while on |
+| Throw right / Throw left | 31 / 32 | robot | That tilt point is reached: the ball is released that way |
+| Steady | 33 | robot | At the steady position, ready to catch the ball |
+| At home | 34 | robot | At the home safe position |
+| Light tilted right / Light tilted left | 35 / 36 | robot | That small tilt is reached |
+| Start video | 6 | robot | On for a few seconds once the robot is inside the cabin: the film starts |
 
-A tilt is listed by its angle: `TILT LEFT` (normal, `normalTiltDeg`), `TILT LEFT QUICK` (a visitor is waiting) and
-`TILT LEFT ROCK` (only one robot up). A move with no numbers, or one that takes longer than `moveTimeoutSeconds`, takes
-the robot out of the game (FAULT); **Reconnect** brings it back. `faultSignal`, if set, is a signal the robot switches on
-when something is wrong. The robot does not report its tilt: the ball rolls on the angle each move ends at.
+Right is towards M6, left towards M1. Only one of Tilt right, Tilt left, Light tilt right, Light tilt left and Go home
+is ever on; with none on the robot waits at steady. The brain's moves are done with these signals, one move at a time:
+
+- **Receiving the ball** (`DOCK`, `CATCH`, `BRAKE` with a side): the Light tilt on the side the ball comes from; the
+  pass goes on when the robot's Light tilted signal for that side comes on. It goes off with the robot's next move
+  (back to steady once the ball is on board). With no numbers for the light tilt the robot catches at steady.
+
+- **Pass or throw** (`TILT`, `THROW`): that side's Tilt on (Quick speed too for the fast pass); when the robot's Throw
+  signal for that side comes on, the ball leaves on the screens (it rolls to a neighbour, or flies over the robots that
+  are away). The tilt goes off with the robot's next move.
+- **Back to the middle** (`PARK`, and the receiving robot's `DOCK`, `CATCH`, `BRAKE`): both Tilts and Quick speed off;
+  finished when Steady is on.
+- **Into the cabin** (`LOWER`): Cabin call on; the film starts when Start video comes on (if that never comes within
+  `cabinTimeoutSeconds` the film starts anyway, and the robot's log says so).
+- **Back from the cabin** (`RAISE`): after the robot's **time in the cabin** (`cabinSeconds`, counted from Start video)
+  Cabin call is switched off (the robot has usually done that itself) and the robot is expected at Steady. The app's
+  "film finished" message does not end the visit early.
+
+A signal with no number, no Throw / Steady answer within `moveTimeoutSeconds`, or no return from the cabin within
+`cabinTimeoutSeconds` takes the robot out of the game (FAULT); **Reconnect** brings it back. `faultSignal`, if set, is a
+signal the robot switches on when something is wrong. The robot does not report its tilt: the ball rolls on the angle
+each move ends at.
 
 The **Robot IO** section of the status page is the IO panel from `kawasaki_io_app.py`: per robot an output grid
 (1..`outputCount`), any signal ON / OFF / Read, ALL OFF; for the selected robots one common signal ON / OFF, ALL OFF,
@@ -131,13 +154,14 @@ Kawasaki controller may not accept two terminal sessions.
 
 | `asIo` setting | Meaning |
 |---|---|
-| `moves` | `start` and `done` signal for every move (`null` = not set yet) |
-| `states` | `down` (in the tunnel), `up` (above the tunnel), `fault`: signals the robot keeps on while that is true (`null` = not used) |
-| `faultSignal` | Older name of `states.fault`; still read |
-| `statePollMs` | How often `down` and `up` are read |
+| `signals` | The number of each of the signals (`null` = not set) |
+| `cabinSeconds` | Time in the cabin after Start video, for a robot without its own (33) |
+| `faultSignal` | Optional: a signal the robot keeps on while something is wrong |
 | `outputCount` | Outputs shown on the IO panel |
-| `pollMs`, `ioPollMs` | How often the running move's `done` and the panel's outputs are read |
-| `moveTimeoutSeconds` | Longest a move may take |
+| `pollMs`, `ioPollMs` | How often the signals and the panel's outputs are read |
+| `moveTimeoutSeconds` | Longest a tilt, or the way back to steady, may take |
+| `cabinTimeoutSeconds` | Longest the way into the cabin, or back out of it, may take |
+| `simpleMoveSeconds` | Only without a Start video number: the film starts this long after Cabin call |
 
 ## Settings (`settings.json`)
 

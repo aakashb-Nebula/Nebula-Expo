@@ -2,40 +2,41 @@
   "port": 8787,
   "robots": {
     "M1": {
-      "ip": "192.168.10.11",
       "port": 23,
       "pretend": false,
-      "protocol": "as"
+      "protocol": "as",
+      "ip": "192.168.0.1"
     },
     "M2": {
-      "ip": "192.168.10.12",
       "port": 23,
-      "pretend": false,
-      "protocol": "as"
+      "pretend": true,
+      "protocol": "as",
+      "ip": "192.168.10.12"
     },
     "M3": {
-      "ip": "192.168.10.13",
       "port": 23,
-      "pretend": false,
-      "protocol": "as"
+      "pretend": true,
+      "protocol": "as",
+      "ip": "192.168.10.13"
     },
     "M4": {
-      "ip": "192.168.10.14",
       "port": 23,
-      "pretend": false,
-      "protocol": "as"
+      "pretend": true,
+      "protocol": "as",
+      "ip": "192.168.10.14"
     },
     "M5": {
-      "ip": "192.168.10.15",
       "port": 23,
-      "pretend": false,
-      "protocol": "as"
+      "pretend": true,
+      "protocol": "as",
+      "ip": "192.168.10.15"
     },
     "M6": {
-      "ip": "192.168.10.16",
       "port": 23,
-      "pretend": false,
-      "protocol": "as"
+      "pretend": true,
+      "protocol": "as",
+      "ip": "192.168.10.16",
+      "cabinSeconds": 33
     }
   },
   "requireScreens": true,
@@ -55,107 +56,30 @@
   "heartbeatTimeoutSeconds": 3,
   "testVideoSeconds": 12,
   "asIo": {
-    "statePollMs": 200,
     "outputCount": 16,
     "pollMs": 100,
     "ioPollMs": 500,
     "moveTimeoutSeconds": 20,
+    "cabinTimeoutSeconds": 60,
     "simpleMoveSeconds": 6,
+    "cabinSeconds": 33,
+    "rejoinSeconds": 5,
     "faultSignal": null,
-    "moves": {
-      "PARK": {
-        "start": null,
-        "done": null
-      },
-      "DOCK LEFT": {
-        "start": null,
-        "done": null
-      },
-      "DOCK RIGHT": {
-        "start": null,
-        "done": null
-      },
-      "DOCK LEFT LIFT": {
-        "start": null,
-        "done": null
-      },
-      "DOCK RIGHT LIFT": {
-        "start": null,
-        "done": null
-      },
-      "TILT LEFT": {
-        "start": null,
-        "done": null
-      },
-      "TILT RIGHT": {
-        "start": null,
-        "done": null
-      },
-      "TILT LEFT QUICK": {
-        "start": null,
-        "done": null
-      },
-      "TILT RIGHT QUICK": {
-        "start": null,
-        "done": null
-      },
-      "TILT LEFT ROCK": {
-        "start": null,
-        "done": null
-      },
-      "TILT RIGHT ROCK": {
-        "start": null,
-        "done": null
-      },
-      "BRAKE LEFT": {
-        "start": null,
-        "done": null
-      },
-      "BRAKE RIGHT": {
-        "start": null,
-        "done": null
-      },
-      "LEVEL": {
-        "start": null,
-        "done": null
-      },
-      "WINDUP LEFT": {
-        "start": null,
-        "done": null
-      },
-      "WINDUP RIGHT": {
-        "start": null,
-        "done": null
-      },
-      "THROW LEFT": {
-        "start": null,
-        "done": null
-      },
-      "THROW RIGHT": {
-        "start": null,
-        "done": null
-      },
-      "CATCH LEFT": {
-        "start": null,
-        "done": null
-      },
-      "CATCH RIGHT": {
-        "start": null,
-        "done": null
-      },
-      "LOWER": {
-        "start": 1,
-        "done": null
-      },
-      "RAISE": {
-        "start": null,
-        "done": null
-      }
-    },
-    "states": {
-      "down": null,
-      "up": null,
-      "fault": null
+    "signals": {
+      "cabin": 1,
+      "tiltRight": 11,
+      "tiltLeft": 12,
+      "lightRight": 15,
+      "lightLeft": 16,
+      "quick": 13,
+      "home": 14,
+      "throwRight": 31,
+      "throwLeft": 32,
+      "steady": 33,
+      "atHome": 34,
+      "atLightRight": 35,
+      "atLightLeft": 36,
+      "video": 6
     }
   },
   "pretend": {

@@ -117,6 +117,7 @@ INTERRUPTED = "INTERRUPTED"
 TERMINAL = (COMPLETED, CANCELLED)
 RUNNING = (INTRO_PLAYING, PRESENTING)
 LIVE = (INTRO_PLAYING, PRESENTING, PAUSED)
+DEFAULT_ENTRY_PHASE = 5  # the visitor ahead must reach this phase before the next one starts Phase 1
 KEEP_TERMINAL = 60  # completed / cancelled visitors kept in the snapshot (all stay on disk)
 KEEP_HISTORY = 60   # events kept on each visitor's own record (all are in events.jsonl)
 
@@ -188,6 +189,8 @@ class ShowManager:
         self.sync: Any = None  # the Supabase copy (exhibition_sync.SupabaseSync), attached to the live manager only
         self.tunnel: Any = None  # the tunnel show controller link (tunnel_link.TunnelLink), when configured
         self._raise_sent: Dict[int, float] = {}
+        # the next visitor starts Phase 1 only when the visitor ahead has reached this phase (1: no waiting)
+        self.entry_phase = DEFAULT_ENTRY_PHASE
         if load:
             self.load()
 
@@ -218,6 +221,12 @@ class ShowManager:
             else:
                 with open(emp_path, "w", encoding="utf-8") as fh:
                     json.dump(DEFAULT_EMPLOYEES, fh, indent=2)
+            opt_path = self._path("settings.json")
+            if os.path.exists(opt_path):
+                with open(opt_path, "r", encoding="utf-8") as fh:
+                    n = (json.load(fh) or {}).get("entry_phase")
+                if isinstance(n, int) and STATIONS[0] <= n <= LAST:
+                    self.entry_phase = n
             path = self._path("state.json")
             if not os.path.exists(path):
                 return
@@ -448,6 +457,8 @@ class ShowManager:
         blocked = None
         if q and not o and not scr["connected"]:
             blocked = f"Waiting for Display PC {k} ({BY_STATION[k]['phase']}) to reconnect."
+        elif q and not o and k == STATIONS[0]:
+            blocked = self._entry_block(q[0])
         hidden = any(m.get("hidden") for m in self.clients.values() if m.get("screen") == scr["screen"])
         return dict(scr, station=k, owner=st["owner"], generation=st["generation"], since=st.get("since"), state=state,
                     page_hidden=hidden,
@@ -469,6 +480,7 @@ class ShowManager:
             laptop=dict(self.laptop),
             stations=[self.station_view(k, screens, now) for k in STATIONS],
             feedback_screen=FEEDBACK_SCREEN, next_eligible=self.next_eligible(), next_intro=self.next_intro(),
+            entry_phase=self.entry_phase,
             tunnel=self.tunnel.view() if self.tunnel is not None else dict(enabled=False, connected=False, positions={}),
             employees=[dict(id=e["id"], name=e["name"], online=e["id"] in online,
                             sessions=[s["session_id"] for s in open_ if s.get("employee_id") == e["id"]])
@@ -571,6 +583,36 @@ class ShowManager:
 
     # ------------------------------------------------------------------ the scheduler
 
+    def _entry_block(self, s: Dict[str, Any]) -> Optional[str]:
+        """Why visitor s may not start Phase 1 yet (None: it may): a visitor ahead of it in the tunnel has not reached
+        Phase `entry_phase`. Holds for everybody (scheduler, employee, admin's Start anyway)."""
+        for x in self.sessions.values():
+            if x is s:
+                continue
+            if x["state"] in (PRESENTING, PAUSED) and x.get("segment") == "station" and x.get("station"):
+                at = x["station"]
+            elif x["state"] == WAITING and (x.get("want") or 0) > STATIONS[0]:
+                at = x["want"] - 1  # its last phase is done; it has not started the next one
+            else:
+                continue
+            if at < self.entry_phase:
+                return f"Phase 1 opens when {x['company_name']} reaches Phase {self.entry_phase} (now at Phase {at})."
+        return None
+
+    async def set_entry_phase(self, n: int, actor: Actor) -> Dict[str, Any]:
+        """Admin: the phase the visitor ahead must reach before the next visitor starts Phase 1 (1: no waiting)."""
+        self._admin(actor)
+        if not (isinstance(n, int) and STATIONS[0] <= n <= LAST):
+            raise ShowError(f"The phase must be {STATIONS[0]} to {LAST}.")
+        self.entry_phase = n
+        try:
+            os.makedirs(self.dir, exist_ok=True)
+            with open(self._path("settings.json"), "w", encoding="utf-8") as fh:
+                json.dump({"entry_phase": n}, fh)
+        except Exception as exc:  # noqa: BLE001
+            logger.error("exhibition settings could not be saved: %s", exc)
+        return await self._emit_all([("ENTRY_PHASE_SET", None, actor, dict(station=None, entry_phase=n))] + self._schedule())
+
     def _order_ok(self, s: Dict[str, Any], k: int) -> Optional[str]:
         """Why visitor s may not start station k now (None: it may). Phase k only after phase k-1 is complete."""
         if self.stations[k]["owner"] is not None:
@@ -580,7 +622,9 @@ class ShowManager:
         if not s.get("durations"):
             return "the visitor's presentation timing is unknown"
         if k == STATIONS[0]:
-            return None if s.get("intro_done_at") else "Phase 0 has not been completed on the laptop"
+            if not s.get("intro_done_at"):
+                return "Phase 0 has not been completed on the laptop"
+            return self._entry_block(s)
         if (k - 1) not in (s.get("phases_done") or []):
             return f"Phase {k - 1} (PC{k - 1}) has not been completed"
         return None

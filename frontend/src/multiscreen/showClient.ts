@@ -358,6 +358,10 @@ export class ShowClient {
   resetAll() {
     return this.post('stations/reset-all', {});
   }
+  /** the next visitor starts Phase 1 only when the visitor ahead has reached this phase (1: no waiting) */
+  setEntryPhase(entry_phase: number) {
+    return this.post('settings/entry-phase', { entry_phase });
+  }
   reloadDisplay(screen: string) {
     return this.post('displays/reload', { screen });
   }

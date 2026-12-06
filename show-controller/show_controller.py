@@ -7,9 +7,9 @@ show_controller.py -- the tunnel ball game show controller, in one Python script
 What runs inside:
   * The game brain: owns the ball, tells the robots (M1..M6) which move to make and the tunnel screens what to show.
   * The robots, each its own kind (settings.json, robots.<id>):
-      - "protocol": "as"    the Kawasaki AS terminal over telnet (port 23), the logic of kawasaki_io_app.py. Every move
-                            has a start signal this PC switches on and a done signal the robot's AS program switches on
-                            (settings.json, asIo.moves).
+      - "protocol": "as"    the Kawasaki AS terminal over telnet (port 23), the logic of kawasaki_io_app.py. The robot is
+                            driven with the signals of the robots' signal sheet (SIGNALS below; the numbers are in
+                            settings.json, asIo.signals, and on the robot panel's IO map).
       - "protocol": "line"  a robot program that speaks the tunnel's text messages (port 10000).
       - "pretend": true     a pretend robot inside this PC, for testing without hardware.
   * The control panel  http://<this-pc>:8787/  : game status, robot network settings and the robot IO panel
@@ -484,27 +484,42 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_ROBOT_PORT = 10000
 IPV4 = re.compile(r"(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}")
 
-# every move the brain sends, as a signal-map key (TILT is split by its angle: normal, quick and rock)
-MOVE_KEYS = [
-    "PARK",
-    "DOCK LEFT", "DOCK RIGHT", "DOCK LEFT LIFT", "DOCK RIGHT LIFT",
-    "TILT LEFT", "TILT RIGHT", "TILT LEFT QUICK", "TILT RIGHT QUICK", "TILT LEFT ROCK", "TILT RIGHT ROCK",
-    "BRAKE LEFT", "BRAKE RIGHT",
-    "LEVEL",
-    "WINDUP LEFT", "WINDUP RIGHT", "THROW LEFT", "THROW RIGHT", "CATCH LEFT", "CATCH RIGHT",
-    "LOWER", "RAISE",
+# The signals of the robots' signal sheet, the same on every robot. "set": this PC switches it (the robot reads
+# it); "read": the robot switches it (this PC reads it). The numbers are the sheet's; the robot panel can change them.
+SIGNALS = [
+    # key,        name,          who,    number
+    ("cabin",      "Cabin call",  "set",  1),    # visitor is in the cabin: the robot goes in and plays the video
+    ("tiltRight",  "Tilt right",  "set",  11),   # throwing robot: go to the full right tilt and hold while on
+    ("tiltLeft",   "Tilt left",   "set",  12),
+    ("lightRight", "Light tilt right", "set", 15),   # receiving robot: go to a small right tilt and hold while on
+    ("lightLeft",  "Light tilt left",  "set", 16),
+    ("quick",      "Quick speed", "set",  13),   # move fast (the pass before a visitor goes in)
+    ("home",       "Go home",     "set",  14),   # go to the home safe position and hold while on
+    ("throwRight", "Throw right", "read", 31),   # on: right tilt reached, the ball is released to the right
+    ("throwLeft",  "Throw left",  "read", 32),
+    ("steady",     "Steady",      "read", 33),   # at the steady position, ready to catch the ball
+    ("atHome",     "At home",     "read", 34),
+    ("atLightRight", "Light tilted right", "read", 35),   # on: the small right tilt is reached
+    ("atLightLeft",  "Light tilted left",  "read", 36),
+    ("video",      "Start video", "read", 6),    # on for a few seconds once the robot is inside the cabin
 ]
-
-# what a robot reports about itself: down = it is in the tunnel (with the visitor), up = it is above the tunnel
-STATE_KEYS = ["down", "up", "fault"]
+SIGNAL_KEYS = [k for k, _, _, _ in SIGNALS]
+SET_KEYS = [k for k, _, who, _ in SIGNALS if who == "set"]
+SIGNAL_NAME = {k: name for k, name, _, _ in SIGNALS}
+SIGNAL_DEFAULT = {k: n for k, _, _, n in SIGNALS}
+ONE_AT_A_TIME = ("tiltRight", "tiltLeft", "lightRight", "lightLeft", "home")   # the sheet: only one of these may be on
+# the receiving robot's light tilt came later: a robot without these numbers catches at Steady, as before
+OPTIONAL_KEYS = ("lightRight", "lightLeft", "atLightRight", "atLightLeft")
 
 AS_DEFAULTS = {
-    "statePollMs": 200,         # how often the robot's state signals (down / up) are read
     "outputCount": 16,          # outputs shown on the IO panel (1..count); a robot's own "count" wins
-    "pollMs": 100,              # how often the running move's done signal is read
+    "pollMs": 100,              # how often the robot's signals are read
     "ioPollMs": 500,            # how often the IO panel's outputs are read (BITS)
-    "moveTimeoutSeconds": 20,
-    "simpleMoveSeconds": 6,     # LOWER / RAISE without a done signal: counted as finished after this long
+    "moveTimeoutSeconds": 20,   # a tilt, or the way back to steady, may take this long
+    "cabinTimeoutSeconds": 60,  # the way into the cabin, or back out of it, may take this long
+    "simpleMoveSeconds": 6,     # with no Start video signal number: the film starts this long after Cabin call
+    "cabinSeconds": 33,         # how long a robot stays in the cabin after the video starts (a robot's own wins)
+    "rejoinSeconds": 5,         # a robot that was too slow is taken back this long after, once it stands at Steady
     "faultSignal": None,        # optional: a signal the robot keeps on while something is wrong (FAULT / CLEAR)
 }
 
@@ -568,108 +583,87 @@ def load_settings(path):
         else:
             robots[rid] = dict({"port": DEFAULT_ROBOT_PORT, "pretend": False, "protocol": "line"}, **r)
     cfg["robots"] = robots
-    # Kawasaki AS robots: every move listed, with no signal numbers until they are filled in
+    # Kawasaki AS robots: the sheet's signal numbers until the robot panel changes them
     a = cfg.get("asIo") or {}
-    moves = {k: {"start": None, "done": None} for k in MOVE_KEYS}
-    for k, m in (a.get("moves") or {}).items():
-        m = m or {}
-        moves[k] = {"start": whole(m.get("start")), "done": whole(m.get("done"))}
-    cfg["asIo"] = dict(AS_DEFAULTS, **a)
-    cfg["asIo"]["moves"] = moves
-    st = a.get("states") or {}
-    cfg["asIo"]["states"] = {k: whole(st.get(k)) for k in STATE_KEYS}
+    cfg["asIo"] = dict(AS_DEFAULTS, **{k: v for k, v in a.items() if k not in ("moves", "states", "statePollMs")})
+    sig = a.get("signals")
+    cfg["asIo"]["signals"] = ({k: whole(sig.get(k)) for k in SIGNAL_KEYS} if isinstance(sig, dict)
+                              else dict(SIGNAL_DEFAULT))
     return cfg
-
-
-def keys_for(index, n):
-    """the moves robot number `index` of `n` is ever sent: the first has no left neighbour, the last no right one"""
-    out = []
-    for k in MOVE_KEYS:
-        if k == "LEVEL":
-            continue                       # never sent by the brain
-        if index == 0 and " LEFT" in k and k != "TILT LEFT ROCK":
-            continue
-        if index == n - 1 and " RIGHT" in k and k != "TILT RIGHT ROCK":
-            continue
-        out.append(k)
-    return out
 
 
 def io_map(cfg, rid):
     """the signal numbers robot `rid` uses: its own where they are filled in, else the ones for all robots"""
-    a = cfg.get("asIo") or {}
-    own = ((cfg.get("robots") or {}).get(rid) or {}).get("io") or {}
-    pick = lambda o, c: o if is_sig(o) else (c if is_sig(c) else None)      # noqa: E731
-    moves = {}
-    for k in MOVE_KEYS:
-        c = (a.get("moves") or {}).get(k) or {}
-        o = (own.get("moves") or {}).get(k) or {}
-        moves[k] = {"start": pick(o.get("start"), c.get("start")), "done": pick(o.get("done"), c.get("done"))}
-    cs = a.get("states") or {}
-    os_ = own.get("states") or {}
-    states = {k: pick(os_.get(k), cs.get(k)) for k in STATE_KEYS}
-    if states["fault"] is None and is_sig(a.get("faultSignal")):
-        states["fault"] = a["faultSignal"]
-    return {"moves": moves, "states": states}
+    common = (cfg.get("asIo") or {}).get("signals") or {}
+    own = (((cfg.get("robots") or {}).get(rid) or {}).get("io") or {}).get("signals") or {}
+    return {k: own[k] if is_sig(own.get(k)) else (common[k] if is_sig(common.get(k)) else None) for k in SIGNAL_KEYS}
 
 
 def map_missing(cfg, rid):
-    """the moves of robot `rid` that have no start or no done signal yet"""
-    ids = list(cfg["robots"])
-    m = io_map(cfg, rid)["moves"]
-    return [k for k in keys_for(ids.index(rid), len(ids)) if m[k]["start"] is None or m[k]["done"] is None]
+    """the signals of robot `rid` that have no number yet"""
+    m = io_map(cfg, rid)
+    return [k for k in SIGNAL_KEYS if m[k] is None and k not in OPTIONAL_KEYS]
 
 
-def key_line(key, cfg):
-    """a signal-map key ("TILT LEFT QUICK") -> the move as the brain sends it ("TILT LEFT 17")"""
-    parts = key.split()
-    if parts[0] == "TILT":
-        deg = cfg["quickTiltDeg"] if "QUICK" in parts else cfg["rockDeg"] if "ROCK" in parts else cfg["normalTiltDeg"]
-        return "TILT %s %s" % (parts[1], num_text(deg))
-    return key
+def cabin_seconds(cfg, rid):
+    """how long robot `rid` stays in the cabin after its video has started"""
+    own = parse_float(((cfg.get("robots") or {}).get(rid) or {}).get("cabinSeconds"))
+    if finite(own) and own > 0:
+        return own
+    v = parse_float((cfg.get("asIo") or {}).get("cabinSeconds"))
+    return v if finite(v) and v > 0 else AS_DEFAULTS["cabinSeconds"]
 
 
 def validate_map(inp, cfg):
-    """check the signal numbers sent by the robot panel; returns (common, per robot, errors)"""
+    """check what the robot panel's IO map sends; returns (common, per robot, cabin seconds per robot, errors)"""
     errors = []
-
-    def number(v, what, settable):
-        if v is None or v == "":
-            return None
-        n = whole(v)
-        kind = signal_kind(n) if n is not None else "unknown"
-        if kind == "unknown":
-            errors.append("%s: %s is not a signal number (1-960, 1001-1960 or 2001-2960)" % (what, v))
-            return None
-        if settable and kind == "input":
-            errors.append("%s: %d is an input; this PC can only switch outputs (1-960) and internal signals "
-                          "(2001-2960)" % (what, n))
-            return None
-        return n
 
     def part(src, who):
         src = src if isinstance(src, dict) else {}
-        mv = src.get("moves") if isinstance(src.get("moves"), dict) else {}
-        st = src.get("states") if isinstance(src.get("states"), dict) else {}
-        moves = {}
-        for k in MOVE_KEYS:
-            m = mv.get(k) if isinstance(mv.get(k), dict) else {}
-            moves[k] = {"start": number(m.get("start"), "%s, %s, start" % (who, k), True),
-                        "done": number(m.get("done"), "%s, %s, done" % (who, k), False)}
-        states = {k: number(st.get(k), "%s, %s" % (who, k), False) for k in STATE_KEYS}
-        return {"moves": moves, "states": states}
+        out = {}
+        for k in SIGNAL_KEYS:
+            v = src.get(k)
+            what = "%s, %s" % (who, SIGNAL_NAME[k])
+            if v is None or v == "":
+                out[k] = None
+                continue
+            n = whole(v)
+            kind = signal_kind(n) if n is not None else "unknown"
+            if kind == "unknown":
+                errors.append("%s: %s is not a signal number (1-960, 1001-1960 or 2001-2960)" % (what, v))
+                n = None
+            elif k in SET_KEYS and kind == "input":
+                errors.append("%s: %d is an input; this PC can only switch outputs (1-960) and internal signals "
+                              "(2001-2960)" % (what, n))
+                n = None
+            out[k] = n
+        return out
 
     if not isinstance(inp, dict):
-        return None, None, ["no signal map sent"]
+        return None, None, None, ["no signal map sent"]
     common = part(inp.get("common"), "all robots")
-    robots = {}
+    robots, cabin = {}, {}
     src = inp.get("robots") if isinstance(inp.get("robots"), dict) else {}
+    secs = inp.get("cabinSeconds") if isinstance(inp.get("cabinSeconds"), dict) else {}
     for rid in cfg["robots"]:
         own = part(src.get(rid), rid)
         # only what is filled in is kept: an empty box means "as for all robots"
-        robots[rid] = {"moves": {k: m for k, m in own["moves"].items() if m["start"] is not None or m["done"] is not None},
-                       "states": {k: n for k, n in own["states"].items() if n is not None}}
-    return common, robots, errors
+        robots[rid] = {k: n for k, n in own.items() if n is not None}
+        used = {}
+        for k in SIGNAL_KEYS:
+            n = robots[rid].get(k, common[k])
+            if n is None:
+                continue
+            if n in used:
+                errors.append("%s: %s and %s both have number %d" % (rid, SIGNAL_NAME[used[n]], SIGNAL_NAME[k], n))
+            used[n] = k
+        if rid in secs and secs[rid] not in (None, ""):
+            v = parse_float(secs[rid])
+            if not finite(v) or not 1 <= v <= 600:
+                errors.append("%s: time in the cabin must be from 1 to 600 seconds" % rid)
+            else:
+                cabin[rid] = int(v) if float(v).is_integer() else v
+    return common, robots, cabin, list(dict.fromkeys(errors))
 
 
 def save_settings(path, cfg):
@@ -708,19 +702,16 @@ def validate_robots(inp, ids):
     return robots, errors
 
 
-def move_key(line, cfg):
-    """a brain move ("TILT RIGHT 17") -> its signal-map key ("TILT RIGHT QUICK")"""
+def move_parts(line, cfg):
+    """a brain move ("TILT RIGHT 17") -> (name, side, quick): ("TILT", "RIGHT", True)"""
     parts = str(line).strip().upper().split()
-    name, a1, a2 = (parts + ["", "", ""])[:3]
-    if name == "TILT":
-        deg = parse_float(a2)
-        normal = cfg.get("normalTiltDeg", 10)
-        if math.isnan(deg) or abs(deg - normal) < 0.01:
-            v = ""
-        else:
-            v = " QUICK" if deg > normal else " ROCK"
-        return "TILT %s%s" % (a1, v)
-    return " ".join(x for x in (name, a1, a2) if x)
+    name = parts[0] if parts else ""
+    side = parts[1] if len(parts) > 1 and parts[1] in ("LEFT", "RIGHT") else ""
+    quick = "QUICK" in parts
+    if name == "TILT" and len(parts) > 2:
+        deg = parse_float(parts[2])
+        quick = quick or (not math.isnan(deg) and deg > cfg.get("normalTiltDeg", 10) + 0.01)
+    return name, side, quick
 
 
 # ======================================================================
@@ -733,10 +724,19 @@ class AsRobotLink:
     the IO panel's commands, the phone remote, polling the outputs (BITS), and the game's moves.
 
     The game's side is like any other robot: moves go in with send(); HELLO, READY <MOVE>, ALIVE, FAULT and CLEAR come
-    back. Each move, one at a time, in the order received:
-        1. wait until `done` is off   2. switch `start` on   3. wait until `done` is on   4. switch `start` off: READY
-    A move with no signals set, or one that takes longer than asIo.moveTimeoutSeconds, reports FAULT: the robot leaves
-    the game until it is reconnected. The robot does not report its tilt: the brain uses the angle each move ends at.
+    back. The robot itself only knows the signals of the signal sheet (SIGNALS); each move, one at a time, in the
+    order received, is done with them:
+        TILT / THROW <side>      that side's Tilt on (Quick speed too for a fast pass); READY when the robot's Throw
+                                 signal for that side comes on. The tilt stays on until the next move.
+        DOCK / CATCH / BRAKE <side>   the receiving robot: that side's Light tilt on; READY when its Light tilted
+                                 signal comes on. (With LIFT - the throwing robot - or with no numbers for the
+                                 light tilt: as PARK.)
+        PARK, DOCK, BRAKE, CATCH, LEVEL    every Tilt and Quick speed off; READY when Steady is on.
+        WINDUP                   nothing to do: READY at once.
+        LOWER                    Cabin call on; READY when Start video comes on (the film starts then).
+        RAISE                    Cabin call off (the robot has usually done that itself); READY when Steady is on.
+    Only one of Tilt right, Tilt left, Light tilt right, Light tilt left and Go home is ever on. A signal with no number, or a move that takes too long,
+    reports FAULT: the robot leaves the game until it is reconnected.
     """
 
     def __init__(self, rid, addr, io, cfg, count=None):
@@ -750,16 +750,18 @@ class AsRobotLink:
         self.state = "connecting"       # connecting | connected | waiting | closed
         self.last_error = None
         self.retry = 1.0
-        self.move_fault = None          # why the game handshake failed (until reconnected)
+        self.move_fault = None          # why the game handshake failed (until reconnected, or back at steady)
+        self._late = 0.0                # a move took too long: when to look whether the robot is back at steady
         self.log = deque(maxlen=200)    # this robot's log, for the IO panel
         self._closed = False
         self._wake = threading.Event()
         self._jobs = queue.Queue()      # IO panel / phone commands: (fn, future)
         self._moves = deque()           # moves received, not started yet
         self._cur = None                # the move running now
-        self._done_wait = 0.0
         self._sig_fault = False
-        self.states = {}                # the robot's state signals as last read: down / up -> True | False | None
+        self.home = False               # Go home is held on (robot panel)
+        self.sig = {}                   # the signals as last read: key -> True | False | None
+        self._away = "?"                # what the brain was last told (STATE DOWN)
         self._answer_at = 0.0           # when the controller last gave a real answer (it is alive)
         self._cache = {}
         self._cache_lock = threading.Lock()
@@ -815,17 +817,39 @@ class AsRobotLink:
             return v
         return self._job(run)
 
-    def halt(self):
-        """Stop all: forget the moves not started yet and switch every start signal off"""
+    def halt(self, home=None):
+        """
+        Stop all: forget the moves not started yet; both Tilts and Quick speed go off (the robot waits at steady).
+        home True / False also switches Go home on / off. Cabin call is left alone: a robot in a cabin finishes there.
+        """
         self._moves.clear()
+        if home is not None:
+            self.home = bool(home)
 
         def run(c):
             self._cur = None
-            self._done_wait = 0.0
-            self._reset_starts(c)
-            self._logln("STOP: moves cancelled, start signals off")
+            self._commands_off(c, also_home=home is not None)
+            if home:
+                self._set(c, "home", True)
+            self._logln("STOP: moves cancelled, tilt off%s" % (
+                "" if home is None else ", Go home on" if home else ", Go home off"))
         if self.state == "connected":
             self._job(run)
+
+    def set_key(self, key, on):
+        """one signal by hand (robot panel, only while stopped). Of Tilt right, Tilt left and Go home only one is on"""
+        def run(c):
+            if key not in SET_KEYS:
+                raise ValueError("%s is switched by the robot, not by this PC" % SIGNAL_NAME.get(key, key))
+            if io_map(self.cfg, self.id)[key] is None:
+                raise ValueError("%s has no number yet (IO map)" % SIGNAL_NAME[key])
+            if on and key in ONE_AT_A_TIME:
+                for other in ONE_AT_A_TIME:
+                    if other != key:
+                        self._set(c, other, False)
+            self._set(c, key, on)
+            self._logln("by hand: %s %s" % (SIGNAL_NAME[key], "ON" if on else "OFF"))
+        return self._job(run)
 
     def all_off(self):
         def run(c):
@@ -934,27 +958,29 @@ class AsRobotLink:
         self.last_error = None
         self.retry = 1.0
         self.move_fault = None
+        self._late = 0.0
         self._sig_fault = False
-        self._done_wait = 0.0
         self._answer_at = time.time()
         self._logln("connected %s:%d" % (self.host, self.port))
+        self.sig = {}
+        self._away = "?"
+        self._commands_off(c, also_home=not self.home)
+        if self.home:
+            self._set(c, "home", True)             # Go home is still pressed on the robot panel
+        self._read_signals(c)                      # the brain hears where the robot is before it hears HELLO
         self._emit("HELLO")
         self._emit("CLEAR")
-        self._reset_starts(c)
-        self.states = {}
         last_io = 0.0
         last_alive = 0.0
-        last_state = 0.0
         while not self._closed:
             t0 = time.time()
             self._run_jobs(c)
+            self._read_signals(c)
             self._step_move(c)
-            sig = io_map(self.cfg, self.id)["states"]
-            if is_sig(sig["fault"]):
-                self._check_fault(c, sig["fault"])
-            if time.time() - last_state >= self.asio["statePollMs"] / 1000.0:
-                self._read_states(c, sig)
-                last_state = time.time()
+            self._rejoin()
+            fault = (self.cfg.get("asIo") or {}).get("faultSignal")
+            if is_sig(fault):
+                self._check_fault(c, fault)
             if time.time() - last_io >= self.asio["ioPollMs"] / 1000.0:
                 self._poll(c)
                 last_io = time.time()
@@ -991,109 +1017,139 @@ class AsRobotLink:
             self._answer_at = time.time()
         self._update_cache(block)
 
-    def _read_states(self, c, sig):
-        """the robot's own word on where it is (down in the tunnel / up above it): told to the brain when it changes"""
-        for k in ("down", "up"):
-            v = self._read(c, sig[k]) if is_sig(sig[k]) else None
-            if v != self.states.get(k, "?"):
-                self.states[k] = v
-                self._emit("STATE %s %s" % (k.upper(), "?" if v is None else int(v)))
+    def _set(self, c, key, on, force=True):
+        """switch one of this PC's signals; False if it has no number (nothing sent). force False: only if it differs"""
+        n = io_map(self.cfg, self.id)[key]
+        if not is_sig(n):
+            return False
+        if not force and self.sig.get(key) is bool(on):
+            return True
+        c.set_output(n, on)
+        self.sig[key] = bool(on)
+        return True
 
-    def _reset_starts(self, c):
-        """every move's start signal off: nothing left switched on from before"""
-        starts = sorted({m["start"] for m in io_map(self.cfg, self.id)["moves"].values() if is_sig(m["start"])})
-        for n in starts:
+    def _commands_off(self, c, also_home=False):
+        """both Tilts and Quick speed off (and Go home): the robot waits at steady. Cabin call is never touched here"""
+        for key in ("tiltRight", "tiltLeft", "lightRight", "lightLeft", "quick") + (("home",) if also_home else ()):
             try:
-                c.set_output(n, False)
+                self._set(c, key, False, force=key not in OPTIONAL_KEYS)
             except SignalError as e:
-                self._logln("start signal %d cannot be switched: %s" % (n, e))
+                self._logln("%s cannot be switched: %s" % (SIGNAL_NAME[key], e))
+
+    def _read_signals(self, c):
+        """read the signals (numbers next to each other in one BITS question) and tell the brain what changed"""
+        m = io_map(self.cfg, self.id)
+        nums = sorted({n for n in m.values() if is_sig(n)})
+        vals = {}
+        i = 0
+        while i < len(nums):
+            j = i
+            while j + 1 < len(nums) and nums[j + 1] - nums[i] < 16:
+                j += 1
+            vals.update(c.read_block(nums[i], nums[j] - nums[i] + 1))
+            i = j + 1
+        if any(v is not None for v in vals.values()):
+            self._answer_at = time.time()
+        self.sig = {k: vals.get(m[k]) if is_sig(m[k]) else None for k in SIGNAL_KEYS}
+        # not a robot to pass the ball to: it is called into its cabin, or sent home
+        gone = [self.sig[k] for k in ("cabin", "home", "atHome")]
+        away = True if any(v is True for v in gone) else (None if all(v is None for v in gone) else False)
+        if away != self._away:
+            self._away = away
+            self._emit("STATE DOWN %s" % ("?" if away is None else int(away)))
 
     def _step_move(self, c):
-        timeout = float(self.asio["moveTimeoutSeconds"])
         cur = self._cur
-        if cur and cur.get("until"):
-            # a simple move (no done signal): finished when its time is over
-            if time.time() >= cur["until"]:
-                if cur["start"] and not cur["hold"]:
-                    c.set_output(cur["start"], False)
-                self._cur = None
-                self._logln("move %s: time over, counted as done" % cur["key"])
-                self._emit("READY %s" % cur["name"])
-            return
         if cur:
-            if self._read(c, cur["done"]) is True:
-                c.set_output(cur["start"], False)
+            if cur["done"]():
                 self._cur = None
-                self._logln("move %s done" % cur["key"])
+                self._logln("move %s done (%.1f s)" % (cur["key"], time.time() - cur["at"]))
                 self._emit("READY %s" % cur["name"])
-            elif time.time() - cur["at"] > timeout:
-                c.set_output(cur["start"], False)
+            elif time.time() - cur["at"] > cur["timeout"]:
                 self._cur = None
-                self._fault("%s: no done signal (%d) within %s s" % (cur["key"], cur["done"], num_text(timeout)))
+                if cur["name"] == "LOWER":
+                    # the film is not held back by a missing signal: the visitor is waiting
+                    self._logln("move LOWER: no Start video signal within %s s, the film starts anyway"
+                                % num_text(cur["timeout"]))
+                    self._emit("READY LOWER")
+                    return
+                self._commands_off(c)
+                self._fault("%s: %s within %s s" % (cur["key"], cur["why"], num_text(cur["timeout"])))
+                self._late = time.time() + float(self.asio["rejoinSeconds"])
             return
         if not self._moves:
             return
-        key = move_key(self._moves[0], self.cfg)
-        m = io_map(self.cfg, self.id)["moves"].get(key)
-        if key in ("LOWER", "RAISE") and self._simple_move(c, key):
-            return
-        if not m or not is_sig(m.get("start")) or not is_sig(m.get("done")):
-            self._fault('no signals set for move "%s" (robot panel, IO map)' % key)
-            return
-        # the robot must have finished with the previous move (done back off) before the next one starts
-        if self._read(c, m["done"]) is not False:
-            if not self._done_wait:
-                self._done_wait = time.time()
-            elif time.time() - self._done_wait > timeout:
-                self._fault("%s: done signal %d stays on" % (key, m["done"]))
-            return
-        self._done_wait = 0.0
-        self._moves.popleft()
+        line = self._moves.popleft()
+        name, side, quick = move_parts(line, self.cfg)
+        key = " ".join(x for x in (name, side, "QUICK" if quick else "") if x)
+        m = io_map(self.cfg, self.id)
+        a = self.asio
+        need, done, why, timeout = [], None, "", float(a["moveTimeoutSeconds"])
+        sig = lambda k: self.sig.get(k) is True                       # noqa: E731
         try:
-            st = c.set_output(m["start"], True)
-        except SignalError as e:
-            self._fault("%s: %s" % (key, e))
-            return
-        if st is False:
-            self._fault("%s: start signal %d did not switch on" % (key, m["start"]))
-            return
-        self._cur = {"key": key, "name": key.split(" ")[0], "start": m["start"], "done": m["done"], "at": time.time()}
-        self._logln("move %s: start %d on" % (key, m["start"]))
-
-    def _simple_move(self, c, key):
-        """
-        Coming down and going up for a robot whose LOWER has a start signal but no done signal (only that one output is
-        known). LOWER: the start signal goes on and STAYS on while the monitor is down. RAISE: that signal goes off
-        (and RAISE's own start, if it has one, goes on for the move). Each is counted as finished after
-        asIo.simpleMoveSeconds. True = handled here.
-        """
-        moves = io_map(self.cfg, self.id)["moves"]
-        low, m = moves["LOWER"], moves[key]
-        if not is_sig(low["start"]) or is_sig(low["done"]):
-            return False                           # LOWER has both numbers (the normal handshake), or none (a fault)
-        if key == "RAISE" and is_sig(m["start"]) and is_sig(m["done"]):
-            c.set_output(low["start"], False)      # down signal off, then RAISE with its own handshake
-            self._logln("signal %d off (monitor no longer held down)" % low["start"])
-            return False
-        seconds = float(self.asio.get("simpleMoveSeconds") or 6)
-        self._moves.popleft()
-        try:
-            if key == "LOWER":
-                c.set_output(low["start"], True)
-                self._logln("move LOWER: signal %d on, stays on while the monitor is down" % low["start"])
-                start, hold = low["start"], True
+            if name in ("TILT", "THROW") and side:
+                tilt, other, throw = (("tiltRight", "tiltLeft", "throwRight") if side == "RIGHT"
+                                      else ("tiltLeft", "tiltRight", "throwLeft"))
+                need = [tilt, other, throw] + (["quick"] if quick else [])
+                if not [k for k in need if m[k] is None]:
+                    self._set(c, other, False, force=False)
+                    self._set(c, "lightRight", False, force=False)
+                    self._set(c, "lightLeft", False, force=False)
+                    self._set(c, "home", False, force=False)
+                    self._set(c, "quick", quick, force=False)
+                    self._set(c, tilt, True)
+                    done, why = (lambda: sig(throw)), "no %s signal (%d)" % (SIGNAL_NAME[throw], m[throw])
+            elif (name in ("DOCK", "BRAKE", "CATCH") and side and "LIFT" not in str(line).upper().split()
+                  and m["lightRight" if side == "RIGHT" else "lightLeft"] is not None
+                  and m["atLightRight" if side == "RIGHT" else "atLightLeft"] is not None):
+                # the receiving robot: a light tilt towards the robot that throws; READY when it is reached
+                light, other, reached = (("lightRight", "lightLeft", "atLightRight") if side == "RIGHT"
+                                         else ("lightLeft", "lightRight", "atLightLeft"))
+                for k in ("tiltRight", "tiltLeft", other, "home", "quick"):
+                    self._set(c, k, False, force=False)
+                self._set(c, light, True, force=False)
+                done, why = (lambda: sig(reached)), "no %s signal (%d)" % (SIGNAL_NAME[reached], m[reached])
+            elif name in ("PARK", "LEVEL", "DOCK", "BRAKE", "CATCH"):
+                need = ["tiltRight", "tiltLeft", "steady"]
+                if not [k for k in need if m[k] is None]:
+                    self._commands_off(c)
+                    done, why = (lambda: sig("steady")), "no Steady signal (%d)" % m["steady"]
+            elif name == "WINDUP":
+                done = lambda: True                                    # noqa: E731
+            elif name == "LOWER":
+                need = ["cabin"]
+                if m["cabin"] is not None:
+                    self._commands_off(c)
+                    self._set(c, "cabin", True)
+                    if m["video"] is None:
+                        until = time.time() + float(a.get("simpleMoveSeconds") or 6)
+                        done = lambda: time.time() >= until            # noqa: E731
+                        timeout = math.inf
+                    else:
+                        done, timeout = (lambda: sig("video")), float(a["cabinTimeoutSeconds"])
+            elif name == "RAISE":
+                need = ["cabin"]
+                if m["cabin"] is not None:
+                    self._set(c, "cabin", False)
+                    if m["steady"] is None:
+                        until = time.time() + float(a.get("simpleMoveSeconds") or 6)
+                        done = lambda: time.time() >= until            # noqa: E731
+                        timeout = math.inf
+                    else:
+                        done = lambda: sig("steady") and not sig("cabin")      # noqa: E731
+                        why, timeout = "not back at steady", float(a["cabinTimeoutSeconds"])
             else:
-                c.set_output(low["start"], False)
-                self._logln("move RAISE: signal %d off" % low["start"])
-                start, hold = (m["start"] if is_sig(m["start"]) else None), False
-                if start:
-                    c.set_output(start, True)
+                self._fault('unknown move "%s"' % line)
+                return
         except SignalError as e:
             self._fault("%s: %s" % (key, e))
-            return True
-        self._cur = {"key": key, "name": key, "start": start, "done": None, "at": time.time(),
-                     "until": time.time() + seconds, "hold": hold}
-        return True
+            return
+        missing = [SIGNAL_NAME[k] for k in need if m[k] is None]
+        if missing:
+            self._fault('%s: no number for %s (robot panel, IO map)' % (key, ", ".join(missing)))
+            return
+        self._cur = {"key": key, "name": name, "done": done, "why": why, "at": time.time(), "timeout": timeout}
+        self._logln("move %s started" % key)
 
     def _check_fault(self, c, n):
         on = self._read(c, n) is True
@@ -1107,10 +1163,21 @@ class AsRobotLink:
             self._logln("fault signal %d is off" % n)
             self._emit("CLEAR")
 
+    def _rejoin(self):
+        """a robot that was only too slow comes back by itself, once it stands at Steady again"""
+        if not (self.move_fault and self._late and time.time() >= self._late):
+            return
+        if self.sig.get("steady") is True:
+            self.move_fault = None
+            self._late = 0.0
+            self._logln("back at Steady: rejoins the game")
+            if not self._sig_fault:
+                self._emit("CLEAR")
+
     def _fault(self, why):
+        self._late = 0.0
         self.move_fault = why
         self._moves.clear()
-        self._done_wait = 0.0
         self._logln("FAULT: %s" % why)
         self._emit("FAULT")
 
@@ -1404,6 +1471,7 @@ class Brain:
         self.dir = 1
         self.words = {}                     # screen index -> 'effica' | 'nebula'
         self.logoT = 0.0
+        self.logo_was_on = False
         self.pass_ = None
         self.solo = False
         self.time = 0.0
@@ -1606,11 +1674,20 @@ class Brain:
         self.note("%s: visitor button pressed" % rid)
         return {"ok": True}
 
-    def video_done(self, rid):
+    def cabin_time(self, r):
+        """a Kawasaki robot stays in its cabin for a set time after the video starts; 0 = until the film's end is told"""
+        c = self.cfg["robots"].get(r.id)
+        if isinstance(c, dict) and not c.get("pretend") and c.get("protocol") == "as":
+            return cabin_seconds(self.cfg, r.id)
+        return 0
+
+    def video_done(self, rid, timed=False):
         """the phase video on this screen has finished: take the monitor back up"""
         r = self.robot(rid) if isinstance(rid, str) else None
         if not r or r.mode != "video":
             return False
+        if not timed and self.cabin_time(r) > 0:
+            return False                    # this robot goes up when its time in the cabin is over, not before
         r.mode = "raise"
         self.cmd(r, "RAISE")
         self.note("%s: video finished, monitor going up" % rid)
@@ -1622,6 +1699,7 @@ class Brain:
         if r.mode == "starting" and name == "PARK" and not self.busy(r):
             r.mode = "game"
             self.note("%s: in Park, joins the game" % r.id)
+            self.moved(r)                   # the app hears it: this monitor is up, Start may be pressed
             self.restore_parked_ball(r)
         elif r.mode == "lower" and name == "LOWER":
             r.mode = "video"
@@ -1691,7 +1769,32 @@ class Brain:
             self.ball = self.held(best, 0.0, 0.0)
             self.note("Ball moved to %s" % self.ids[best])
 
+    # ---- BALL-STAYS-ON (settings.json "ballStaysOn": "M1"; null or removed = the normal game on all robots) ----
+    def pinned(self):
+        """the index of the one robot the ball stays on, or None: the normal game"""
+        rid = self.cfg.get("ballStaysOn")
+        return self.ids.index(rid) if rid in self.ids else None
+
+    def pin_ball(self):
+        """the ball is only ever on the pinned robot's screen: there while it is up, put away while it is not"""
+        i = self.pinned()
+        if i is None or not self.started:
+            return
+        r, b = self.robots[i], self.ball
+        on_it = b.mode == "held" and b.at == i
+        if self.playable(r):
+            if not on_it:
+                self.pass_ = None
+                self.ball = self.held(i, 0.0, 0.0)
+                self.note("Ball stays on %s" % r.id)
+        elif b.mode in ("held", "flight", "stowed") and not on_it:
+            self.pass_ = None
+            self.ball = NS(mode="parked")
+    # ---- end of BALL-STAYS-ON ----
+
     def next_game(self, frm, d):
+        if self.pinned() is not None:
+            return -1                               # BALL-STAYS-ON: nobody to pass to, the robot rocks the ball alone
         j = frm + d
         while 0 <= j < len(self.robots):
             if self.playable(self.robots[j]):
@@ -1706,6 +1809,7 @@ class Brain:
             return
         self.health()
         self.start_up()
+        self.pin_ball()
         self.visitors()
         self.videos(dt)
         self.move_ball(dt)
@@ -1727,8 +1831,8 @@ class Brain:
 
     def logo_show(self):
         """every monitor up (no visitor at any cabinet): the screens play only the effica / nebula animation"""
-        if not self.cfg.get("logoWhenAllUp") or not self.started:
-            return False
+        if not self.cfg.get("logoWhenAllUp") or not self.started or self.pinned() is not None:
+            return False                            # (BALL-STAYS-ON: the ball is never put away for the logo)
         return not any(r.req or r.mode in ("lower", "video", "raise") for r in self.robots)
 
     def standby_show(self):
@@ -1736,8 +1840,19 @@ class Brain:
         return (self.ball.mode in ("none", "parked") and any(r.mode == "standby" for r in self.robots)
                 and not any(r.mode in ("game", "starting") for r in self.robots))
 
+    def logo_on(self):
+        """the screens play the logo animation now; in the ball game no screen shows a letter"""
+        return self.ball.mode == "stowed" or self.standby_show()
+
     def logo_show_step(self, dt):
         b = self.ball
+        on = self.logo_on()
+        if on and not self.logo_was_on:
+            # the logo animation starts on empty screens (the ball game leaves no letters behind)
+            for i in range(len(self.robots)):
+                self.words[i] = None
+            self.logoT = 0.0
+        self.logo_was_on = on
         if b.mode == "stowed" and not self.logo_show():
             # a monitor is coming down: the ball comes back on the nearest monitor that is up
             best = -1
@@ -1865,7 +1980,11 @@ class Brain:
             if r.mode != "video":
                 continue
             r.videoT += dt
-            if self.auto_video_end and test > 0 and r.videoT >= test:
+            stay = self.cabin_time(r)
+            if stay > 0:
+                if r.videoT >= stay:
+                    self.video_done(r.id, timed=True)
+            elif self.auto_video_end and test > 0 and r.videoT >= test:
                 self.video_done(r.id)
 
     def move_ball(self, dt):
@@ -1954,7 +2073,7 @@ class Brain:
             if not self.busy(tr) and (h.hurry or not self.busy(h)):
                 # the swing: the ball rides the screen and leaves when the robot reports the swing is done (release)
                 p.thrown = True
-                self.cmd(h, "THROW", dir_name(p.d))
+                self.cmd(h, "THROW", dir_name(p.d), *(["QUICK"] if h.hurry else []))
                 self.note("%s: READY to catch; %s swings%s" % (tr.id, h.id, " (quick)" if h.hurry else ""))
 
     def release(self, p):
@@ -2053,11 +2172,12 @@ class Brain:
         """what every screen shows now; ball positions in metres from the screen's centre (x) and bottom edge (y)"""
         out = {}
         p = self.pass_
+        logo = self.logo_on()
         for r in self.robots:
             s = self.screen_mode(r)
             s["balls"] = []
             s["glow"] = dir_name(p.d) if p and p.frm == r.i else None
-            s["word"] = self.words.get(r.i)
+            s["word"] = self.words.get(r.i) if logo else None     # letters only in the logo animation
             out[r.id] = s
         b = self.ball
 
@@ -2080,7 +2200,7 @@ class Brain:
             Y = (1 - u) ** 2 * BALL_R + 2 * (1 - u) * u * cy + u * u * BALL_R
             put(b.frm, X, Y, b.spin)
             put(b.to, X - ex, Y, b.spin)
-        return {"t": round(self.time, 4), "show": "logo" if b.mode == "stowed" or self.standby_show() else "game",
+        return {"t": round(self.time, 4), "show": "logo" if logo else "game",
                 "geo": {"w": SCREEN_W, "h": SCREEN_H, "r": BALL_R}, "screens": out}
 
     def status(self):
@@ -2256,6 +2376,7 @@ class ShowController:
                            event=lambda rid, pos: self.to_backends({"type": "robot", "screen": rid, "pos": pos}))
         self.pretend = PretendRobots(self.cfg, self.brain.robot_line)
         self.stopped = False
+        self.home = False                   # Go home (robot panel): every robot is held at its home position
         self.phones_on = False              # "Start phone server" (robot panel): the staff phone page works only then
         self.pin_fails = deque(maxlen=8)    # when wrong PINs were tried
         pin = self.cfg.get("panelPin")
@@ -2267,17 +2388,17 @@ class ShowController:
 
     # ------------------------------------------------------------------ robots
     def refresh_blocked(self):
-        """a real Kawasaki AS robot plays only when every move it can be sent has its signal numbers"""
+        """a real Kawasaki AS robot plays only when every signal of the sheet has its number"""
         blocked = {}
         for rid, r in self.cfg["robots"].items():
             if r.get("pretend") or r.get("protocol") != "as":
                 continue
             n = len(map_missing(self.cfg, rid))
             if n:
-                blocked[rid] = "IO map: %d move%s not filled in" % (n, "" if n == 1 else "s")
+                blocked[rid] = "IO map: %d signal%s not filled in" % (n, "" if n == 1 else "s")
         self.brain.blocked = blocked
         # with a signal for coming down, such a robot still comes down for a visitor (Start); it plays no ball game
-        self.brain.lower_only = {rid for rid in blocked if io_map(self.cfg, rid)["moves"]["LOWER"]["start"] is not None}
+        self.brain.lower_only = {rid for rid in blocked if io_map(self.cfg, rid)["cabin"] is not None}
 
     def _to_robot(self, rid, line):
         if self.stopped:
@@ -2317,6 +2438,7 @@ class ShowController:
         io = self._io_for(rid, holder)
         if r.get("protocol") == "as":
             link = AsRobotLink(rid, r, io, self.cfg, r.get("count"))
+            link.home = self.home
         else:
             link = LineLink(rid, r, io)
         holder[0] = link
@@ -2352,7 +2474,7 @@ class ShowController:
         for rid in changed:
             self.disconnect(rid)
         for rid in list(self.cfg["robots"]):
-            keep = {k: v for k, v in self.cfg["robots"][rid].items() if k in ("count", "io")}
+            keep = {k: v for k, v in self.cfg["robots"][rid].items() if k in ("count", "io", "cabinSeconds")}
             self.cfg["robots"][rid] = dict(nxt[rid], **keep)
         save_settings(self.settings_path, self.cfg)
         self.refresh_blocked()
@@ -2383,90 +2505,88 @@ class ShowController:
         ids = list(self.cfg["robots"])
         a = self.cfg["asIo"]
         robots = {}
-        for i, rid in enumerate(ids):
+        for rid in ids:
             r = self.cfg["robots"][rid]
             link = self.links.get(rid)
             is_as = isinstance(link, AsRobotLink)
             uses_map = not r.get("pretend") and r.get("protocol") == "as"
             robots[rid] = {
                 "ip": r["ip"], "port": r["port"], "pretend": bool(r.get("pretend")), "protocol": r.get("protocol", "line"),
-                "link": self.link_info(rid), "keys": keys_for(i, len(ids)), "usesMap": uses_map,
-                "missing": map_missing(self.cfg, rid),
-                "signals": dict(link.states, fault=link._sig_fault) if is_as else {},
+                "link": self.link_info(rid), "usesMap": uses_map,
+                "missing": [SIGNAL_NAME[k] for k in map_missing(self.cfg, rid)],
+                "numbers": io_map(self.cfg, rid),
+                "signals": dict(link.sig) if is_as else {},
+                "cabinSeconds": cabin_seconds(self.cfg, rid),
                 "log": list(link.log)[-30:] if is_as else [],
             }
         return {
             "stopped": self.stopped,
+            "home": self.home,
             "phones": self.phones_state(),
             "status": self.brain.status(),
-            "moveKeys": [k for k in MOVE_KEYS if k != "LEVEL"],
-            "stateKeys": STATE_KEYS,
-            "map": {"common": {"moves": {k: a["moves"][k] for k in MOVE_KEYS}, "states": dict(a["states"])},
-                    "robots": {rid: self.cfg["robots"][rid].get("io") or {"moves": {}, "states": {}} for rid in ids}},
+            "signalKeys": [{"key": k, "name": name, "who": who} for k, name, who, _ in SIGNALS],
+            "map": {"common": {k: a["signals"].get(k) for k in SIGNAL_KEYS},
+                    "robots": {rid: (self.cfg["robots"][rid].get("io") or {}).get("signals") or {} for rid in ids}},
             "robots": robots,
         }
 
-    def apply_map(self, common, robots):
-        a = self.cfg["asIo"]
-        a["moves"] = common["moves"]
-        a["states"] = common["states"]
+    def apply_map(self, common, robots, cabin):
+        self.cfg["asIo"]["signals"] = common
         for rid, own in robots.items():
-            if own["moves"] or own["states"]:
-                self.cfg["robots"][rid]["io"] = own
+            if own:
+                self.cfg["robots"][rid]["io"] = {"signals": own}
             else:
                 self.cfg["robots"][rid].pop("io", None)
+        for rid, v in cabin.items():
+            self.cfg["robots"][rid]["cabinSeconds"] = v
         save_settings(self.settings_path, self.cfg)
         self.refresh_blocked()
         log("Robot panel: IO map saved")
-        # a robot that stopped on a move without numbers gets a fresh start with the new ones
+        # a robot that stopped on a signal without a number gets a fresh start with the new ones
         for rid, link in list(self.links.items()):
             if isinstance(link, AsRobotLink) and link.move_fault:
                 self.disconnect(rid)
                 self.connect(rid)
 
-    def stop_all(self):
-        """Stop all: the brain sends nothing more, moves not started are forgotten, every start signal goes off"""
+    def stop_all(self, home=None):
+        """
+        Stop all: the brain sends nothing more, moves not started are forgotten, both Tilts and Quick speed go off.
+        home True: Go home is switched on at every robot as well (they go to the home safe position and stay there).
+        """
         self.stopped = True
         self.brain.stopped = True
-        self.brain.note("STOP ALL pressed: nothing is sent to the robots")
+        if home is not None:
+            self.home = bool(home)
+        self.brain.note("GO HOME pressed: every robot goes to its home position" if home
+                        else "STOP ALL pressed: nothing is sent to the robots")
         for link in self.links.values():
             if isinstance(link, AsRobotLink):
-                link.halt()
+                link.halt(home)
 
     def start_again(self):
-        """after Stop all: every robot is connected afresh, goes to Park and the game starts again"""
+        """after Stop all / Go home: every robot is connected afresh (Go home off), goes to steady and the game starts"""
         self.stopped = False
+        self.home = False
         self.brain.reset()
         self.brain.stopped = False
-        self.brain.note("Started again: robots go to Park")
+        self.brain.note("Started again: robots go to steady")
         for rid in list(self.links):
             self.disconnect(rid)
             self.connect(rid)
 
-    def test_move(self, rid, key):
-        """one move on one robot, from the IO map's Test button (only while stopped)"""
+    async def set_by_hand(self, rid, key, on):
+        """one signal on one robot, from the panel's action buttons (only while stopped)"""
         if rid not in self.cfg["robots"]:
             raise ValueError("unknown robot")
-        if key not in MOVE_KEYS:
-            raise ValueError("unknown move")
+        if key not in SET_KEYS:
+            raise ValueError("unknown signal, or one the robot switches itself")
         if not self.stopped:
-            raise ValueError("Press Stop all first: a test move is only sent while the game is stopped.")
-        line = key_line(key, self.cfg)
-        if self.pretend.has(rid):
-            self.pretend.command(rid, line)
-            return
+            raise ValueError("Press Stop all first: a signal is only switched by hand while the game is stopped.")
         link = self.links.get(rid)
-        info = link.info() if link else {"state": "closed", "error": None}
-        if info["state"] != "connected":
+        if not isinstance(link, AsRobotLink) or link.info()["state"] != "connected":
             raise ValueError("%s is not connected" % rid)
-        if isinstance(link, AsRobotLink):
-            if link.move_fault:
-                raise ValueError("%s stopped on a fault (%s): press Reconnect first" % (rid, link.move_fault))
-            m = io_map(self.cfg, rid)["moves"][key]
-            if m["start"] is None or m["done"] is None:
-                raise ValueError("%s: this move has no start or no done number yet (save the map first)" % key)
-        link.send(line)
-        log("Robot panel: test %s on %s" % (key, rid))
+        await asyncio.wait_for(asyncio.wrap_future(link.set_key(key, bool(on))), 10)
+        log("Robot panel: %s %s on %s" % (SIGNAL_NAME[key], "ON" if on else "OFF", rid))
 
     async def panel(self, method, p, b, headers):
         ok = self.pin_ok(headers)
@@ -2477,17 +2597,21 @@ class ShowController:
         if method != "POST":
             return 404, "text/plain", b"not found"
         if p == "map":
-            common, robots, errors = validate_map(b(), self.cfg)
+            common, robots, cabin, errors = validate_map(b(), self.cfg)
             if errors:
                 return self.json(400, {"errors": errors})
-            self.apply_map(common, robots)
+            self.apply_map(common, robots, cabin)
         elif p == "stop":
             if b().get("on"):
                 self.stop_all()
             elif self.stopped:
                 self.start_again()
-        elif p == "test":
-            self.test_move(b().get("robot"), b().get("key"))
+        elif p == "home":
+            self.stop_all(home=True)
+        elif p == "signal":
+            m = b()
+            await self.set_by_hand(m.get("robot"), m.get("key"), m.get("on"))
+            await asyncio.sleep(0.25)              # the answer shows the signal as the robot now has it
         elif p == "phones":
             self.phones_on = bool(b().get("on"))
             log("Robot panel: phone server %s" % ("started" if self.phones_on else "stopped"))
@@ -2960,8 +3084,8 @@ STATUS_HTML = r"""<!DOCTYPE html>
   <div class="msg" id="saveMsg"></div>
   <div class="note">Each robot controller listens on its IP and port; this PC connects to it over the LAN.
     “Robot program”: the robot runs the tunnel program (moves as text, normally port 10000).
-    “Kawasaki AS”: this PC drives the robot through its AS terminal (telnet, normally port 23) by switching the signals
-    filled in on the robot panel (IO map).</div>
+    “Kawasaki AS”: this PC drives the robot through its AS terminal (telnet, normally port 23) with the signals
+    of the robot panel's IO map.</div>
 
   <h2>Robot IO (Kawasaki AS)</h2>
   <div class="panel">

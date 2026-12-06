@@ -35,6 +35,18 @@ export const ScreenMonitor: React.FC<{ client: ShowClient; admin?: boolean }> = 
       </div>
       <div className="flex items-center justify-between text-[11px] font-mono text-nebula-coolgrey">
         <span>{up}/{stations.length} online · {stations.filter((s) => s.owner).length} in use</span>
+        <label className="inline-flex items-center gap-1.5">
+          Next visitor starts Phase 1 when the one ahead reaches
+          <select
+            disabled={busy || !admin}
+            value={(client.snap as any)?.entry_phase ?? 5}
+            onChange={(e) => run(() => client.setEntryPhase(Number(e.target.value)))}
+            className="bg-nebula-plum/50 border border-nebula-crimson/40 rounded px-1.5 py-1 text-white"
+            data-testid="monitor-entry-phase"
+          >
+            {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n === 1 ? 'No waiting' : `Phase ${n}`}</option>)}
+          </select>
+        </label>
         <button
           disabled={busy || !admin || !stations.some((s) => s.owner)}
           onClick={() => window.confirm('Reset ALL five stations? Every visitor on them becomes "Interrupted" (recoverable from the visitor list).') && run(() => client.resetAll())}

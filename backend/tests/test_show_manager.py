@@ -187,6 +187,49 @@ def test_scenario_a_two_visitors_on_two_stations(m, clock):
     run(go())
 
 
+def test_phase_1_opens_when_the_visitor_ahead_reaches_the_entry_phase(m, clock, tmp_path):
+    """Nobody (scheduler, employee, admin's Start anyway) starts Phase 1 for the next visitor until the visitor ahead
+    has reached the entry phase; the admin can change that phase, and it is kept over a restart."""
+    async def go():
+        with pytest.raises(sm.ShowForbidden):
+            await m.set_entry_phase(3, E1)  # not an employee's setting
+        with pytest.raises(sm.ShowError):
+            await m.set_entry_phase(9, ADMIN)
+        await m.set_entry_phase(3, ADMIN)
+        assert m.snapshot()["entry_phase"] == 3
+        await introduce(m, clock, "cri", "CRI", E1)
+        await introduce(m, clock, "thr", "Thriveni", E2)  # CRI is on Phase 1 or 2 by now
+        assert where(m)[1] != "Thriveni" and m.sessions["thr"]["state"] == sm.WAITING
+        while m.sessions["cri"].get("station") != 2:
+            await tick(m, clock, 1)
+        assert where(m)[1] is None, "PC1 is free, and still not given"
+        assert "reaches Phase 3" in m.snapshot()["stations"][0]["blocked"]
+        with pytest.raises(sm.ShowConflict):
+            await m.play("thr", ADMIN, True)  # not even the admin's Start anyway
+        assert m.sessions["thr"]["state"] == sm.WAITING
+        while m.sessions["cri"].get("station") != 3:
+            await tick(m, clock, 1)
+        await tick(m, clock, 0)
+        assert where(m)[1] == "Thriveni", "CRI reached Phase 3: Phase 1 opens by itself"
+        assert ShowManager(storage_dir=str(tmp_path)).entry_phase == 3
+
+    run(go())
+
+
+def test_changing_the_entry_phase_lets_the_waiting_visitor_in(m, clock):
+    async def go():
+        await m.set_entry_phase(6, ADMIN)
+        await introduce(m, clock, "cri", "CRI", E1)
+        await introduce(m, clock, "thr", "Thriveni", E2)
+        while m.sessions["cri"].get("station") != 2:
+            await tick(m, clock, 1)
+        assert where(m)[1] is None
+        await m.set_entry_phase(2, ADMIN)
+        assert where(m)[1] == "Thriveni"
+
+    run(go())
+
+
 def test_a_visitor_waits_on_its_station_until_the_next_is_free(m, clock):
     """Release only after the next allocation: Thriveni keeps PC1 (phase done, nothing interrupted) while CRI is
     paused on PC2; the visitor behind waits for PC1; when CRI moves on, everybody shifts in one step."""
