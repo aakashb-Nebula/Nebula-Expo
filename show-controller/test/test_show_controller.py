@@ -1071,17 +1071,32 @@ class KawasakiTests(unittest.TestCase):
             link.close()
             f.close()
 
+    def test_no_film_without_a_start_video_number(self):
+        f = SheetRobot()
+        link, lines, logs = link_to(f.port, {"video": None})
+        try:
+            self.assertTrue(wait_for(lambda: "HELLO" in lines))
+            link.send("LOWER")
+            self.assertTrue(wait_for(lambda: "FAULT" in lines, 3))
+            self.assertTrue(any("no number for Start video" in m for m in logs), logs[-3:])
+            self.assertNotIn("READY LOWER", lines, "no timer stands in for the robot's Start video signal")
+            self.assertFalse(f.sent("cabin"), "the robot is not called in")
+        finally:
+            link.close()
+            f.close()
+
     def test_no_answer_from_the_robot(self):
         f = SheetRobot(broken=("throwRight", "video"))
         link, lines, logs = link_to(f.port, moveTimeoutSeconds=0.4, cabinTimeoutSeconds=0.6, rejoinSeconds=0.3)
         try:
             self.assertTrue(wait_for(lambda: "HELLO" in lines))
             link.send("LOWER")
-            self.assertTrue(wait_for(lambda: "READY LOWER" in lines, 3), "the film is not held back by a missing signal")
-            self.assertTrue(any("the film starts anyway" in m for m in logs))
-            self.assertNotIn("FAULT", lines)
-            link.send("RAISE")
-            self.assertTrue(wait_for(lambda: "READY RAISE" in lines, 3))
+            self.assertTrue(wait_for(lambda: "FAULT" in lines, 3), "no Start video: the robot leaves the game")
+            self.assertNotIn("READY LOWER", lines, "the film plays only on the robot's Start video signal")
+            self.assertTrue(any("no Start video signal" in m for m in logs), logs[-3:])
+            self.assertTrue(wait_for(lambda: not f.get("cabin"), 3), "Cabin call off again: the robot goes back")
+            self.assertTrue(wait_for(lambda: "CLEAR" in lines[lines.index("FAULT"):], 3), "back at Steady, it rejoins")
+            lines.clear()
             link.send("TILT RIGHT 10")
             self.assertTrue(wait_for(lambda: "FAULT" in lines, 3), "no Throw right: the robot leaves the game")
             self.assertFalse(f.get("tiltRight"), "and its tilt is switched off again")
@@ -1230,7 +1245,7 @@ class WholeScriptTests(unittest.TestCase):
     def test_1_control_panel_page_and_robot_settings(self):
         code, page = self.http("/")
         self.assertEqual(code, 200)
-        for words in ("Robot IO (Kawasaki AS)", "Connect ALL", "Apply to which robots", "Phone remote"):
+        for words in ("Robot IO (Kawasaki AS)", "Connect ALL", "Common signal", "Phone remote (all robots)"):
             self.assertIn(words, page)
         code, page = self.http("/tunnel/")           # the same page through the app's /tunnel proxy
         self.assertEqual(code, 200)
@@ -1341,11 +1356,11 @@ class WholeScriptTests(unittest.TestCase):
     def test_4_phone_remote(self):
         self.assertTrue(wait_for(lambda: self.http("/api/io")[1]["robots"]["M1"].get("state") == "connected", 10))
         port = free_port()
-        code, out = self.http("/api/io/phone", {"on": True, "robot": "M1", "port": port})
+        code, out = self.http("/api/io/phone", {"on": True, "port": port})
         self.assertEqual(code, 200, out)
         pin = out["phone"]["pin"]
         code, page = self.http("/", port=port)
-        self.assertIn("M1 IO", page)
+        self.assertIn("All robots IO", page)
         code, out = self.http("/api/set?n=3&v=1&t=0000x", port=port)
         self.assertEqual(code, 403, "wrong PIN refused")
         self.http("/api/set?n=5&v=1&t=%s" % pin, port=port)

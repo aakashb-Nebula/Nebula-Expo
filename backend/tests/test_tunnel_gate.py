@@ -176,6 +176,39 @@ def test_a_robot_that_does_not_come_down_lets_the_button_be_pressed_again(tmp_pa
     asyncio.run(go())
 
 
+def test_a_monitor_that_reports_out_then_comes_down_still_plays_the_film(tmp_path, clock):
+    """Seen at the exhibition (2026-12-07, Phase 2 / M3): Bring down, then ~2 s later the controller briefly reports
+    the robot out (or up); the robot still reaches its cabin and turns Start video on, so the controller reports it
+    down. The visitor's film must start then - not be dropped and the monitor sent back up."""
+    async def go():
+        m = make(tmp_path)
+        s = await at_pc1(m, clock)
+        await tick(m, clock, 20)  # the first visitor's Phase 1 has finished; the next waits at the cabinet
+        await m.bring_down("cri", E1)
+        await robot(m, 1, "lowering")
+        await tick(m, clock, 2)
+        await robot(m, 1, "out")  # the brief drop
+        assert s["robot"] == "up" and s["started_at"] is None  # the button can be pressed again meanwhile
+        await tick(m, clock, 3)
+        await robot(m, 1, "down")  # the robot is in its cabin: Start video
+        assert s["robot"] == "down" and s["started_at"] == clock.t, "the film starts once the monitor is down"
+        assert m.tunnel.raised == [], "the monitor is not sent back up while the visitor's film plays"
+
+    asyncio.run(go())
+
+
+def test_a_monitor_down_for_a_visitor_who_never_pressed_goes_back_up(tmp_path, clock):
+    """only Bring down starts a film: a monitor that comes down by itself (by hand on the robot) goes back up"""
+    async def go():
+        m = make(tmp_path)
+        s = await at_pc1(m, clock)
+        await robot(m, 1, "lowering", "down")
+        assert s["robot"] == "up" and s["started_at"] is None
+        assert m.tunnel.raised == [1]
+
+    asyncio.run(go())
+
+
 def test_next_while_down_raises_the_monitor(tmp_path, clock):
     async def go():
         m = make(tmp_path)

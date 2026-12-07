@@ -34,6 +34,7 @@ from app.schemas.visitor import (
 )
 from app.services.intelligence_orchestrator import intelligence_orchestrator
 from app.services import company_directory
+from app.services.company_log import log_company
 from app.services.nebula_extractor import nebula_extractor
 from app.services.nebula_knowledge_service import (
     ENTERPRISE_DOMAINS,
@@ -124,6 +125,8 @@ class VisitorExperienceOrchestrator:
             session["status"] = PresentationStatusEnum.IDENTIFIED
             session["progress_percentage"] = 25
             session["message"] = f"Exploration mode active for: {fallback_name}."
+            log_company(fallback_name, how="Confirmed (not listed)", session_id=session_id, company_id=fallback_id,
+                        listed=False)
 
             domains = nebula_knowledge_service.get_enterprise_domains()
             films = nebula_knowledge_service.get_domain_films()
@@ -155,6 +158,8 @@ class VisitorExperienceOrchestrator:
         session["status"] = PresentationStatusEnum.IDENTIFIED
         session["progress_percentage"] = 25
         session["message"] = f"Company confirmed: {resolution.display_name}. Ready for domain selection."
+        log_company(resolution.display_name, how="Confirmed", session_id=session_id, company_id=resolution.company_id,
+                    listed=True)
 
         # Fetch the 10 Enterprise domains from authoritative knowledge service
         domains = nebula_knowledge_service.get_enterprise_domains()
@@ -739,6 +744,8 @@ class VisitorExperienceOrchestrator:
         session["status"] = PresentationStatusEnum.IDENTIFIED
         session["progress_percentage"] = 25
         session["message"] = f"Registered unverified company: {company_name}. Ready for domain selection."
+        log_company(company_name, how="New company entered", session_id=session_id, company_id=unverified_id,
+                    listed=False, sector=industry_domain, website=website_url)
 
         domains = nebula_knowledge_service.get_enterprise_domains()
         films = nebula_knowledge_service.get_domain_films()
@@ -927,6 +934,8 @@ class VisitorExperienceOrchestrator:
             # a new company: its name as the visitor gave it, nothing else assumed about it
             session["company_name"] = given
             session.setdefault("company_id", None)
+            log_company(given, how="New company entered", session_id=session_id, listed=False,
+                        sector=" / ".join(x for x in (sector_id, subsector) if x) or None)
         ctx = self.master_context(session_id)
         chosen = bool(sector_id)
         if ctx["needs_sector"] and not chosen:

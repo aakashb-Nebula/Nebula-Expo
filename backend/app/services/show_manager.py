@@ -245,6 +245,12 @@ class ShowManager:
             prev = old.get(str(k)) or old.get(k) or {}
             self.stations[k] = {"owner": None, "generation": max(int(prev.get("generation") or 0), old_display_gen) + 1,
                                 "since": None}
+        if os.environ.get("SHOW_KEEP_VISITORS") != "1":
+            # a restart starts clean: no visitor comes back (SHOW_KEEP_VISITORS=1 restores them as before). The
+            # numbers above carry on, so a screen or phone still open from before cannot act on anything new.
+            logger.info("exhibition: restart starts clean (%d saved visitor(s) not restored)",
+                        len(data.get("sessions") or []))
+            return
         now = time.time()
         for s in data.get("sessions") or []:
             if not isinstance(s, dict) or not s.get("session_id"):
@@ -1179,7 +1185,9 @@ class ShowManager:
         # the controller answered: still the same visitor on the same station? (otherwise the reconcile raises it again)
         if self.stations[k]["owner"] != session_id or self.stations[k]["generation"] != gen or s.get("robot") != "up":
             return self.snapshot()
-        s.update(robot="lowering", robot_at=time.time())
+        # pressed: remembered for this station visit, so the film still starts if the controller briefly reports the
+        # robot up / out on its way down and it then reaches the cabin (robot_moved)
+        s.update(robot="lowering", robot_at=time.time(), robot_pressed=gen)
         self._tx(s, "ROBOT_LOWERING", actor, k, k, k, k)
         return await self.emit("ROBOT_LOWERING", s, actor, station=k)
 
@@ -1194,7 +1202,9 @@ class ShowManager:
         owner = self.stations[k]["owner"]
         s = self.sessions.get(owner) if owner else None
         mine = s is not None and s["state"] in (PRESENTING, PAUSED) and s.get("station") == k
-        if mine and pos == "down" and s.get("robot") == "lowering":
+        # Bring down was pressed for this visitor at this station visit (not an earlier one, not by hand on the robot)
+        pressed = mine and s.get("robot_pressed") == self.stations[k]["generation"]
+        if mine and pos == "down" and (s.get("robot") == "lowering" or (s.get("robot") == "up" and pressed)):
             # the monitor is in front of the visitor: the film starts now, from the first frame of this phase
             s.update(robot="down", started_at=now, paused_at=None, paused_total=0.0, frozen_t=0.0, base=self.starts(s["durations"])[k],
                      state=PRESENTING, explain=False, stage=k, stage_started_at=now, station_started_at=now)
@@ -1203,6 +1213,8 @@ class ShowManager:
         elif mine and pos in ("up", "out") and s.get("robot") == "lowering":
             # the robot did not come down (fault, or it went back): the button can be pressed again
             s["robot"] = "up"
+            logger.warning("exhibition: %s reported %s while coming down for %s at PC%d - its film starts if it still "
+                           "comes down, otherwise press Start again", robot, pos, s["company_name"], k)
             self._tx(s, "ROBOT_NOT_DOWN", None, k, k, k, k, result="refused", reason=f"robot {robot} is {pos}")
             await self.emit("ROBOT_MOVED", s, None, station=k, robot=robot, pos=pos)
         else:

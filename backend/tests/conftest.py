@@ -27,3 +27,15 @@ def _visitors_follow_closely(monkeypatch):
     from app.services import show_manager
 
     monkeypatch.setattr(show_manager, "DEFAULT_ENTRY_PHASE", 1)
+
+
+@pytest.fixture(autouse=True)
+def _company_log_in_tmp(monkeypatch, tmp_path):
+    """Company selections in tests never reach the stall's real visitor sheet (company_log)."""
+    monkeypatch.setenv("COMPANY_LOG_FILE", str(tmp_path / "company_visits.xlsx"))
+
+
+@pytest.fixture(autouse=True)
+def _restarts_keep_visitors(monkeypatch):
+    """The older restart tests restore saved visitors; the exhibition's own default (a clean restart) has its own test."""
+    monkeypatch.setenv("SHOW_KEEP_VISITORS", "1")

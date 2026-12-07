@@ -656,3 +656,16 @@ def test_a_device_calling_the_backend_directly_cannot_claim_to_be_the_laptop():
     assert not actor_of(_Req("127.0.0.1", "192.168.1.50"))["admin"]  # a phone through Vite
     assert not actor_of(_Req("192.168.1.50", "127.0.0.1"))["admin"]  # a phone calling :8000 directly, header forged
     assert not actor_of(_Req("192.168.1.50"))["admin"]
+
+
+def test_a_restart_starts_clean_by_default(tmp_path, clock, monkeypatch):
+    async def go():
+        a = ShowManager(storage_dir=str(tmp_path))
+        connect(a)
+        await a.register("q", info("Queued"), ADMIN)
+        assert "q" in a.sessions
+        monkeypatch.delenv("SHOW_KEEP_VISITORS")
+        b = ShowManager(storage_dir=str(tmp_path))  # the backend restarted
+        assert b.sessions == {}, "no visitor comes back after a restart"
+        assert all(b.stations[k]["generation"] > a.stations[k]["generation"] for k in b.stations)
+    run(go())

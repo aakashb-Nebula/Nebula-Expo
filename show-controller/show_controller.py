@@ -528,9 +528,30 @@ AS_DEFAULTS = {
 }
 
 
+LOG_DIR = None                     # main(): the "logs" folder next to settings.json; None = console only
+_log_lock = threading.Lock()
+
+
 def log(msg):
     t = time.time()
-    print("%s.%03d %s" % (time.strftime("%H:%M:%S", time.localtime(t)), int(t * 1000) % 1000, msg), flush=True)
+    line = "%s.%03d %s" % (time.strftime("%H:%M:%S", time.localtime(t)), int(t * 1000) % 1000, msg)
+    print(line, flush=True)
+    to_file(line, t)
+
+
+def to_file(line, t=None):
+    """the robot brain's log, kept on disk (logs/robot-brain-YYYY-MM-DD.log): it outlives the console window"""
+    if not LOG_DIR:
+        return
+    t = time.time() if t is None else t
+    try:
+        with _log_lock:
+            os.makedirs(LOG_DIR, exist_ok=True)
+            with open(os.path.join(LOG_DIR, time.strftime("robot-brain-%Y-%m-%d.log", time.localtime(t))), "a",
+                      encoding="utf-8") as f:
+                f.write(line + "\n")
+    except OSError:
+        pass                                   # a full or locked disk never stops the show
 
 
 _FLOAT = re.compile(r"\s*[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?")
@@ -1090,11 +1111,12 @@ class AsRobotLink:
             elif time.time() - cur["at"] > cur["timeout"]:
                 self._cur = None
                 if cur["name"] == "LOWER":
-                    # the film is not held back by a missing signal: the visitor is waiting
-                    self._logln("move LOWER: no Start video signal within %s s, the film starts anyway"
-                                % num_text(cur["timeout"]))
-                    self._emit("READY LOWER")
-                    return
+                    # the film plays only on the robot's Start video signal: without it, Cabin call goes off (the
+                    # robot goes back to Steady), the robot leaves the game and the Start button can be pressed again
+                    try:
+                        self._set(c, "cabin", False)
+                    except SignalError as e:
+                        self._logln("Cabin call cannot be switched off: %s" % e)
                 self._commands_off(c)
                 self._fault("%s: %s within %s s" % (cur["key"], cur["why"], num_text(cur["timeout"])))
                 self._late = time.time() + float(self.asio["rejoinSeconds"])
@@ -1139,16 +1161,13 @@ class AsRobotLink:
             elif name == "WINDUP":
                 done = lambda: True                                    # noqa: E731
             elif name == "LOWER":
-                need = ["cabin"]
-                if m["cabin"] is not None:
+                # the film plays only once the robot is in the cabin and switches Start video on (no timer)
+                need = ["cabin", "video"]
+                if m["cabin"] is not None and m["video"] is not None:
                     self._commands_off(c)
                     self._set(c, "cabin", True)
-                    if m["video"] is None:
-                        until = time.time() + float(a.get("simpleMoveSeconds") or 6)
-                        done = lambda: time.time() >= until            # noqa: E731
-                        timeout = math.inf
-                    else:
-                        done, timeout = (lambda: sig("video")), float(a["cabinTimeoutSeconds"])
+                    done, timeout = (lambda: sig("video")), float(a["cabinTimeoutSeconds"])
+                    why = "no Start video signal (%d)" % m["video"]
             elif name == "RAISE":
                 need = ["cabin"]
                 if m["cabin"] is not None:
@@ -2373,27 +2392,28 @@ class WsConn:
 # The phone remote target: always the robot's link of the moment (it is replaced when the robot reconnects)
 # ======================================================================
 class PhoneTarget:
-    def __init__(self, app, rid):
+    """the phone remote drives every Kawasaki AS robot at once; a signal shows ON/OFF only when they all agree"""
+    def __init__(self, app):
         self.app = app
-        self.rid = rid
 
-    def _link(self):
-        link = self.app.links.get(self.rid)
-        return link if isinstance(link, AsRobotLink) else None
+    def _links(self):
+        return [l for l in self.app.links.values() if isinstance(l, AsRobotLink)]
 
     def get_state(self):
-        link = self._link()
-        return link.get_state() if link else {}
+        states = [l.get_state() for l in self._links()]
+        out = {}
+        for n in set().union(*states) if states else ():
+            vals = {st.get(n) for st in states}
+            out[n] = vals.pop() if len(vals) == 1 else None
+        return out
 
     def post_set(self, n, on):
-        link = self._link()
-        if link:
-            link.post_set(n, on)
+        for l in self._links():
+            l.post_set(n, on)
 
     def post_alloff(self):
-        link = self._link()
-        if link:
-            link.post_alloff()
+        for l in self._links():
+            l.post_alloff()
 
 
 # ======================================================================
@@ -2420,6 +2440,10 @@ class SignalJournal:
             self.seq += 1
             self._events.append({"seq": self.seq, "t": round(time.time(), 3), "robot": robot, "kind": kind,
                                  "dir": way, "text": text, "n": n, "on": on, "key": key, "why": why})
+        t = time.time()
+        to_file("%s.%03d [signal] %s %s %s%s" % (time.strftime("%H:%M:%S", time.localtime(t)), int(t * 1000) % 1000,
+                                                  robot, "->" if way == "out" else "<-", text,
+                                                  "  (%s)" % why if why else ""), t)
 
     def since(self, seq, limit=600):
         with self._lock:
@@ -2764,8 +2788,13 @@ class ShowController:
                 robots[rid] = {"available": False, "state": self.link_info(rid)["state"]}
         return {"robots": robots, "log": list(self.master_log)[-60:], "phone": self.phone_info}
 
+    def as_ids(self):
+        return [rid for rid in self.cfg["robots"] if isinstance(self.links.get(rid), AsRobotLink)]
+
     async def each_robot(self, ids, fn):
-        """the same action on several robots at once; each robot answers for itself"""
+        """the same action on several robots at once (no robots given: every AS robot); each answers for itself"""
+        if ids is None:
+            ids = self.as_ids()
         if not isinstance(ids, list) or not ids:
             raise ValueError("no robots selected")
 
@@ -2785,12 +2814,16 @@ class ShowController:
         skipped = ["%s (%s)" % (rid, r["error"]) for rid, r in results.items() if not r["ok"]]
         return "sent: %s%s" % (", ".join(sent) or "(none)", "  skipped: " + ", ".join(skipped) if skipped else "")
 
-    async def phone_start(self, rid, port):
-        link = self.as_link_of(rid)
+    async def phone_start(self, port):
+        links = [self.links[rid] for rid in self.as_ids()]
+        if not links:
+            raise ValueError("no Kawasaki AS robots")
+        link = links[0]
         if self.phone is not None:
             await self.phone_stop()
         token = "%04d" % random.randint(0, 9999)
-        web = IoWebServer(PhoneTarget(self, rid), link.output_nums(), port=port, token=token, title="%s IO" % rid)
+        outputs = list(range(1, max(l.count for l in links) + 1))
+        web = IoWebServer(PhoneTarget(self), outputs, port=port, token=token, title="All robots IO")
         try:
             web.start()
         except Exception as e:                     # noqa: BLE001
@@ -2798,9 +2831,9 @@ class ShowController:
             raise ValueError("phone server failed: %s" % e)
         self.phone = web
         urls = ["http://%s:%d/" % (ip, port) for ip in local_ips(link.host)]
-        self.phone_info = {"robot": rid, "port": port, "pin": token,
+        self.phone_info = {"robot": "all robots", "port": port, "pin": token,
                            "urls": urls or ["http://<this-pc-ip>:%d/" % port]}
-        self.master_logln("phone server on :%d controls %s  token=%s" % (port, rid, token))
+        self.master_logln("phone server on :%d controls all robots  token=%s" % (port, token))
 
     async def phone_stop(self):
         web, self.phone, self.phone_info = self.phone, None, None
@@ -2891,7 +2924,7 @@ class ShowController:
                 port = whole(m.get("port"))
                 if port is None or not 1 <= port <= 65535:
                     raise ValueError("port must be a whole number from 1 to 65535")
-                await self.phone_start(m.get("robot"), port)
+                await self.phone_start(port)
             else:
                 await self.phone_stop()
             return self.json(200, {"phone": self.phone_info})
@@ -3203,19 +3236,15 @@ STATUS_HTML = r"""<!DOCTYPE html>
     <h4>All robots</h4>
     <div class="row"><button id="ioConnectAll">Connect ALL</button><button id="ioDisconnectAll">Disconnect ALL</button></div>
     <div class="row" id="ioStrip"></div>
-    <h4>Apply to which robots</h4>
-    <div class="row" id="ioSel"></div>
-    <div class="row"><button id="ioSelAll">Select all</button><button id="ioSelNone">Select none</button></div>
-    <h4>Common signal → selected robots</h4>
+    <h4>Common signal → all robots</h4>
     <div class="row"><label>signal # <input type="number" class="sig" id="ioSig" min="1" max="2960" value="1"></label>
-      <button class="primary" id="ioOn">Turn ON (selected)</button><button id="ioOff">Turn OFF (selected)</button></div>
-    <div class="row"><button class="danger" id="ioAllOff">ALL OFF (selected robots)</button></div>
+      <button class="primary" id="ioOn">Turn ON (all)</button><button id="ioOff">Turn OFF (all)</button></div>
+    <div class="row"><button class="danger" id="ioAllOff">ALL OFF (all robots)</button></div>
     <div class="msg" id="ioMsg"></div>
     <div class="note">Outputs 1–960 and internals 2001–2960 can be switched; inputs 1001–1960 are read-only.
       Switching signals by hand while the game runs can stop a move: the robot then leaves the game (Reconnect brings it back).</div>
-    <h4>Phone remote (one robot)</h4>
-    <div class="row"><label>controls <select id="phRobot"></select></label>
-      <label>port <input type="number" class="sig" id="phPort" min="1" max="65535" value="8080"></label>
+    <h4>Phone remote (all robots)</h4>
+    <div class="row"><label>port <input type="number" class="sig" id="phPort" min="1" max="65535" value="8080"></label>
       <button id="phBtn">Start phone server</button></div>
     <div class="result" id="phInfo" style="margin-top:6px">stopped</div>
     <div class="iolog" id="ioLog"></div>
@@ -3369,7 +3398,7 @@ STATUS_HTML = r"""<!DOCTYPE html>
   const summary = (results, what) => Object.entries(results)
     .map(([id, r]) => `${id}: ${r.ok ? what(r.value) : r.error}`).join(' · ');
   const onOff = (v) => (v === true ? 'ON' : v === false ? 'OFF' : 'unknown');
-  const selected = () => [...document.querySelectorAll('#ioSel input:checked')].map((c) => c.dataset.robot);
+  const asIds = () => (io ? Object.keys(io.robots).filter((id) => io.robots[id].available) : []);
   const allIds = () => (io ? Object.keys(io.robots) : []);
   const stateColor = (s) => (s === 'connected' ? 'var(--green)' : s === 'connecting' || s === 'pretend' ? 'var(--amber)' : 'var(--red)');
   function setLog(el, lines) {
@@ -3392,13 +3421,8 @@ STATUS_HTML = r"""<!DOCTYPE html>
     const ids = allIds();
     const shape = JSON.stringify(ids.map((id) => [io.robots[id].available, io.robots[id].count || 0]));
     if (shape !== ioShape) { // build once; afterwards only update (keeps typed numbers and selections)
-      const had = ioShape !== '', was = new Set(selected()), ph = $('phRobot').value;
       ioShape = shape;
       $('ioStrip').innerHTML = ids.map((id) => `<span class="chip"><span class="dot" data-dot="${esc(id)}"></span>${esc(id)}</span>`).join('');
-      $('ioSel').innerHTML = ids.map((id) => `<label><input type="checkbox" data-robot="${esc(id)}"
-        ${(had ? was.has(id) : io.robots[id].available) ? 'checked' : ''}>${esc(id)}</label>`).join('');
-      $('phRobot').innerHTML = ids.filter((id) => io.robots[id].available)
-        .map((id) => `<option ${id === ph ? 'selected' : ''}>${esc(id)}</option>`).join('');
       $('ios').innerHTML = ids.map((id) => {
         const r = io.robots[id];
         if (!r.available) return `<div class="panel"><h3><span class="dot" data-dot2="${esc(id)}"></span>${esc(id)}</h3><div class="result">Not a Kawasaki AS robot
@@ -3478,11 +3502,9 @@ STATUS_HTML = r"""<!DOCTYPE html>
     try { await post('/api/io/count', { robot: card.dataset.io, count: Number(e.target.value) }); }
     catch (err) { card.querySelector('[data-sigres]').textContent = err.message; }
   });
-  $('ioSelAll').addEventListener('click', () => document.querySelectorAll('#ioSel input').forEach((c) => { c.checked = true; }));
-  $('ioSelNone').addEventListener('click', () => document.querySelectorAll('#ioSel input').forEach((c) => { c.checked = false; }));
   async function master(fn) {
-    const ids = selected();
-    if (!ids.length) return say($('ioMsg'), 'Select at least one robot.', false);
+    const ids = asIds();
+    if (!ids.length) return say($('ioMsg'), 'No Kawasaki AS robots.', false);
     try { await fn(ids); } catch (err) { say($('ioMsg'), err.message, false); }
   }
   const broadcast = (on) => master(async (ids) => {
@@ -3509,7 +3531,7 @@ STATUS_HTML = r"""<!DOCTYPE html>
   $('phBtn').addEventListener('click', async () => {
     try {
       if (io && io.phone) await post('/api/io/phone', { on: false });
-      else await post('/api/io/phone', { on: true, robot: $('phRobot').value, port: Number($('phPort').value) });
+      else await post('/api/io/phone', { on: true, port: Number($('phPort').value) });
       const r = await fetch(`${base}/api/io`, { cache: 'no-store' });
       io = await r.json();
       renderIo();
@@ -3657,6 +3679,9 @@ def main():
             sys.exit(2)
         path = args[i + 1]
     path = os.path.abspath(path)
+    global LOG_DIR
+    LOG_DIR = os.path.join(os.path.dirname(path), "logs")
+    log("log file: %s" % os.path.join(LOG_DIR, time.strftime("robot-brain-%Y-%m-%d.log")))
     win_timer = None
     if sys.platform == "win32":
         try:                                       # 1 ms timers on Windows, for a steady 60 frames a second
