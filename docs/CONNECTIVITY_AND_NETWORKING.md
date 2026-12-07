@@ -119,15 +119,25 @@ Keep the laptop **plugged in**: on battery the narrator voice (Kokoro) runs abou
 
 On the laptop: visitor screen `http://localhost:5173/`, admin `http://localhost:5173/controller`.
 
-### Step 3 — Open Each of the 6 Display PCs
-| Display PC | URL (`<laptop>` = its name, e.g. EDITH, or its IP on that network) | Phase |
-|---|---|---|
-| **PC 1** | `https://<laptop>:5173/display/phase-1` | Phase 1 · Digital Foundation |
-| **PC 2** | `https://<laptop>:5173/display/phase-2` | Phase 2 · Enterprise Knowledge Layer |
-| **PC 3** | `https://<laptop>:5173/display/phase-3` | Phase 3 · Internal AI Assistants |
-| **PC 4** | `https://<laptop>:5173/display/phase-4` | Phase 4 · Agentic Workflows |
-| **PC 5** | `https://<laptop>:5173/display/phase-5` | Phase 5 · Multi-Agent Centre |
-| **PC 6** | `https://<laptop>:5173/display/phase-6` | Phase 6 + takeoff + contact form |
+### Step 3 — Open the Tunnel Screens
+Six robots hold six monitors. **M1 is steady**: it stays up and never comes down to a cabin; its screen only plays the
+ball game or the effica / nebula letters. M2-M6 come down for the visitor (Phases 1-5). Phase 0 (TV 1) and Phase 6
+(TV 2) have no robot; each TV has its own PC that opens its page from this main PC.
+The letters show only while all six monitors are up by the robots' own signals; one monitor down or moving = the ball
+game on the screens that are up, with no letters.
+
+| Screen | URL (`<laptop>` = its name, e.g. EDITH, or its IP on that network) | Shows | Robot |
+|---|---|---|---|
+| **TV 1** (own PC, `Start-TV-1.bat`) | `https://<laptop>:5173/display/phase-0` | Welcome + Phase 0, in step with the laptop (muted; `?sound=1` for sound) | none |
+| **Steady** | `https://<laptop>:5173/display/steady` | ball game / effica · nebula letters only | M1 (never comes down) |
+| **PC 1** | `https://<laptop>:5173/display/phase-1` | Phase 1 · Digital Foundation | M2 |
+| **PC 2** | `https://<laptop>:5173/display/phase-2` | Phase 2 · Enterprise Knowledge Layer | M3 |
+| **PC 3** | `https://<laptop>:5173/display/phase-3` | Phase 3 · Internal AI Assistants | M4 |
+| **PC 4** | `https://<laptop>:5173/display/phase-4` | Phase 4 · Agentic Workflows | M5 |
+| **PC 5** | `https://<laptop>:5173/display/phase-5` | Phase 5 · Multi-Agent Centre | M6 |
+| **TV 2** (own PC, `Start-TV-2.bat`) | `https://<laptop>:5173/display/phase-6` | Phase 6 + takeoff + contact form (plays as soon as the visitor arrives) | none |
+
+The steady screen must stay open: the robot brain only lets M1 play while its screen is connected (`requireScreens`).
 
 (`http://` works too when HTTPS is not set up; display PCs do not need the camera.) Unattended Chrome on each PC:
 ```powershell

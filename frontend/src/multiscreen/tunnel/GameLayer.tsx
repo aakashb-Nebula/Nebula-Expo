@@ -204,7 +204,8 @@ export const TunnelLayer: React.FC<{ link: TunnelLink; label: string }> = ({ lin
         style={{
           opacity: mode === 'LOGO' ? 1 : 0,
           transition: `opacity ${FADE_MS}ms ease`,
-          background: `radial-gradient(ellipse at 50% 38%, ${COLOR.teal}55 0%, ${COLOR.bg} 68%)`,
+          // opaque: the display page underneath (its own logo and title) never shows through
+          background: `radial-gradient(ellipse at 50% 38%, ${COLOR.teal}55 0%, ${COLOR.bg} 68%), ${COLOR.bg}`,
         }}
         data-testid="tunnel-logo"
       >

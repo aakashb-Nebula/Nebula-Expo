@@ -2,43 +2,47 @@
   "port": 8787,
   "robots": {
     "M1": {
+      "ip": "192.168.0.1",
       "port": 23,
       "pretend": false,
       "protocol": "as",
-      "ip": "192.168.0.1"
+      "count": 36
     },
     "M2": {
+      "ip": "192.168.0.2",
       "port": 23,
-      "pretend": true,
+      "pretend": false,
       "protocol": "as",
-      "ip": "192.168.10.12"
+      "count": 36
     },
     "M3": {
+      "ip": "192.168.0.3",
       "port": 23,
-      "pretend": true,
+      "pretend": false,
       "protocol": "as",
-      "ip": "192.168.10.13"
+      "count": 36
     },
     "M4": {
+      "ip": "192.168.0.4",
       "port": 23,
-      "pretend": true,
-      "protocol": "as",
-      "ip": "192.168.10.14"
+      "pretend": false,
+      "protocol": "as"
     },
     "M5": {
+      "ip": "192.168.10.15",
       "port": 23,
-      "pretend": true,
-      "protocol": "as",
-      "ip": "192.168.10.15"
+      "pretend": false,
+      "protocol": "as"
     },
     "M6": {
-      "port": 23,
-      "pretend": true,
-      "protocol": "as",
       "ip": "192.168.10.16",
+      "port": 23,
+      "pretend": false,
+      "protocol": "as",
       "cabinSeconds": 33
     }
   },
+  "steadyRobot": "M1",
   "requireScreens": true,
   "startWaitSeconds": 120,
   "normalTiltDeg": 10,

@@ -6,6 +6,9 @@ show_controller.py -- the tunnel ball game show controller, in one Python script
 
 What runs inside:
   * The game brain: owns the ball, tells the robots (M1..M6) which move to make and the tunnel screens what to show.
+    Exhibition layout: robot M1 holds Screen 2 and is steady (settings.json "steadyRobot": "M1": it is never called to
+    the cabin, it only plays the ball game or the effica / nebula text); M2..M6 hold Screens 3..7 (Phases 1..5) and
+    come down for the visitor. Screen 1 (Phase 0) and Screen 8 (Phase 6) have no robot.
   * The robots, each its own kind (settings.json, robots.<id>):
       - "protocol": "as"    the Kawasaki AS terminal over telnet (port 23), the logic of kawasaki_io_app.py. The robot is
                             driven with the signals of the robots' signal sheet (SIGNALS below; the numbers are in
@@ -1646,11 +1649,18 @@ class Brain:
         else:
             self.screens.pop(rid, None)
 
+    def steady(self, r):
+        """the steady robot (settings.json "steadyRobot", e.g. "M1" on Screen 2): always above the tunnel, never called to
+        the cabin; it only plays the ball game or the effica / nebula text with the others"""
+        return r is not None and r.id == self.cfg.get("steadyRobot")
+
     def present(self, rid):
         """the visitor's button for this cabinet: pass the ball on if needed, then bring the monitor down"""
         r = self.robot(rid) if isinstance(rid, str) else None
         if not r:
             return {"ok": False, "reason": "unknown cabinet"}
+        if self.steady(r):
+            return {"ok": False, "reason": "%s is the steady robot: it never comes down" % rid}
         if self.stopped:
             return {"ok": False, "reason": "the robots are stopped"}
         if r.req:
@@ -1829,11 +1839,18 @@ class Brain:
         self.note("Logo: %s" % {"both": "effica and Nebula", "effica": "effica only", "nebula": "Nebula only"}[word])
         return True
 
+    def up_by_signal(self, r):
+        """the robot's own output signals say its monitor is up above the tunnel: it reached Park / Steady (READY from
+        its Steady signal) and stays in the game, no visitor waiting for it, and neither Cabin call, Go home nor At home
+        is on. A robot on its way down or up, starting, out (not answering, fault) or unknown is NOT up."""
+        return r.mode in ("game", "standby") and not r.req and r.sigDown is not True and not self.away(r)
+
     def logo_show(self):
-        """every monitor up (no visitor at any cabinet): the screens play only the effica / nebula animation"""
+        """every one of the monitors is up by its own signals: the screens play only the effica / nebula letters.
+        One monitor down, moving or not confirmed up: the ball game (no letters)"""
         if not self.cfg.get("logoWhenAllUp") or not self.started or self.pinned() is not None:
             return False                            # (BALL-STAYS-ON: the ball is never put away for the logo)
-        return not any(r.req or r.mode in ("lower", "video", "raise") for r in self.robots)
+        return all(self.up_by_signal(r) for r in self.robots)
 
     def standby_show(self):
         """no robot plays the ball game, but robots stand by to come down: the screens play the logo animation"""
@@ -2160,13 +2177,14 @@ class Brain:
 
     # ---------------------------------------------------------------- outputs
     def screen_mode(self, r):
-        if r.mode in ("game", "raise", "standby"):
-            return {"mode": "GAME"}
+        """a tunnel screen shows only its phase film or the ball game (with the effica / nebula letters when every
+        monitor is up) - never a placeholder logo: a robot that is out or still starting shows the ball game scene too
+        (the ball itself is only passed to robots that are in the game)"""
         if r.mode == "lower":
             return {"mode": "VIDEO", "video": "hold"}
         if r.mode == "video":
             return {"mode": "VIDEO", "video": "play"}
-        return {"mode": "LOGO"}
+        return {"mode": "GAME"}
 
     def frame(self):
         """what every screen shows now; ball positions in metres from the screen's centre (x) and bottom edge (y)"""
@@ -2219,7 +2237,9 @@ class Brain:
             "stopped": self.stopped,
             "logo": self.logo_word(),
             "ball": ball,
+            "steadyRobot": self.cfg.get("steadyRobot"),
             "robots": [{"id": r.id, "mode": r.mode, "online": r.online, "fault": r.fault, "waiting": r.req,
+                        "steady": self.steady(r),
                         "screens": self.screens.get(r.id, 0), "angle": round(r.angle, 1), "moves": list(r.pending),
                         "down": r.sigDown, "up": r.sigUp, "blocked": self.blocked.get(r.id)}
                        for r in self.robots],
@@ -3158,10 +3178,10 @@ STATUS_HTML = r"""<!DOCTYPE html>
       const why = !r.online ? 'Not answering' : r.fault ? 'Fault reported' : r.screens === 0 ? 'Its screen is not connected' : '';
       const pretend = robotsCfg && robotsCfg[r.id] && robotsCfg[r.id].pretend;
       return `<div class="robot ${r.fault || (!r.online && r.mode === 'out') ? 'bad' : cls}">
-        <div class="id">${esc(r.id)} · Phase ${esc(r.id.slice(1))}</div>
+        <div class="id">${esc(r.id)} · ${r.steady ? 'Screen 2 · steady' : 'Screen ' + (Number(r.id.slice(1)) + 1) + ' · Phase ' + (Number(r.id.slice(1)) - 1)}</div>
         <div class="what">${esc(r.waiting ? 'Visitor waiting: passing the ball on' : label)}${why ? `<br><span class="err">${esc(why)}</span>` : ''}
           ${r.moves.length ? `<br>Move: ${esc(r.moves[0])}` : ''}</div>
-        <div class="tools"><button data-present="${esc(r.id)}" ${r.mode === 'game' && !r.waiting ? '' : 'disabled'}>Visitor button</button></div>
+        <div class="tools"><button data-present="${esc(r.id)}" ${r.mode === 'game' && !r.waiting && !r.steady ? '' : 'disabled'}>Visitor button</button></div>
         ${pretend ? `<div class="tools">${['unplug', 'plug', 'fault', 'clear'].map((a) => `<button class="small" data-tool="${a}" data-robot="${esc(r.id)}">${a}</button>`).join('')}</div>` : ''}
       </div>`;
     }).join('');

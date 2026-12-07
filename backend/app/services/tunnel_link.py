@@ -1,6 +1,8 @@
-"""The link from the exhibition backend to the tunnel show controller (robots M1-M5, show-controller/ in this repo).
+"""The link from the exhibition backend to the tunnel show controller (robots M1-M6, show-controller/ in this repo).
 
-Display PCs 1-5 are the five tunnel monitors, each held by a robot. When TUNNEL_CONTROLLER_URL is set, a visitor's
+Eight screens: Screen 1 = Phase 0 (no robot), Screen 2 = robot M1, which never comes down (it only plays the ball game
+or the effica / nebula text), Screens 3-7 = Phases 1-5 on robots M2-M6, Screen 8 = Phase 6 and the contact form (no
+robot). So display PC k (Phase k) for k = 1..5 is held by robot M(k+1); Phase 6 never waits for a robot. When TUNNEL_CONTROLLER_URL is set, a visitor's
 phase on those stations does not start by itself: the visitor's team member presses "Bring down" on their phone, the
 controller passes the ball on and lowers the monitor, and the visitor's film starts the moment the robot reports the
 monitor is down. When the film ends (or the visitor leaves the station any other way) the controller raises it again.
@@ -25,16 +27,17 @@ from app.core.logging import get_logger
 
 logger = get_logger("services.tunnel_link")
 
-TUNNEL_STATIONS = (1, 2, 3, 4, 5, 6)  # display PC k = tunnel monitor Mk (PC6 = M6: Phase 6, then the contact form)
+TUNNEL_STATIONS = (1, 2, 3, 4, 5)  # Phases 1-5: phase k is on robot M(k+1). Phase 6 (Screen 8) has no robot
+STEADY_ROBOT = "M1"  # Screen 2: always above the tunnel, never called to the cabin (ball game / logo only)
 
 
 def robot_of(k: int) -> str:
-    return f"M{k}"
+    return f"M{k + 1}"
 
 
 def station_of(robot: str) -> Optional[int]:
     try:
-        k = int(str(robot)[1:])
+        k = int(str(robot)[1:]) - 1
     except ValueError:
         return None
     return k if str(robot).startswith("M") and k in TUNNEL_STATIONS else None
@@ -114,7 +117,7 @@ class TunnelLink:
                 fut.set_result({"ok": bool(m.get("ok")), "reason": m.get("reason")})
 
     async def present(self, k: int, timeout: float = 3.0) -> Dict[str, Any]:
-        """The team member's button: ask the controller to pass the ball on and lower monitor Mk."""
+        """The team member's button: ask the controller to pass the ball on and lower the monitor of phase k."""
         if not self.connected or self.ws is None:
             return {"ok": False, "reason": "the robot controller is not connected"}
         self._n += 1
@@ -132,9 +135,9 @@ class TunnelLink:
             self._pending.pop(n, None)
 
     async def video_done(self, k: int) -> None:
-        """The film on Mk is over (or nobody is watching it): the controller raises the monitor."""
+        """The film of phase k is over (or nobody is watching it): the controller raises the monitor."""
         if self.connected and self.ws is not None:
             try:
                 await self.ws.send(json.dumps({"type": "video-done", "screen": robot_of(k)}))
             except Exception as exc:  # noqa: BLE001 - retried by the next reconcile
-                logger.warning("tunnel: could not send video-done for M%s: %s", k, exc)
+                logger.warning("tunnel: could not send video-done for %s: %s", robot_of(k), exc)

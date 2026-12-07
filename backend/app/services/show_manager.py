@@ -1155,11 +1155,13 @@ class ShowManager:
 
     def _film_started(self, s: Dict[str, Any]) -> None:
         if s.get("segment") == "station" and s.get("robot") in ("up", "lowering"):
-            raise ShowError(f"{s['company_name']}'s film has not started yet: press Bring down M{s['station']} first.")
+            raise ShowError(f"{s['company_name']}'s film has not started yet: press Bring down at PC{s['station']} first.")
 
     async def bring_down(self, session_id: str, actor: Actor) -> Dict[str, Any]:
         """The team member's button at a tunnel cabinet: the robot passes the ball on and brings the monitor down; the
         visitor's film starts when it is down (robot_moved). Repeated presses change nothing."""
+        from app.services.tunnel_link import robot_of
+
         s = self._get(session_id)
         self._control(s, actor)
         k = s.get("station")
@@ -1173,7 +1175,7 @@ class ShowManager:
         if not res.get("ok"):
             reason = res.get("reason") or "the robot is not ready"
             self._tx(s, "ROBOT_REFUSED", actor, k, k, k, k, result="refused", reason=reason)
-            raise ShowConflict(f"M{k} cannot come down now: {reason}.")
+            raise ShowConflict(f"{robot_of(k)} cannot come down now: {reason}.")
         # the controller answered: still the same visitor on the same station? (otherwise the reconcile raises it again)
         if self.stations[k]["owner"] != session_id or self.stations[k]["generation"] != gen or s.get("robot") != "up":
             return self.snapshot()
@@ -1201,7 +1203,7 @@ class ShowManager:
         elif mine and pos in ("up", "out") and s.get("robot") == "lowering":
             # the robot did not come down (fault, or it went back): the button can be pressed again
             s["robot"] = "up"
-            self._tx(s, "ROBOT_NOT_DOWN", None, k, k, k, k, result="refused", reason=f"robot M{k} is {pos}")
+            self._tx(s, "ROBOT_NOT_DOWN", None, k, k, k, k, result="refused", reason=f"robot {robot} is {pos}")
             await self.emit("ROBOT_MOVED", s, None, station=k, robot=robot, pos=pos)
         else:
             await self.emit("ROBOT_MOVED", None, None, station=k, robot=robot, pos=pos)
@@ -1226,8 +1228,6 @@ class ShowManager:
             s = self.sessions.get(owner) if owner else None
             playing = (s is not None and s["state"] in (PRESENTING, PAUSED) and s.get("station") == k
                        and s.get("robot") in ("lowering", "down"))
-            # M6: the monitor stays down while the visitor fills in the contact form after Phase 6
-            playing = playing or (s is not None and s["state"] == FEEDBACK and s.get("station") == k)
             if not playing and now - self._raise_sent.get(k, 0.0) > 2.0:
                 self._raise_sent[k] = now
                 await self.tunnel.video_done(k)

@@ -29,6 +29,7 @@ import { sceneOfStage, useShowClient } from './showClient';
 import type { FilmLink } from './link';
 import { useTunnel } from './tunnel/tunnelLink';
 import { TunnelLayer } from './tunnel/GameLayer';
+import { STEADY_ROBOT, robotOfPhase } from './tunnel/robots';
 
 const DISPLAYS: Record<string, { pc: number; stage: number; phase: string; title: string }> = {
   'phase-1': { pc: 1, stage: 1, phase: 'Phase 1', title: 'Digital Foundation' },
@@ -40,12 +41,15 @@ const DISPLAYS: Record<string, { pc: number; stage: number; phase: string; title
 };
 const LAST_PC = 6;
 
-export const DisplayScreen: React.FC<{ screen: string }> = ({ screen }) => {
+export const DisplayScreen: React.FC<{ screen: string }> = ({ screen }) =>
+  screen === 'phase-0' ? <IntroScreen /> : screen === 'steady' ? <SteadyScreen /> : <PhaseScreen screen={screen} />;
+
+const PhaseScreen: React.FC<{ screen: string }> = ({ screen }) => {
   const me = DISPLAYS[screen];
   const client = useShowClient('display', { screen: me ? screen : undefined });
-  // tunnel screens (PC1-PC6 = robots M1-M6): the ball game on top while the monitor is up; nothing changes on PC6 or
-  // when no tunnel show controller is reachable
-  const tunnel = useTunnel(me && me.stage >= 1 && me.stage <= 6 ? `M${me.stage}` : null);
+  // tunnel screens (Phases 1-5 = robots M2-M6; M1 is the steady robot on /display/steady): the ball game on top while
+  // the monitor is up; nothing changes on PC6 (Phase 6 has no robot) or when no tunnel show controller is reachable
+  const tunnel = useTunnel(me ? robotOfPhase(me.stage) : null);
   const snap = client.snap;
   const st = me ? snap?.stations.find((x) => x.stage === me.stage) : undefined;
   const ownerId = st?.owner ?? null;
@@ -161,7 +165,7 @@ export const DisplayScreen: React.FC<{ screen: string }> = ({ screen }) => {
 
   if (!me) {
     return (
-      <Idle title="Unknown display" note={`“${screen}” is not a display. Use /display/phase-1 … /display/phase-6.`} connected={client.socketOpen} />
+      <Idle title="Unknown display" note={`“${screen}” is not a display. Use /display/phase-0 (TV 1), /display/steady, /display/phase-1 … /display/phase-6 (TV 2).`} connected={client.socketOpen} />
     );
   }
 
@@ -252,13 +256,121 @@ export const DisplayScreen: React.FC<{ screen: string }> = ({ screen }) => {
   );
 };
 
+/**
+ * TV 1 (/display/phase-0, its own PC): the visitor's Welcome + Phase 0, played in step with the laptop's introduction
+ * (the same clock and the same film). Muted so the laptop's narration is not doubled; /display/phase-0?sound=1 plays
+ * the sound here (then mute the laptop).
+ */
+const IntroScreen: React.FC = () => {
+  const client = useShowClient('display', {});
+  const ownerId = client.snap?.laptop?.owner ?? null;
+  const owner = client.session(ownerId);
+  const on = !!owner && (owner.state === 'INTRO_PLAYING' || (owner.state === 'PAUSED' && owner.segment === 'intro'));
+  const targetId = on ? ownerId : null;
+  const content = usePresentation(targetId);
+  const sound = new URLSearchParams(window.location.search).get('sound') === '1';
+  const targetRef = useRef<string | null>(null);
+  targetRef.current = targetId;
+  const clientRef = useRef(client);
+  clientRef.current = client;
+  const link: FilmLink = useMemo(
+    () => ({ position: () => clientRef.current.position(targetRef.current), isLocal: (i: number) => i === 0, display: true }),
+    [],
+  );
+  useWakeLock();
+  const pos = on ? client.position(ownerId) : null;
+  const playing = !!content && content.id === targetId && !!pos && pos.idx === 0;
+  return (
+    <div className="fixed inset-0 bg-[#0e0b0d] overflow-hidden" data-testid="display-root" data-screen="phase-0"
+      data-state={playing ? 'playing' : 'idle'} data-session={on ? ownerId ?? '' : ''}>
+      {playing && (
+        <div className="absolute inset-0" data-testid="display-film">
+          <ECIShowreelEngine key={content!.id} presentation={content!.c} onProceedToEngagement={() => {}} onProceedToQA={() => {}}
+            isMuted={!sound} onToggleMute={() => {}} link={link} />
+        </div>
+      )}
+      {playing && pos?.paused && (
+        <div className="absolute top-5 right-6 z-10 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#0e0b0d]/70 border border-nebula-sage/30 text-[11px] font-mono tracking-widest uppercase text-nebula-sage" data-testid="display-paused">
+          <PauseCircle className="w-4 h-4" /> Paused
+        </div>
+      )}
+      {!playing && (
+        <Idle title="Welcome · Phase 0" connected={client.socketOpen}
+          note={!client.socketOpen ? 'Connecting to the NEBULA ECI controller…' : on && owner ? `${owner.company_name} · Phase 0` : 'Ready for the next visitor'} />
+      )}
+    </div>
+  );
+};
+
+/** a visitor's presentation, fetched once per visitor (retried until the server has it) */
+function usePresentation(id: string | null) {
+  const [content, setContent] = useState<{ id: string; c: CustomerPresentationContent } | null>(null);
+  useEffect(() => {
+    if (!id) {
+      setContent(null);
+      return;
+    }
+    let gone = false;
+    let wait = 0;
+    const load = async (attempt: number) => {
+      try {
+        const c = await visitorApi.getPresentationContent(id);
+        if (!gone) setContent({ id, c });
+      } catch {
+        if (!gone) wait = window.setTimeout(() => load(attempt + 1), Math.min(4000, 500 * 2 ** attempt));
+      }
+    };
+    setContent((cur) => (cur && cur.id === id ? cur : null));
+    void load(0);
+    return () => {
+      gone = true;
+      window.clearTimeout(wait);
+    };
+  }, [id]);
+  return content;
+}
+
+/** keep the display awake */
+function useWakeLock() {
+  useEffect(() => {
+    let lock: { release: () => Promise<void> } | null = null;
+    const nav = navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } };
+    const get = () => nav.wakeLock?.request('screen').then((l) => (lock = l)).catch(() => {});
+    get();
+    const vis = () => document.visibilityState === 'visible' && get();
+    document.addEventListener('visibilitychange', vis);
+    return () => {
+      document.removeEventListener('visibilitychange', vis);
+      lock?.release().catch(() => {});
+    };
+  }, []);
+}
+
+/**
+ * The steady robot M1's screen (/display/steady). Its monitor never comes down to a cabin, so it never shows a film:
+ * only the robot brain's ball game (while any monitor M2-M6 is down or moving) or the effica / nebula letters (every
+ * monitor up). Keep it open: the robot brain only lets M1 play while its screen is connected (requireScreens).
+ */
+const SteadyScreen: React.FC = () => {
+  const client = useShowClient('display', {});
+  const tunnel = useTunnel(STEADY_ROBOT);
+  useWakeLock();
+  return (
+    <div className="fixed inset-0 bg-[#0e0b0d] overflow-hidden" data-testid="display-root" data-screen="steady"
+      data-state={tunnel.live ? 'tunnel' : 'idle'}>
+      {!tunnel.live && <Idle title="NEBULA" connected={client.socketOpen} note="Waiting for the robot brain (ball game and effica / nebula letters)" />}
+      {tunnel.live && <TunnelLayer link={tunnel} label="NEBULA" />}
+    </div>
+  );
+};
+
 const Idle: React.FC<{ title: string; note: string; connected: boolean; pc?: number }> = ({ title, note, connected, pc }) => (
   <div className="absolute inset-0 flex flex-col items-center justify-center gap-8 text-white select-none" style={SURFACE} data-testid="display-idle">
     <NebulaLogo />
     <div className="text-center space-y-3">
       <p className="text-xs font-mono tracking-[0.3em] uppercase text-nebula-sage">NEBULA KnowLab × ECI</p>
       <h1 className="text-4xl font-bold tracking-tight">{title}</h1>
-      <p className="text-lg text-nebula-coolgrey" data-testid="display-note">{note}</p>
+      {note ? <p className="text-lg text-nebula-coolgrey" data-testid="display-note">{note}</p> : null}
     </div>
     {pc ? (
       // where this screen sits in the journey: Phase 0 on the laptop, then PC1..PC6

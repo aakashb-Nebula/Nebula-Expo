@@ -9,6 +9,7 @@ import { BellRing, LogOut, UserCheck, UserMinus } from 'lucide-react';
 import { ShowClient, VisitorSession, useShowClient, useTick, fmtTime } from './showClient';
 import { backendApiUrl } from '../services/backendUrl';
 import { BringDown, Btn, CompanyInfo, Logo, Progress, SessionControls, StateBadge, phaseLeft, phaseText, readiness, useAction, whereText } from './ui';
+import { robotOfPhase } from './tunnel/robots';
 
 const KEY = 'nebula.employee';
 const readId = () => {
@@ -229,7 +230,7 @@ const Dashboard: React.FC<{ client: ShowClient; emp: string; name: string; onSig
                   <td className="py-0.5 truncate">{v ? `${v.company_name}${mineHere ? ' ★' : ''}` : st.state === 'OFFLINE' ? 'Offline' : 'Available'}</td>
                   <td className="py-0.5 text-right font-mono">{left !== null ? fmtTime(left) : v ? (v.state === 'FEEDBACK' ? 'Feedback' : v.state === 'WAITING' ? 'Done' : '') : ''}</td>
                   <td className="py-0.5 pl-2 text-right font-mono text-nebula-slate w-12" data-testid={`emp-queue-${st.station}`}>{st.queue.length ? `+${st.queue.length} wait` : ''}</td>
-                  {snap?.tunnel?.enabled && <td className="py-1 pl-2 text-right w-[4.5rem]"><StartPhase client={client} emp={emp} k={st.station} v={v} /></td>}
+                  {snap?.tunnel?.enabled && <td className="py-1 pl-2 text-right w-[4.5rem]">{robotOfPhase(st.station) ? <StartPhase client={client} emp={emp} k={st.station} v={v} /> : <span className="text-[10px] font-mono text-nebula-slate" title="No robot: this phase plays as soon as the visitor arrives">Auto</span>}</td>}
                 </tr>
               );
             })}
@@ -287,7 +288,7 @@ const StartPhase: React.FC<{ client: ShowClient; emp: string; k: number; v: Visi
           : v!.robot === 'down'
             ? 'The film is playing'
             : pos === 'out'
-              ? `Robot M${k} is out of the game`
+              ? `Robot ${robotOfPhase(k)} is out of the game`
               : pos && pos !== 'up'
                 ? 'Still moving for the previous visitor'
                 : '';
@@ -295,7 +296,7 @@ const StartPhase: React.FC<{ client: ShowClient; emp: string; k: number; v: Visi
   return (
     <button
       className="w-full px-2 py-2 rounded-lg text-xs font-bold border cursor-pointer bg-nebula-teal-dark border-nebula-sage/40 text-white disabled:bg-nebula-surface-800 disabled:border-nebula-sage/20 disabled:text-nebula-slate disabled:cursor-not-allowed"
-      disabled={busy || !!why} title={error || why || `Bring M${k} down and play Phase ${k}`} data-testid={`emp-start-${k}`} data-why={why}
+      disabled={busy || !!why} title={error || why || `Bring ${robotOfPhase(k)} down and play Phase ${k}`} data-testid={`emp-start-${k}`} data-why={why}
       onClick={() => v && run(() => client.bringDown(v.session_id))}>
       {label}
     </button>

@@ -196,7 +196,9 @@ class BrainTests(unittest.TestCase):
         g.pretend.tool("M2", "unplug")
         self.assertTrue(g.until(lambda b: g.R("M2").mode == "out", 5))
         self.assertTrue(g.brain.ball.mode == "held" and g.brain.ball.at != 1, "ball moved off M2")
-        self.assertEqual(g.brain.frame()["screens"]["M2"]["mode"], "LOGO")
+        # its screen keeps the ball game scene (no placeholder logo); the ball is not on it
+        self.assertEqual(g.brain.frame()["screens"]["M2"]["mode"], "GAME")
+        self.assertEqual(g.brain.frame()["screens"]["M2"]["balls"], [])
         g.run(20, invariants)
         g.pretend.tool("M2", "plug")
         self.assertTrue(g.until(lambda b: g.R("M2").mode == "game", 10), "M2 back in the game")
@@ -420,6 +422,63 @@ class OrchestrationTests(unittest.TestCase):
             for frm, to in seen:
                 for rid in down:
                     self.assertNotEqual(g.brain.ids[to], rid, "never thrown to a robot that is down")
+
+    def test_the_steady_robot_never_comes_down_and_follows_the_others(self):
+        """Screen 2 (M1, steadyRobot): never called to the cabin; it plays the ball game while a visitor's monitor
+        (M2-M6) is down and the effica / nebula text when every monitor is up"""
+        g = rig({"robots": SIX, "steadyRobot": "M1", "logoWhenAllUp": True, "logoStepSeconds": 0.2,
+                 "logoHoldSeconds": 0.5, "testVideoSeconds": 6})
+        self.assertTrue(g.until(lambda b: b.started and b.logo_on(), 20), "all up: the logo show")
+        res = g.brain.present("M1")
+        self.assertFalse(res["ok"])
+        self.assertIn("steady", res["reason"])
+        g.run(3)
+        self.assertEqual(g.brain.robot("M1").mode, "game")
+        self.assertFalse([l for l in g.sent if l.startswith("M1 LOWER")], "M1 is never sent down")
+        self.assertTrue(g.brain.present("M6")["ok"])        # Phase 5's robot: the ball game starts, M1 takes part
+        self.assertTrue(g.until(lambda b: b.robot("M6").mode == "video", 30))
+        self.assertFalse(g.brain.logo_on())
+        seen = set()
+        g.run(20, lambda b: seen.add(b.ball.at) if b.ball.mode == "held" else None)
+        self.assertIn(0, seen, "the ball comes to the steady robot's screen")
+        self.assertTrue(g.until(lambda b: b.robot("M6").mode == "game" and b.logo_on(), 60), "all up again: the logo")
+        self.assertTrue(g.brain.status()["robots"][0]["steady"])
+
+    def test_letters_only_when_all_six_are_up_by_their_signals(self):
+        """effica / nebula only while every monitor is up by its own signals; one robot out, or one whose signals say
+        it is down (Cabin call / Go home / At home), keeps the ball game on - and the ball game shows no letters"""
+        g = rig({"robots": SIX, "steadyRobot": "M1", "logoWhenAllUp": True, "logoStepSeconds": 0.2,
+                 "logoHoldSeconds": 0.5})
+        self.assertTrue(g.until(lambda b: b.started and b.logo_on(), 20), "all six up: the letters")
+        # M3 says it is down (its Cabin call / Go home is on): not up any more -> the ball game, no letters
+        g.brain.robot_line("M3", "STATE DOWN 1")
+        self.assertTrue(g.until(lambda b: not b.logo_on() and b.ball.mode in ("held", "flight"), 10))
+        g.run(5)
+        self.assertFalse(g.brain.logo_show(), "a robot down by signal: no letters")
+        frame = g.brain.frame()
+        self.assertEqual(frame["show"], "game")
+        self.assertTrue(all(s["word"] is None for s in frame["screens"].values()), "no letters in the ball game")
+        # its signals say it is back up: the letters again
+        g.brain.robot_line("M3", "STATE DOWN 0")
+        self.assertTrue(g.until(lambda b: b.logo_on(), 60), "all six up again: the letters")
+        # a robot that stops answering is not confirmed up: the ball game again
+        g.pretend.tool("M5", "unplug")
+        self.assertTrue(g.until(lambda b: g.R("M5").mode == "out" and not b.logo_on(), 10))
+        self.assertFalse(g.brain.logo_show(), "a robot out is not up: no letters")
+
+    def test_a_pass_drives_the_robots_and_waits_for_their_signals(self):
+        """the ball game sends the moves (inputs 11/12 + 15/16 on the sheet) and the ball only moves on when the robots
+        answer READY (outputs 31/32, 35/36, 33)"""
+        g = rig({"robots": SIX, "steadyRobot": "M1", "logoWhenAllUp": False})
+        self.assertTrue(g.until(lambda b: b.started, 20))
+        self.assertTrue(g.until(lambda b: b.pass_ is not None, 20), "a pass is planned")
+        p = g.brain.pass_
+        catcher, thrower = g.brain.robots[p.to], g.brain.robots[p.frm]
+        self.assertTrue(any(l.startswith(catcher.id + " ") for l in g.sent), "the catcher is told to get ready first")
+        self.assertFalse(p.go or p.thrown, "the thrower waits for the catcher's READY")
+        self.assertTrue(g.until(lambda b: b.ball.mode == "flight", 20), "the ball leaves once both robots are READY")
+        self.assertTrue(any(l.startswith(thrower.id + " TILT") or l.startswith(thrower.id + " THROW")
+                            for l in g.sent), "the thrower was told to tilt / throw")
 
     def test_a_robot_that_says_it_is_in_the_tunnel_is_not_passed_to(self):
         g = rig({"robots": SIX})

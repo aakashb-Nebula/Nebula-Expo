@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { ArrowDownToLine, ChevronLeft, ChevronRight, MessageCircle, Pause, Play, RotateCcw, CheckCircle2, Loader2 } from 'lucide-react';
 import { ShowClient, VisitorSession, STAGE_LABELS, STATE_LABELS, fmtTime } from './showClient';
 import { backendApiUrl } from '../services/backendUrl';
+import { robotOfPhase } from './tunnel/robots';
 
 /** the last display PC (Phase 6 and the contact form) */
 export const LAST_PC = 6;
@@ -14,8 +15,8 @@ export const TERMINAL = ['COMPLETED', 'CANCELLED'];
 export function phaseText(client: ShowClient, s: VisitorSession): string {
   if (s.segment === 'station' && s.station && (s.robot === 'up' || s.robot === 'lowering')) {
     return s.robot === 'up'
-      ? `${STAGE_LABELS[s.station]} at M${s.station} · press Bring down when the visitor is there`
-      : `${STAGE_LABELS[s.station]} · monitor M${s.station} coming down`;
+      ? `${STAGE_LABELS[s.station]} at ${robotOfPhase(s.station) ?? `PC${s.station}`} · press Bring down when the visitor is there`
+      : `${STAGE_LABELS[s.station]} · monitor ${robotOfPhase(s.station) ?? `PC${s.station}`} coming down`;
   }
   const p = client.stagePosition(s.session_id);
   if (p) return STAGE_LABELS[p.idx] + (p.idx === 0 ? ' (laptop)' : ` (PC${p.idx})`);
@@ -78,7 +79,7 @@ const robotWaits = (s: VisitorSession) => s.segment === 'station' && (s.robot ==
 
 export const StateBadge: React.FC<{ s: VisitorSession }> = ({ s }) => (
   <span className={`inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider ${STATE_STYLE[s.state] || ''}`} data-state={s.state}>
-    {robotWaits(s) ? (s.robot === 'up' ? `Ready at M${s.station}` : 'Coming down') : s.state === 'PAUSED' && s.explain ? 'Explaining' : STATE_LABELS[s.state]}
+    {robotWaits(s) ? (s.robot === 'up' ? `Ready at ${robotOfPhase(s.station) ?? `PC${s.station}`}` : 'Coming down') : s.state === 'PAUSED' && s.explain ? 'Explaining' : STATE_LABELS[s.state]}
   </span>
 );
 
@@ -149,18 +150,19 @@ const Btn: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & { tone?: 'go
 );
 export { Btn };
 
-/** Tunnel cabinets (PC1-PC6 = robots M1-M6): the team member's button. The robot passes the ball on, brings the
+/** Tunnel cabinets (Phases 1-5 = robots M2-M6; Phase 6 has no robot): the team member's button. The robot passes the ball on, brings the
  *  monitor down, and the visitor's film starts when it is in front of them. */
 export const BringDown: React.FC<{ client: ShowClient; s: VisitorSession }> = ({ client, s }) => {
   const { busy, error, run } = useAction();
   const t = client.snap?.tunnel;
   const k = s.station;
-  if (!t?.enabled || s.segment !== 'station' || !k || k > 6 || (s.state !== 'PRESENTING' && s.state !== 'PAUSED') || !s.robot) return null;
+  const m = robotOfPhase(k);
+  if (!t?.enabled || s.segment !== 'station' || !k || !m || (s.state !== 'PRESENTING' && s.state !== 'PAUSED') || !s.robot) return null;
   if (s.robot === 'down') return null; // the film is playing: the usual controls apply
   if (s.robot === 'lowering') {
     return (
       <div className="rounded-lg border border-nebula-sage/30 bg-nebula-teal/20 px-3 py-3 text-sm text-white flex items-center gap-2" data-testid="emp-lowering">
-        <ArrowDownToLine className="w-4 h-4 animate-bounce" /> M{k} is coming down. The film starts when it is in front of the visitor.
+        <ArrowDownToLine className="w-4 h-4 animate-bounce" /> {m} is coming down. The film starts when it is in front of the visitor.
       </div>
     );
   }
@@ -168,17 +170,17 @@ export const BringDown: React.FC<{ client: ShowClient; s: VisitorSession }> = ({
   const why = !t.connected
     ? 'The robot controller is not connected.'
     : pos === 'out'
-      ? `Robot M${k} is out of the game: check it.`
+      ? `Robot ${m} is out of the game: check it.`
       : pos === 'lowering' || pos === 'down' || pos === 'raising'
-        ? `M${k} is still moving for the previous visitor: a moment.`
+        ? `${m} is still moving for the previous visitor: a moment.`
         : null;
   return (
     <div className="space-y-1.5" data-testid="emp-bring-down-box">
       <Btn tone="go" className="w-full min-h-[4rem] text-base" disabled={busy || !!why} onClick={() => run(() => client.bringDown(s.session_id))} data-testid="emp-bring-down">
-        <ArrowDownToLine className="w-5 h-5" /> {busy ? 'Sending…' : `Bring down M${k}`}
+        <ArrowDownToLine className="w-5 h-5" /> {busy ? 'Sending…' : `Bring down ${m}`}
       </Btn>
       <p className="text-[11px] text-nebula-coolgrey">
-        {why ?? `Press when ${s.company_name} is standing at cabinet M${k}. The ball is passed on first, then the Phase ${k} film plays.`}
+        {why ?? `Press when ${s.company_name} is standing at cabinet ${m}. The ball is passed on first, then the Phase ${k} film plays.`}
       </p>
       {error && <p className="text-[11px] text-nebula-blush">{error}</p>}
     </div>

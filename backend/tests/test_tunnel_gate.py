@@ -1,4 +1,5 @@
-"""Tunnel: PC1-PC6 are robot-held monitors M1-M6. With the show controller configured, a visitor's phase there starts
+"""Tunnel: robots M1-M6 hold six monitors. M1 is steady (never comes down); Phases 1-5 (PC1-PC5) are on M2-M6 and
+Phase 6 has no robot. With the show controller configured, a visitor's phase there starts
 only after the team member presses Bring down and the robot reports the monitor is down; when the film is over (or the
 visitor leaves the station any other way) the controller is told to raise the monitor. Time is simulated."""
 import asyncio
@@ -7,6 +8,7 @@ import pytest
 
 from app.services import show_manager as sm
 from app.services.show_manager import DISPLAYS, ShowManager
+from app.services.tunnel_link import robot_of
 
 DUR = [26.0, 19.0, 27.0, 27.0, 27.0, 27.0, 27.0]
 INTRO, P1 = DUR[0], DUR[1]
@@ -29,7 +31,7 @@ class FakeTunnel:
         self.answer = answer or {"ok": True}
 
     def view(self):
-        return dict(enabled=True, connected=self.connected, positions={str(k): self.positions[f"M{k}"] for k in range(1, 7)})
+        return dict(enabled=True, connected=self.connected, positions={str(k): self.positions[robot_of(k)] for k in range(1, 6)})
 
     def ensure_running(self):
         pass
@@ -92,8 +94,8 @@ async def at_pc1(m, clock, sid="cri", name="CRI", emp=E1):
 
 async def robot(m, k, *positions):
     for pos in positions:
-        m.tunnel.positions[f"M{k}"] = pos
-        await m.robot_moved(f"M{k}", pos)
+        m.tunnel.positions[robot_of(k)] = pos
+        await m.robot_moved(robot_of(k), pos)
 
 
 def test_the_phase_waits_for_the_button_and_the_robot(tmp_path, clock):
@@ -121,7 +123,7 @@ def test_the_phase_waits_for_the_button_and_the_robot(tmp_path, clock):
         assert s["state"] == sm.PRESENTING and m.tunnel.raised == []
         await tick(m, clock, 2)
         assert 1 in s["phases_done"]
-        assert m.tunnel.raised == [1], "the controller is told to raise M1 once the phase is over"
+        assert m.tunnel.raised == [1], "the controller is told to raise Phase 1's monitor (M2) once the phase is over"
         # PC2 was free: the visitor moved there at once, and waits for the button again
         assert s["state"] == sm.PRESENTING and s["station"] == 2 and s["robot"] == "up" and s["started_at"] is None
         await robot(m, 1, "raising", "up")
@@ -152,7 +154,7 @@ def test_a_refusal_from_the_controller_is_explained_and_the_button_stays(tmp_pat
         m = make(tmp_path)
         m.tunnel.answer = {"ok": False, "reason": "robot is not ready"}
         s = await at_pc1(m, clock)
-        with pytest.raises(sm.ShowConflict, match="M1 cannot come down now: robot is not ready"):
+        with pytest.raises(sm.ShowConflict, match="M2 cannot come down now: robot is not ready"):
             await m.bring_down("cri", E1)
         assert s["robot"] == "up"
         m.tunnel.connected = False
@@ -215,23 +217,40 @@ def test_without_the_tunnel_controller_every_station_starts_by_itself(tmp_path, 
     asyncio.run(go())
 
 
-def test_m6_stays_down_for_the_contact_form_and_goes_up_after_it(tmp_path, clock):
+def test_phases_1_to_5_use_robots_m2_to_m6_and_phase_6_plays_by_itself(tmp_path, clock):
+    """M1 is the steady robot (never comes down); phase k is on robot M(k+1); Phase 6 has no robot: it starts at once
+    and the contact form follows, and no robot is ever asked to come down for it"""
     async def go():
         m = make(tmp_path)
         s = await at_pc1(m, clock)
-        for k in range(1, 7):
+        for k in range(1, 6):
             assert s["station"] == k and s["robot"] == "up", (k, s["station"], s.get("robot"))
             await m.bring_down("cri", E1)
             await robot(m, k, "lowering", "down")
             await tick(m, clock, DUR[k] + 1)
-            if k < 6:
-                await robot(m, k, "raising", "up")
-        # Phase 6 is over: the contact form is on M6, and its monitor stays down in front of the visitor
-        assert s["state"] == sm.FEEDBACK and s["station"] == 6
-        await tick(m, clock, 30)
-        assert 6 not in m.tunnel.raised, "M6 must stay down while the contact form is open"
-        await m.feedback_done("cri", m.stations[6]["generation"], submitted=True)  # the visitor sends the form
-        await tick(m, clock, 3)
-        assert 6 in m.tunnel.raised, "M6 goes back up once the visitor is done"
+            await robot(m, k, "raising", "up")
+        assert m.tunnel.presents == [1, 2, 3, 4, 5]
+        # Phase 6: no robot, no button - it played by itself and the contact form follows
+        await tick(m, clock, DUR[6] + 1)
+        assert s["state"] == sm.FEEDBACK and s["station"] == 6 and not s.get("robot")
+        assert 6 not in m.tunnel.presents
+        with pytest.raises(sm.ShowError):
+            await m.bring_down("cri", E1)
+
+    asyncio.run(go())
+
+
+def test_the_steady_robot_m1_never_holds_a_station(tmp_path, clock):
+    """a position report from M1 (the steady robot) belongs to no phase: it changes no visitor"""
+    from app.services.tunnel_link import robot_of, station_of
+
+    assert [robot_of(k) for k in range(1, 6)] == ["M2", "M3", "M4", "M5", "M6"]
+    assert station_of("M1") is None and station_of("M2") == 1 and station_of("M6") == 5
+
+    async def go():
+        m = make(tmp_path)
+        s = await at_pc1(m, clock)
+        await m.robot_moved("M1", "down")
+        assert s["robot"] == "up" and s["started_at"] is None
 
     asyncio.run(go())

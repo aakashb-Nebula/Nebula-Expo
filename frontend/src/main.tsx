@@ -18,7 +18,10 @@ import './index.css';
 //   /controller             the admin application (monitoring and overrides only; it never identifies visitors)
 //   /employee               employees' phones
 //   /robots                 the robot panel on the laptop (IO map, Stop all, Start phone server; asks for the PIN)
-//   /display/phase-1 ... 6  the six display PCs (PC k = Phase k)
+//   /display/phase-1 ... 6  the six display PCs (PC k = Phase k; Phases 1-5 on robots M2-M6, Phase 6 no robot)
+//   /display/phase-0        TV 1 (its own PC): the visitor's Welcome + Phase 0, in step with the laptop
+//   /display/steady         the steady robot M1's screen: only the ball game or the effica / nebula letters
+//   (Phase 6 = TV 2 on its own PC: /display/phase-6)
 //   /kiosk                  the original single-screen kiosk (whole film and feedback on one screen), unchanged
 const path = window.location.pathname.replace(/\/+$/, '');
 const display = path.match(/^\/display\/([\w-]+)$/);

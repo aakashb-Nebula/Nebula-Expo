@@ -18,6 +18,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Home, OctagonX, Play, RefreshCw } from 'lucide-react';
 import { Btn } from '../ui';
+import { STEADY_ROBOT } from './robots';
+
+/** where a robot sits: M1 = Screen 2 (steady, never comes down), Mk = Screen k+1 with Phase k-1 */
+const robotLabel = (id: string) => {
+  const n = Number(id.slice(1));
+  return id === STEADY_ROBOT ? 'Screen 2 · steady' : `Screen ${n + 1} · Phase ${n - 1}`;
+};
 
 type Sig = number | null;
 type SignalKey = { key: string; name: string; who: 'set' | 'read' };
@@ -318,7 +325,7 @@ const Live: React.FC<TabProps> = ({ state, busy, act }) => {
             className={`rounded-xl border p-3 space-y-1.5 ${bad ? 'border-nebula-crimson/50' : r.mode === 'game' ? 'border-nebula-sage/40' : 'border-nebula-surface-700/60'}`}>
             <div className="flex items-center gap-2">
               <span className="font-bold text-white">{r.id}</span>
-              <span className="text-[11px] text-nebula-slate">Phase {r.id.slice(1)} · {info?.pretend ? 'pretend' : info?.protocol === 'as' ? 'Kawasaki AS' : 'robot program'}</span>
+              <span className="text-[11px] text-nebula-slate">{robotLabel(r.id)} · {info?.pretend ? 'pretend' : info?.protocol === 'as' ? 'Kawasaki AS' : 'robot program'}</span>
               <span className="ml-auto text-xs">{r.waiting ? 'Visitor waiting: passing the ball on' : MODE[r.mode] || r.mode}</span>
             </div>
             {(why || info?.link.error) && <p className="text-xs text-nebula-blush">{[why, info?.link.error].filter(Boolean).join(' · ')}</p>}

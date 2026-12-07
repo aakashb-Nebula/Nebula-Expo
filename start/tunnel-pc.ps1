@@ -4,7 +4,8 @@
   Use the Start-PC-A/B/C.bat files to run it (double-click).
 
   -Laptop     the laptop's name (for example EDITH) or IP address
-  -Phases     the phases this PC shows, left monitor first, for example "1,2"
+  -Phases     the phases this PC shows, left monitor first, for example "1,2" (0 = TV 1, 6 = TV 2). "steady" = the steady robot M1's screen
+              (ball game / effica-nebula letters only); Phases 1-5 are on robots M2-M6, Phase 6 has no robot
   -Install    also start it by itself when this PC is switched on (Windows sign-in)
   -Uninstall  stop starting it by itself
   -DryRun     only show what it would open
@@ -22,7 +23,7 @@ param(
 $ErrorActionPreference = 'Stop'
 function Say($text, $color = 'Gray') { Write-Host $text -ForegroundColor $color }
 
-$list = @($Phases -split '[,\s]+' | Where-Object { $_ } | ForEach-Object { [int]$_ })
+$list = @($Phases -split '[,\s]+' | Where-Object { $_ } | ForEach-Object { if ($_ -eq 'steady') { 'steady' } else { [string][int]$_ } })
 $shortcut = Join-Path ([Environment]::GetFolderPath('Startup')) 'Nebula tunnel screens.lnk'
 
 if ($Uninstall) {
@@ -84,9 +85,10 @@ for ($i = 0; $i -lt $list.Count; $i++) {
   if ($i -ge $screens.Count) { Say "Phase $($list[$i]): no monitor for it - not opened." Red; continue }
   $n = $list[$i]
   $b = $screens[$i].Bounds
-  $url = "$($Scheme)://$($Laptop):$Port/display/phase-$n"
+  $page = if ($n -eq 'steady') { 'steady' } else { "phase-$n" }
+  $url = "$($Scheme)://$($Laptop):$Port/display/$page"
   $chromeArgs = @(
-    "--user-data-dir=`"$(Join-Path $root "phase-$n")`"",
+    "--user-data-dir=`"$(Join-Path $root $page)`"",
     '--kiosk',
     "--window-position=$($b.X + 40),$($b.Y + 40)",
     '--autoplay-policy=no-user-gesture-required',
