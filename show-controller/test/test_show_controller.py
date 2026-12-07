@@ -919,6 +919,36 @@ class KawasakiTests(unittest.TestCase):
             link.close()
             f.close()
 
+    def test_the_signal_panel_sees_every_signal_sent_and_received(self):
+        """the journal behind the signal panel: Tilt right (11) ON goes to the robot, Throw right (31) ON comes back"""
+        f = SheetRobot()
+        link, lines, _ = link_to(f.port)
+        seen = []
+        link.io.signal = lambda rid, way, n, on, key, why: seen.append((way, n, on, key))
+        try:
+            self.assertTrue(wait_for(lambda: "HELLO" in lines))
+            link.send("TILT RIGHT 10")
+            self.assertTrue(wait_for(lambda: "READY TILT" in lines), lines)
+            self.assertIn(("out", 11, True, "tiltRight"), seen, "Tilt right switched on, sent to the robot")
+            self.assertTrue(wait_for(lambda: ("in", 31, True, "throwRight") in seen), seen)
+            link.send("PARK")
+            self.assertTrue(wait_for(lambda: "READY PARK" in lines), lines)
+            self.assertIn(("out", 11, False, "tiltRight"), seen)
+            self.assertTrue(wait_for(lambda: ("in", 31, False, "throwRight") in seen), "Throw right goes off again")
+        finally:
+            link.close()
+            f.close()
+
+    def test_signal_journal_numbers_and_since(self):
+        j = sc.SignalJournal(size=3)
+        for i in range(5):
+            j.add("M2", "move", "out", "PARK %d" % i)
+        seq, ev = j.since(0)
+        self.assertEqual(seq, 5)
+        self.assertEqual([e["text"] for e in ev], ["PARK 2", "PARK 3", "PARK 4"], "only the newest are kept")
+        self.assertEqual(j.since(4)[1][0]["text"], "PARK 4")
+        self.assertEqual(j.since(5)[1], [])
+
     def test_fast_pass_then_the_other_side_never_two_at_once(self):
         f = SheetRobot()
         link, lines, _ = link_to(f.port)

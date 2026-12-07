@@ -510,6 +510,7 @@ SIGNAL_KEYS = [k for k, _, _, _ in SIGNALS]
 SET_KEYS = [k for k, _, who, _ in SIGNALS if who == "set"]
 SIGNAL_NAME = {k: name for k, name, _, _ in SIGNALS}
 SIGNAL_DEFAULT = {k: n for k, _, _, n in SIGNALS}
+SIGNAL_WHO = {k: who for k, _, who, _ in SIGNALS}
 ONE_AT_A_TIME = ("tiltRight", "tiltLeft", "lightRight", "lightLeft", "home")   # the sheet: only one of these may be on
 # the receiving robot's light tilt came later: a robot without these numbers catches at Steady, as before
 OPTIONAL_KEYS = ("lightRight", "lightLeft", "atLightRight", "atLightLeft")
@@ -810,6 +811,7 @@ class AsRobotLink:
             if 1 <= n <= self.count:
                 self._update_cache({n: st})
             self._logln("OUT %d -> %s" % (n, "ON" if on else "OFF"))
+            self._journal("out", n, bool(on), self._key_of(n), "by hand (IO panel)")
             return st
         return self._job(run)
 
@@ -859,6 +861,7 @@ class AsRobotLink:
             st = c.all_off(self.output_nums())
             self._update_cache(st)
             self._logln("ALL OFF")
+            self._journal("out", None, False, None, "ALL OFF (IO panel)")
             return st
         return self._job(run)
 
@@ -889,6 +892,16 @@ class AsRobotLink:
 
     def _emit(self, line):
         self.io.line(self.id, line)
+
+    def _journal(self, way, n, on, key=None, why=None):
+        """tell the signal panel: a signal this PC switched ("out", to the robot) or one the robot changed ("in")"""
+        f = getattr(self.io, "signal", None)
+        if f:
+            f(self.id, way, n, on, key, why)
+
+    def _key_of(self, n):
+        m = io_map(self.cfg, self.id)
+        return next((k for k in SIGNAL_KEYS if m.get(k) == n), None)
 
     def _set_state(self, s):
         if not self._closed:
@@ -1029,6 +1042,7 @@ class AsRobotLink:
             return True
         c.set_output(n, on)
         self.sig[key] = bool(on)
+        self._journal("out", n, bool(on), key, self._cur["key"] if self._cur else None)
         return True
 
     def _commands_off(self, c, also_home=False):
@@ -1053,7 +1067,12 @@ class AsRobotLink:
             i = j + 1
         if any(v is not None for v in vals.values()):
             self._answer_at = time.time()
+        prev = self.sig
         self.sig = {k: vals.get(m[k]) if is_sig(m[k]) else None for k in SIGNAL_KEYS}
+        for k in SIGNAL_KEYS:
+            # the robot's own outputs (Throw, Steady, At home, Light tilted, Start video): every change, for the panel
+            if SIGNAL_WHO[k] == "read" and self.sig[k] is not None and prev.get(k) != self.sig[k]:
+                self._journal("in", m[k], self.sig[k], k)
         # not a robot to pass the ball to: it is called into its cabin, or sent home
         gone = [self.sig[k] for k in ("cabin", "home", "atHome")]
         away = True if any(v is True for v in gone) else (None if all(v is None for v in gone) else False)
@@ -2378,6 +2397,37 @@ class PhoneTarget:
 
 
 # ======================================================================
+# The signal journal: every robot signal and move, sent and received (the signal panel, /signals)
+# ======================================================================
+class SignalJournal:
+    """
+    What went to each robot and what came back, newest last, numbered so the panel only fetches what is new:
+      kind "signal": a signal of the sheet. dir "out" = this PC switched it (an input of the robot: Cabin call, Tilt,
+                     Light tilt, Quick speed, Go home); dir "in" = the robot changed it (Throw, Steady, At home,
+                     Light tilted, Start video).
+      kind "move":   a brain move sent to the robot (dir "out", e.g. TILT RIGHT 10) or the robot's answer (dir "in",
+                     e.g. READY TILT, FAULT, STATE DOWN 1). ALIVE heartbeats and ANGLE reports are left out.
+    Safe to call from any thread (the robot links run in their own threads).
+    """
+
+    def __init__(self, size=4000):
+        self._lock = threading.Lock()
+        self._events = deque(maxlen=size)
+        self.seq = 0
+
+    def add(self, robot, kind, way, text, n=None, on=None, key=None, why=None):
+        with self._lock:
+            self.seq += 1
+            self._events.append({"seq": self.seq, "t": round(time.time(), 3), "robot": robot, "kind": kind,
+                                 "dir": way, "text": text, "n": n, "on": on, "key": key, "why": why})
+
+    def since(self, seq, limit=600):
+        with self._lock:
+            ev = [e for e in self._events if e["seq"] > seq]
+            return self.seq, ev[-limit:]
+
+
+# ======================================================================
 # The show controller: brain + robots + HTTP/WebSocket server + the clock
 # ======================================================================
 class ShowController:
@@ -2391,10 +2441,11 @@ class ShowController:
         self.phone = None                   # IoWebServer (kawasaki_io_app.py's phone remote)
         self.phone_info = None
         self.server = None
+        self.journal = SignalJournal()
         self.brain = Brain(self.cfg, send=self._to_robot, log=log,
                            # a monitor's position changed: the app's backend starts the visitor's film once it is down
                            event=lambda rid, pos: self.to_backends({"type": "robot", "screen": rid, "pos": pos}))
-        self.pretend = PretendRobots(self.cfg, self.brain.robot_line)
+        self.pretend = PretendRobots(self.cfg, self._from_robot)
         self.stopped = False
         self.home = False                   # Go home (robot panel): every robot is held at its home position
         self.phones_on = False              # "Start phone server" (robot panel): the staff phone page works only then
@@ -2424,11 +2475,43 @@ class ShowController:
         if self.stopped:
             return
         if self.pretend.has(rid):
+            self.journal.add(rid, "move", "out", line)
             self.pretend.command(rid, line)
         else:
             link = self.links.get(rid)
             if link:
+                self.journal.add(rid, "move", "out", line)
                 link.send(line)
+
+    def _from_robot(self, rid, line):
+        """a robot's answer, on its way to the brain (the signal panel sees it too; heartbeats and angles left out)"""
+        word = (str(line).strip().split() or [""])[0].upper()
+        if word not in ("ALIVE", "ANGLE"):
+            self.journal.add(rid, "move", "in", str(line).strip())
+        self.brain.robot_line(rid, line)
+
+    def _signal(self, rid, way, n, on, key, why):
+        name = SIGNAL_NAME.get(key, "signal") if key else None
+        text = ("%s %s %s" % (n, name, "ON" if on else "OFF")) if n is not None else (why or "")
+        self.journal.add(rid, "signal", way, text, n=n, on=on, key=key, why=why)
+
+    def signals_state(self, since):
+        """the signal panel: every robot's signals now, and the journal entries after `since`"""
+        seq, events = self.journal.since(since)
+        robots = []
+        for r in self.brain.robots:
+            c = self.cfg["robots"].get(r.id) or {}
+            link = self.links.get(r.id)
+            m = io_map(self.cfg, r.id)
+            sig = getattr(link, "sig", None) if isinstance(link, AsRobotLink) else None
+            robots.append({
+                "id": r.id, "steady": self.brain.steady(r), "mode": r.mode, "online": r.online, "fault": r.fault,
+                "kind": "pretend" if c.get("pretend") else ("as" if c.get("protocol") == "as" else "line"),
+                "ip": c.get("ip"), "link": link.info() if link else None, "moves": list(r.pending),
+                "signals": [{"key": k, "name": SIGNAL_NAME[k], "who": SIGNAL_WHO[k], "n": m.get(k),
+                             "on": None if sig is None else sig.get(k)} for k in SIGNAL_KEYS],
+            })
+        return {"seq": seq, "events": events, "robots": robots, "time": round(time.time(), 3)}
 
     def _io_for(self, rid, holder):
         """the robot link's way back to the brain; messages from a replaced (old) link are dropped"""
@@ -2444,8 +2527,9 @@ class ShowController:
             except RuntimeError:
                 pass                               # the loop has stopped (shutting down)
 
-        return NS(line=lambda i, l: on_loop(self.brain.robot_line, i, l),
+        return NS(line=lambda i, l: on_loop(self._from_robot, i, l),
                   gone=lambda i: on_loop(self.brain.robot_gone, i),
+                  signal=self._signal,
                   log=log)
 
     def connect(self, rid):
@@ -2734,6 +2818,11 @@ class ShowController:
             return await self.panel(method, p[len("/api/panel/"):], b, headers or {})
         if method == "GET" and p in ("/", "/status"):
             return 200, "text/html; charset=utf-8", STATUS_HTML.encode("utf-8")
+        if method == "GET" and p == "/signals":
+            return 200, "text/html; charset=utf-8", SIGNALS_HTML.encode("utf-8")
+        if method == "GET" and p == "/api/signals":
+            q = parse_qs((headers or {}).get("x-query", ""))
+            return self.json(200, self.signals_state(whole((q.get("since") or ["0"])[0]) or 0))
         if method == "GET" and p == "/api/robots":
             return self.json(200, {"robots": self.robot_settings()})
         if method == "POST" and p == "/api/robots":
@@ -2830,6 +2919,7 @@ class ShowController:
                     k, v = line.split(":", 1)
                     headers[k.strip().lower()] = v.strip()
             path = urlparse(target).path
+            headers["x-query"] = urlparse(target).query
             if headers.get("upgrade", "").lower() == "websocket":
                 key = headers.get("sec-websocket-key")
                 if path not in ("/tunnel/ws", "/ws") or not key:
@@ -3466,6 +3556,94 @@ STATUS_HTML = r"""<!DOCTYPE html>
 </script>
 </body>
 </html>
+"""
+
+
+SIGNALS_HTML = r"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Robot signals</title>
+<style>
+  :root{--bg:#0e0b0d;--card:#171417;--line:#2a2529;--txt:#e9e4e6;--dim:#8d868a;--sage:#8fb3a0;--on:#4ade80;--off:#3a3438;
+        --out:#7cc4ff;--in:#f5b971;--bad:#f87171}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.4 system-ui,Segoe UI,sans-serif}
+  header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);
+         position:sticky;top:0;background:var(--bg);z-index:2}
+  h1{font-size:18px;margin:0 12px 0 0} .dot{width:10px;height:10px;border-radius:50%;display:inline-block;background:var(--bad)}
+  .dot.ok{background:var(--on)} select,button{background:var(--card);color:var(--txt);border:1px solid var(--line);
+         border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer} button.on{border-color:var(--sage);color:var(--sage)}
+  .legend{color:var(--dim);font-size:12px;margin-left:auto} .legend b.o{color:var(--out)} .legend b.i{color:var(--in)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;padding:16px 18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .card.bad{border-color:#7f1d1d} .top{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+  .id{font-weight:700;font-size:16px} .role{color:var(--dim);font-size:12px} .st{margin-left:auto;font-size:12px}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:10px} .cols h3{margin:0 0 4px;font-size:11px;letter-spacing:.08em;
+        text-transform:uppercase;font-weight:600} .cols h3.o{color:var(--out)} .cols h3.i{color:var(--in)}
+  .sig{display:flex;align-items:center;gap:6px;font-size:12px;padding:2px 0} .sig .n{color:var(--dim);width:22px;text-align:right;
+        font-family:ui-monospace,Consolas,monospace} .led{width:10px;height:10px;border-radius:50%;background:var(--off);flex:none}
+  .led.on{background:var(--on);box-shadow:0 0 6px var(--on)} .led.unk{background:transparent;border:1px dashed var(--dim)}
+  .note{color:var(--dim);font-size:12px;margin-top:6px} .move{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--sage)}
+  .logwrap{padding:0 18px 24px} table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;color:var(--dim);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--line);position:sticky;top:58px;background:var(--bg)}
+  td{padding:4px 8px;border-bottom:1px solid #1d191c;font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+  td.why{color:var(--dim);font-family:inherit;white-space:normal} tr.out td.d{color:var(--out)} tr.in td.d{color:var(--in)}
+  tr.sig td.k{color:var(--txt)} tr.mv td.k{color:var(--dim)} .onv{color:var(--on)} .offv{color:var(--dim)}
+</style></head><body>
+<header>
+  <h1>Robot signals</h1><span class="dot" id="dot"></span><span id="conn" style="color:var(--dim);font-size:12px">connecting...</span>
+  <select id="robot"><option value="">All robots</option></select>
+  <select id="kind"><option value="">Signals + moves</option><option value="signal">Signals only</option><option value="move">Moves only</option></select>
+  <button id="pause">Pause</button><button id="clear">Clear log</button>
+  <span class="legend"><b class="o">&rarr; to robot</b> (this PC switches it) &nbsp; <b class="i">&larr; from robot</b> (the robot switches it)</span>
+</header>
+<div class="grid" id="cards"></div>
+<div class="logwrap"><table><thead><tr><th>Time</th><th>Robot</th><th></th><th>Kind</th><th>Signal / move</th><th>Why</th></tr></thead>
+<tbody id="log"></tbody></table></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let seq = 0, paused = false, rows = [], filled = false;
+const MAXROWS = 1500;
+const role = (r) => r.steady ? 'steady (never comes down)' : 'Phase ' + (Number(r.id.slice(1)) - 1);
+const fmt = (t) => { const d = new Date(t * 1000); return d.toLocaleTimeString([], {hour12:false}) + '.' + String(d.getMilliseconds()).padStart(3,'0'); };
+function led(v){ return '<span class="led ' + (v === true ? 'on' : v === false ? '' : 'unk') + '"></span>'; }
+function card(r){
+  const bad = r.fault || !r.online;
+  const sigs = (who) => r.signals.filter((s) => s.who === who).map((s) =>
+    '<div class="sig">' + led(r.kind === 'as' ? s.on : null) + '<span class="n">' + (s.n ?? '-') + '</span>' + esc(s.name) + '</div>').join('');
+  const link = r.link ? (r.link.state + (r.link.error ? ' - ' + r.link.error : '')) : (r.kind === 'pretend' ? 'pretend robot' : 'no link');
+  return '<div class="card' + (bad ? ' bad' : '') + '"><div class="top"><span class="id">' + esc(r.id) + '</span><span class="role">' + esc(role(r)) +
+    '</span><span class="st" style="color:' + (bad ? 'var(--bad)' : 'var(--sage)') + '">' + esc(r.mode) + (r.online ? '' : ' - offline') + (r.fault ? ' - FAULT' : '') + '</span></div>' +
+    '<div class="cols"><div><h3 class="o">&rarr; to robot</h3>' + sigs('set') + '</div><div><h3 class="i">&larr; from robot</h3>' + sigs('read') + '</div></div>' +
+    '<div class="note">' + esc(r.kind === 'as' ? 'Kawasaki AS ' + (r.ip || '') : r.kind === 'pretend' ? 'pretend robot: no signal hardware, moves only' : 'robot program (moves only)') +
+    ' &middot; ' + esc(link) + '</div>' + (r.moves.length ? '<div class="move">waiting for READY: ' + esc(r.moves.join(', ')) + '</div>' : '') + '</div>';
+}
+function render(){
+  const fr = $('robot').value, fk = $('kind').value;
+  $('log').innerHTML = rows.filter((e) => (!fr || e.robot === fr) && (!fk || e.kind === fk)).slice(-500).reverse().map((e) => {
+    const v = e.kind === 'signal' && e.n != null ? ' <span class="' + (e.on ? 'onv' : 'offv') + '">' + (e.on ? 'ON' : 'OFF') + '</span>' : '';
+    const text = e.kind === 'signal' && e.n != null ? esc(e.n + '  ' + (e.text.split(' ').slice(1, -1).join(' '))) + v : esc(e.text);
+    return '<tr class="' + (e.dir === 'out' ? 'out' : 'in') + ' ' + (e.kind === 'signal' ? 'sig' : 'mv') + '"><td>' + fmt(e.t) + '</td><td>' + esc(e.robot) +
+      '</td><td class="d">' + (e.dir === 'out' ? '&rarr;' : '&larr;') + '</td><td class="k">' + esc(e.kind) + '</td><td>' + text + '</td><td class="why">' + esc(e.why || '') + '</td></tr>';
+  }).join('');
+}
+async function poll(){
+  try {
+    const r = await fetch('api/signals?since=' + seq, {cache: 'no-store'});
+    const d = await r.json();
+    $('dot').className = 'dot ok'; $('conn').textContent = 'live';
+    if (!filled) { for (const x of d.robots) $('robot').insertAdjacentHTML('beforeend', '<option>' + esc(x.id) + '</option>'); filled = true; }
+    $('cards').innerHTML = d.robots.map(card).join('');
+    if (d.events.length) { rows = rows.concat(d.events); if (rows.length > MAXROWS) rows = rows.slice(-MAXROWS); }
+    seq = d.seq;
+    if (!paused && d.events.length) render();
+  } catch (e) { $('dot').className = 'dot'; $('conn').textContent = 'robot brain not reachable'; }
+  setTimeout(poll, 300);
+}
+$('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? 'Resume' : 'Pause'; $('pause').classList.toggle('on', paused); if (!paused) render(); };
+$('clear').onclick = () => { rows = []; render(); };
+$('robot').onchange = render; $('kind').onchange = render;
+poll();
+</script></body></html>
 """
 
 
