@@ -17,11 +17,11 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import type { TunnelFrame, TunnelWord } from './tunnelLink';
+import { MIRRORED, type TunnelFrame, type TunnelWord } from './tunnelLink';
 import { ballMotion } from './ballMotion';
 import { NEBULA_PATHS } from './nebulaGlyphs';
 
-/** the letters on each screen, M1 first: one letter per monitor */
+/** the letters of each word, first letter first: one letter per monitor (which monitor: TunnelScene.pos) */
 export const SLOTS: Record<TunnelWord, string[][]> = {
   effica: [['e'], ['f'], ['f'], ['i'], ['c'], ['a']],
   nebula: [['N'], ['e'], ['b'], ['u'], ['l'], ['a']],
@@ -409,6 +409,9 @@ export class TunnelScene {
   private lastBall: { x: number; y: number; spin: number } | null = null;
 
   private slot: number;
+  /** this screen's place in the word (0 = first letter): the monitors face the visitors from the robots' far side,
+   *  so M6 is on their left and the words are spelled from M6 to M1 (M1 to M6 with ?mirror=0) */
+  private pos: number;
   private glyphs = new Map<string, Glyph>();
   private orb = makeOrb();
   private orbMode: 'none' | 'swirl' | 'rest' = 'none';
@@ -424,6 +427,7 @@ export class TunnelScene {
   /** @param slot which screen this is: 0 = M1 ... 5 = M6 */
   constructor(private canvas: HTMLCanvasElement, slot: number) {
     this.slot = Math.max(0, Math.min(LAST_SLOT, slot));
+    this.pos = MIRRORED ? LAST_SLOT - this.slot : this.slot;
     const R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     if (!R.getContext()) throw new Error('no WebGL');
     this.R = R;
@@ -628,11 +632,11 @@ export class TunnelScene {
   private buildWord(word: TunnelWord) {
     for (const l of this.letters) this.wordRoot.remove(l.root);
     this.letters = [];
-    const chars = SLOTS[word][this.slot] ?? [];
+    const chars = SLOTS[word][this.pos] ?? [];
     const hgt = this.letterHeight();
     const made = chars.map((ch, i) =>
       makeLetter(
-        this.glyph(word, ch, word === 'effica' && ch === 'a' && this.slot === LAST_SLOT),
+        this.glyph(word, ch, word === 'effica' && ch === 'a' && this.pos === LAST_SLOT),
         hgt,
         word === 'nebula',
         word === 'nebula' ? '#bdd1cf' : '#ffd2c2',
@@ -640,7 +644,7 @@ export class TunnelScene {
     );
     const gap = -hgt * 0.1; // the glyph boxes have padding: pull letters together
     const total = made.reduce((a, l) => a + l.w, 0) + gap * Math.max(0, made.length - 1);
-    const shift = word === 'nebula' && this.slot === 0 ? this.w * 0.06 : 0; // room for the orb on M1
+    const shift = word === 'nebula' && this.pos === 0 ? this.w * 0.06 : 0; // room for the orb on M1
     let x = -total / 2 + shift;
     for (const l of made) {
       l.x = x + l.w / 2;
@@ -668,7 +672,7 @@ export class TunnelScene {
         if (this.target) {
           this.buildWord(this.target);
           this.letters.forEach((l) => (l.u.progress.value = 1));
-          if (this.target === 'nebula' && this.slot === 0) this.orbMode = 'rest';
+          if (this.target === 'nebula' && this.pos === 0) this.orbMode = 'rest';
         }
         return;
       }
@@ -695,7 +699,7 @@ export class TunnelScene {
         if (u < 1) done = false;
         l.u.progress.value = 1 - u;
       });
-      if (this.word === 'nebula' && this.slot === 0 && this.orbMode === 'rest') {
+      if (this.word === 'nebula' && this.pos === 0 && this.orbMode === 'rest') {
         this.orbMode = 'swirl';
         this.orbT = 1.2; // the resting orb leaves with the N
       }
@@ -747,7 +751,7 @@ export class TunnelScene {
     this.orbT += dt;
     const hgt = this.letterHeight();
     const centre = this.letters.length ? this.letters[0].root.position : { x: 0, y: this.h * 0.52 };
-    const rest = this.slot === 0 && this.word === 'nebula';
+    const rest = this.pos === 0 && this.word === 'nebula';
     const spin = this.orbMode === 'swirl' ? 6 : 0.5;
     o.rings.forEach((r: O3, i: number) => {
       r.rotation.y += dt * spin * (0.6 + i * 0.22) * (i % 2 ? -1 : 1);
@@ -769,7 +773,7 @@ export class TunnelScene {
       }
       const u = Math.min(1, t / (SWIRL_S + WRITE_S * 0.9));
       const s = hgt * (u < 0.4 ? 0.3 * (u / 0.4) : 0.3 + 0.22 * (u - 0.4));
-      const from = this.slot === 0 && this.phase === 'out' ? this.orbRestSpot() : null;
+      const from = this.pos === 0 && this.phase === 'out' ? this.orbRestSpot() : null;
       o.root.scale.setScalar(Math.max(0.0001, s));
       o.root.position.set(from ? from.x : centre.x, from ? from.y : centre.y, 0);
       const fade = u < 0.55 ? 1 : 1 - (u - 0.55) / 0.45;

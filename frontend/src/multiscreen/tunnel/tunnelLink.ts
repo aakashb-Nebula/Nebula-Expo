@@ -49,6 +49,22 @@ export interface TunnelFrame {
 /** how many recent frames are kept (about 0.3 s): enough to draw between them and to draw the ball's trail */
 export const FRAME_BUFFER = 20;
 
+/**
+ * The monitors face the visitors from the other side of the robots, so the visitor's left is the robot's right: the
+ * ball is drawn mirrored (its position, its roll and the edge glow), so it rolls the way the monitor really tilts and
+ * leaves towards the screen it really goes to. Only the ball: the letters stay readable. `?mirror=0` in a display's
+ * URL draws it the old way (monitors facing the robots' side).
+ */
+export const MIRRORED = typeof window === 'undefined' || new URLSearchParams(window.location.search).get('mirror') !== '0';
+
+export function mirrorScreen(s: TunnelScreenState): TunnelScreenState {
+  return {
+    ...s,
+    balls: (s.balls || []).map((b) => ({ x: -b.x, y: b.y, spin: -b.spin })),
+    glow: s.glow === 'LEFT' ? 'RIGHT' : s.glow === 'RIGHT' ? 'LEFT' : s.glow,
+  };
+}
+
 export interface TunnelLink {
   /** the robot this window shows (M1..M6) */
   screen: string | null;
@@ -105,8 +121,9 @@ export function useTunnel(screen: string | null): TunnelLink {
         if (m.type === 'welcome') {
           setLive(Array.isArray(m.screens) && m.screens.includes(screen));
         } else if (m.type === 'frame' && m.geo && m.screens && typeof m.screens === 'object') {
-          const s = (m.screens as Record<string, TunnelScreenState>)[screen];
-          if (!s) return;
+          const raw = (m.screens as Record<string, TunnelScreenState>)[screen];
+          if (!raw) return;
+          const s = MIRRORED ? mirrorScreen(raw) : raw;
           const f: TunnelFrame = {
             geo: m.geo, screen: s, at: performance.now(), t: typeof m.t === 'number' ? m.t : performance.now() / 1000,
             show: m.show === 'logo' ? 'logo' : 'game',

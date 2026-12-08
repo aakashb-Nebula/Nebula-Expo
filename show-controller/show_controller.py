@@ -96,6 +96,9 @@ def signal_kind(n):
     return "unknown"
 
 
+LOGIN_WAIT_SECONDS = 5.0            # how long a robot controller may take to print its "login:" prompt
+
+
 class KawasakiAS:
     def __init__(self, host=DEFAULT_HOST, port=DEFAULT_PORT, timeout=3.0,
                  real_run=True, verbose=False):
@@ -111,11 +114,41 @@ class KawasakiAS:
             return True
         self.sock = socket.create_connection((self.host, self.port), self.timeout)
         self.sock.settimeout(self.timeout)
-        banner = _strip_telnet(self._recv_raw())
+        # some controllers print "login:" only a second or more after the connection opens: wait for it (or for the
+        # AS prompt, when no login is asked), else every command afterwards is taken as a login name
+        banner = _strip_telnet(self._recv_until(("login", ">"), LOGIN_WAIT_SECONDS))
         if "login" in banner.lower():
             self._send_line("as")
-            self._recv_raw()
+            self._recv_until((">",), LOGIN_WAIT_SECONDS)
         return True
+
+    def _recv_until(self, marks, timeout):
+        """read until the text holds one of `marks` (case ignored), or `timeout` seconds have passed"""
+        if not self.real_run or self.sock is None:
+            return b""
+        end = time.time() + timeout
+        buf = b""
+        self.sock.settimeout(0.1)
+        try:
+            while time.time() < end:
+                try:
+                    b = self.sock.recv(4096)
+                except socket.timeout:
+                    continue
+                if not b:
+                    break
+                buf += b
+                text = _strip_telnet(buf).lower()
+                if any(m in text for m in marks):
+                    time.sleep(0.05)               # the rest of the line (the prompt's trailing space)
+                    try:
+                        buf += self.sock.recv(4096)
+                    except socket.timeout:
+                        pass
+                    break
+        finally:
+            self.sock.settimeout(self.timeout)
+        return buf
 
     def close(self):
         if self.sock is not None:
@@ -843,6 +876,24 @@ class AsRobotLink:
             return v
         return self._job(run)
 
+    def cancel(self):
+        """the brain took this robot out of the ball game (not answering, fault, its screen gone): the moves it was
+        given belong to a pass that is over, so the ones not started are forgotten and the one under way is dropped
+        (Tilts and Quick speed off). The robot is sent to Park again when it rejoins. Cabin call is left alone."""
+        self._moves.clear()
+        if self.state != "connected":
+            return
+
+        def run(c):
+            cur, self._cur = self._cur, None
+            if cur and cur["name"] in ("LOWER", "RAISE"):
+                self._cur = cur             # a visitor's monitor going down / up finishes as it is
+                return
+            self._commands_off(c)
+            if cur:
+                self._logln("out of the ball game: move %s dropped, tilt off" % cur["key"])
+        self._job(run)
+
     def halt(self, home=None):
         """
         Stop all: forget the moves not started yet; both Tilts and Quick speed go off (the robot waits at steady).
@@ -875,6 +926,22 @@ class AsRobotLink:
                         self._set(c, other, False)
             self._set(c, key, on)
             self._logln("by hand: %s %s" % (SIGNAL_NAME[key], "ON" if on else "OFF"))
+        return self._job(run)
+
+    def release(self):
+        """the robot brain is stopping: Cabin call, both Tilts, both Light tilts, Quick speed and Go home off, then the
+        connection closes (nothing this PC switched stays on in the robot). Returns a Future"""
+        self._moves.clear()
+
+        def run(c):
+            self._cur = None
+            for key in ("cabin", "tiltRight", "tiltLeft", "lightRight", "lightLeft", "quick", "home"):
+                try:
+                    self._set(c, key, False)
+                except SignalError as e:
+                    self._logln("%s cannot be switched off: %s" % (SIGNAL_NAME[key], e))
+            self._logln("released: every signal this PC switches is off")
+            self._closed = True
         return self._job(run)
 
     def all_off(self):
@@ -1002,6 +1069,10 @@ class AsRobotLink:
         self.sig = {}
         self._away = "?"
         self._commands_off(c, also_home=not self.home)
+        try:                                       # left on by a crash or a kill: the robot goes back to Steady
+            self._set(c, "cabin", False)
+        except SignalError as e:
+            self._logln("Cabin call cannot be switched off: %s" % e)
         if self.home:
             self._set(c, "home", True)             # Go home is still pressed on the robot panel
         self._read_signals(c)                      # the brain hears where the robot is before it hears HELLO
@@ -1501,7 +1572,8 @@ class Brain:
                           angle=0.0, angleRate=0.0, angleAt=-math.inf, sentAt=-math.inf, lastSeen=-math.inf,
                           videoT=0.0, rock=1,
                           sigDown=None, sigUp=None,     # the robot's own state signals (None = not told)
-                          awaySince=None)
+                          awaySince=None,
+                          logoLost=None)        # since when it is not up while the logo show plays (a blip?)
                        for i, rid in enumerate(self.ids)]
         self.blocked = {}                   # robot id -> why it may not play yet (its IO map is not filled in)
         self.lower_only = set()             # blocked robots that can still come down for a visitor (LOWER has a signal)
@@ -1513,6 +1585,9 @@ class Brain:
         self.words = {}                     # screen index -> 'effica' | 'nebula'
         self.logoT = 0.0
         self.logo_was_on = False
+        self.logo_req = 0.0                 # a logo button was pressed: seconds of logo show still to play (0 = none)
+        self.logo_req_at = -math.inf        # when it was pressed (a request that cannot start within a minute lapses)
+        self.on_drop = None                 # ShowController: a robot left the ball game -> its link forgets old moves
         self.pass_ = None
         self.solo = False
         self.time = 0.0
@@ -1794,6 +1869,8 @@ class Brain:
         self.moved(r)
         if was not in ("game", "starting"):
             return
+        if self.on_drop:
+            self.on_drop(r.id)              # its link forgets the moves it was given: they belong to the old pass
         p = self.pass_
         if p and (p.frm == r.i or p.to == r.i):
             other = self.robots[p.to if p.frm == r.i else p.frm]
@@ -1874,6 +1951,15 @@ class Brain:
             return False
         self.cfg["logoWord"] = word
         self.logoT = 0.0
+        # the button plays the chosen logo now, once through, from empty screens (then the ball game again, or the
+        # logo show goes on by itself while every monitor is up)
+        for i in range(len(self.robots)):
+            self.words[i] = None
+        n = len(self.robots)
+        step = self.opt("logoStepSeconds", 1.1)
+        hold = self.opt("logoHoldSeconds", 3.5)
+        self.logo_req = 2 * (n * step + hold) if word == "both" else 2 * n * step + hold + 1.0
+        self.logo_req_at = self.time
         self.note("Logo: %s" % {"both": "effica and Nebula", "effica": "effica only", "nebula": "Nebula only"}[word])
         return True
 
@@ -1890,6 +1976,42 @@ class Brain:
             return False                            # (BALL-STAYS-ON: the ball is never put away for the logo)
         return all(self.up_by_signal(r) for r in self.robots)
 
+    def logo_forced(self):
+        """a logo button was pressed and its logo has not finished playing"""
+        if self.logo_req > 0 and self.ball.mode != "stowed" and self.time - self.logo_req_at > 60:
+            self.logo_req = 0.0             # it could not start (no ball game to put away): forget it
+        return self.logo_req > 0 and self.started and self.pinned() is None
+
+    def going_down(self, r):
+        """the robot's monitor really leaves the top: a visitor waits for it, it is coming down / in the tunnel / going
+        back up, or its own signals say so (Cabin call, Go home, At home, its down signal)"""
+        return bool(r.req) or r.mode in ("lower", "video", "raise") or r.sigDown is True or bool(self.away(r))
+
+    def logo_keeps(self):
+        """the logo show, once playing, carries on through a brief blip: a robot that stops answering for a moment, or
+        reports a fault and is parked again, does not stop it unless it is gone longer than logoGraceSeconds. A monitor
+        that really goes down (going_down) stops it at once and the ball comes back."""
+        if not self.cfg.get("logoWhenAllUp") or not self.started or self.pinned() is not None:
+            return False
+        grace = float(self.opt("logoGraceSeconds", 15.0))
+        keep = True
+        for r in self.robots:
+            if self.up_by_signal(r):
+                r.logoLost = None
+                continue
+            if self.going_down(r):
+                keep = False
+                continue
+            if r.logoLost is None:
+                r.logoLost = self.time
+                self.note("%s: not up, the logo show waits up to %s s for it" % (r.id, num_text(grace)))
+            if self.time - r.logoLost > grace:
+                keep = False
+        if not keep:
+            for r in self.robots:
+                r.logoLost = None
+        return keep
+
     def standby_show(self):
         """no robot plays the ball game, but robots stand by to come down: the screens play the logo animation"""
         return (self.ball.mode in ("none", "parked") and any(r.mode == "standby" for r in self.robots)
@@ -1901,6 +2023,10 @@ class Brain:
 
     def logo_show_step(self, dt):
         b = self.ball
+        if b.mode in ("none", "parked") and self.logo_forced():
+            # no ball in play (nobody free to hold it): the button's logo plays on every screen at once
+            b = self.ball = NS(mode="stowed", at=0)
+            self.note("Logo button: logo show")
         on = self.logo_on()
         if on and not self.logo_was_on:
             # the logo animation starts on empty screens (the ball game leaves no letters behind)
@@ -1908,7 +2034,9 @@ class Brain:
                 self.words[i] = None
             self.logoT = 0.0
         self.logo_was_on = on
-        if b.mode == "stowed" and not self.logo_show():
+        if on and self.logo_req > 0:
+            self.logo_req = max(0.0, self.logo_req - dt)
+        if b.mode == "stowed" and not self.logo_forced() and not self.logo_keeps():
             # a monitor is coming down: the ball comes back on the nearest monitor that is up
             best = -1
             for r in self.robots:
@@ -2098,15 +2226,18 @@ class Brain:
         if not p:
             if abs(b.v) < 0.15:
                 b.hold -= dt
-            if b.hold <= 0 and not h.hurry and not self.busy(h) and self.logo_show():
-                # every monitor is up: put the ball away, the logo show takes over
+            forced = self.logo_forced()
+            if (b.hold <= 0 or forced) and not h.hurry and not self.busy(h) and (forced or self.logo_show()):
+                # every monitor is up (or a logo button was pressed): put the ball away, the logo show takes over
                 self.ball = NS(mode="stowed", at=b.at)
+                if abs(self.angle_now(h)) > 0.5:
+                    self.cmd(h, "PARK")     # it was rocking / tilting the ball: level again
                 self.solo = False
                 n = len(R)
                 all_effica = all(self.words.get(r.i) == "effica" for r in R)
                 self.logoT = (n * self.opt("logoStepSeconds", 1.1) + self.opt("logoHoldSeconds", 3.5)
                               if all_effica and self.logo_word() == "both" else 0.0)
-                self.note("All monitors up: logo show")
+                self.note("Logo button: logo show" if forced else "All monitors up: logo show")
                 return
             if (b.hold <= 0 or h.hurry or self.solo) and not self.busy(h):
                 self.start_pass(b, h)
@@ -2457,6 +2588,7 @@ class SignalJournal:
 class ShowController:
     def __init__(self, settings_path):
         self.settings_path = settings_path
+        self.stopping = False               # the stop command (robot panel / Stop-All.bat): release the robots and end
         self.cfg = load_settings(settings_path)
         self.loop = None
         self.links = {}                     # id -> AsRobotLink | LineLink (real robots only)
@@ -2469,6 +2601,7 @@ class ShowController:
         self.brain = Brain(self.cfg, send=self._to_robot, log=log,
                            # a monitor's position changed: the app's backend starts the visitor's film once it is down
                            event=lambda rid, pos: self.to_backends({"type": "robot", "screen": rid, "pos": pos}))
+        self.brain.on_drop = self._robot_dropped
         self.pretend = PretendRobots(self.cfg, self._from_robot)
         self.stopped = False
         self.home = False                   # Go home (robot panel): every robot is held at its home position
@@ -2494,6 +2627,13 @@ class ShowController:
         self.brain.blocked = blocked
         # with a signal for coming down, such a robot still comes down for a visitor (Start); it plays no ball game
         self.brain.lower_only = {rid for rid in blocked if io_map(self.cfg, rid)["cabin"] is not None}
+
+    def _robot_dropped(self, rid):
+        """the brain took a robot out of the ball game: its link forgets the moves of the pass that is over, so the
+        real robot does not go on tilting after the ball has gone to another screen"""
+        link = self.links.get(rid)
+        if isinstance(link, AsRobotLink):
+            link.cancel()
 
     def _to_robot(self, rid, line):
         if self.stopped:
@@ -2740,6 +2880,10 @@ class ShowController:
             m = b()
             await self.set_by_hand(m.get("robot"), m.get("key"), m.get("on"))
             await asyncio.sleep(0.25)              # the answer shows the signal as the robot now has it
+        elif p == "shutdown":
+            log("Stop command: releasing the robots and stopping")
+            self.stopping = True
+            return self.json(200, {"stopping": True})
         elif p == "phones":
             self.phones_on = bool(b().get("on"))
             log("Robot panel: phone server %s" % ("started" if self.phones_on else "stopped"))
@@ -3055,7 +3199,7 @@ class ShowController:
         last = time.perf_counter()
         nxt = last
         n = 0
-        while True:
+        while not self.stopping:
             nxt += period
             delay = nxt - time.perf_counter()
             if delay > 0:
@@ -3105,7 +3249,24 @@ class ShowController:
         finally:
             await self.shutdown()
 
+    def release_robots(self, timeout=3.0):
+        """turn off every signal this PC switched, on every Kawasaki robot, before the robot brain stops"""
+        if getattr(self, "_released", False):
+            return
+        self._released = True
+        futs = [(rid, link.release()) for rid, link in list(self.links.items())
+                if isinstance(link, AsRobotLink) and link.state == "connected"]
+        end = time.time() + timeout
+        for rid, f in futs:
+            try:
+                f.result(max(0.1, end - time.time()))
+            except Exception as e:                 # noqa: BLE001
+                log("%s: signals not released (%s)" % (rid, str(e) or e.__class__.__name__))
+        if futs:
+            log("Robots released: %d" % len(futs))
+
     async def shutdown(self):
+        await asyncio.get_running_loop().run_in_executor(None, self.release_robots)
         if self.phone is not None:
             try:
                 await self.phone_stop()
@@ -3211,7 +3372,7 @@ STATUS_HTML = r"""<!DOCTYPE html>
     <button data-logo="nebula">Nebula</button>
     <button data-logo="both">Both, one after the other</button>
   </div>
-  <div class="note">The logo the screens play while every monitor is up. The ball game is not changed.</div>
+  <div class="note">A button plays that logo on every screen now, once through (the ball is put away, then comes back). The chosen logo also plays by itself while every monitor is up.</div>
 
   <h2>Robots</h2>
   <div class="robots" id="robots"></div>
@@ -3691,6 +3852,21 @@ def main():
         except Exception:                          # noqa: BLE001
             win_timer = None
     app = ShowController(path)
+    console_handler = None
+    if sys.platform == "win32":
+        try:                                       # the window's close button, log off, shut down: ~5 s to clean up
+            import ctypes
+            handler_type = ctypes.WINFUNCTYPE(ctypes.c_int, ctypes.c_uint)
+
+            def on_console(event):
+                if event in (2, 5, 6):
+                    log("window closing: releasing the robots")
+                    app.release_robots(3.0)
+                return 0
+            console_handler = handler_type(on_console)
+            ctypes.windll.kernel32.SetConsoleCtrlHandler(console_handler, True)
+        except Exception:                          # noqa: BLE001
+            console_handler = None
     try:
         asyncio.run(app.run())
     except KeyboardInterrupt:

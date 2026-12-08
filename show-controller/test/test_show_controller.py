@@ -371,6 +371,30 @@ class BrainTests(unittest.TestCase):
         g.brain.set_logo("both")
         self.assertEqual(g.brain.status()["logo"], "both")
 
+    def test_a_logo_button_plays_that_logo_now_even_in_the_ball_game(self):
+        """not every monitor is up (a visitor's film plays): a logo button still plays its logo now, once through, then
+        the ball game goes on; each button plays its own logo"""
+        g = rig({"robots": SIX, "steadyRobot": "M1", "logoWhenAllUp": True, "logoStepSeconds": 0.2,
+                 "logoHoldSeconds": 0.5}, )
+        g.brain.auto_video_end = False
+        self.assertTrue(g.until(lambda b: b.started, 20))
+        self.assertTrue(g.brain.present("M6")["ok"])
+        self.assertTrue(g.until(lambda b: b.robot("M6").mode == "video" and b.ball.mode in ("held", "flight"), 40))
+        for word in ("effica", "nebula", "both"):
+            self.assertTrue(g.until(lambda b: b.ball.mode == "held", 20))
+            self.assertTrue(g.brain.set_logo(word))
+            self.assertTrue(g.until(lambda b: b.ball.mode == "stowed", 15), "%s: the ball is put away" % word)
+            seen = set()
+
+            def each(b):
+                for s in b.frame()["screens"].values():
+                    if s["word"]:
+                        seen.add(s["word"])
+                return b.ball.mode in ("held", "flight", "parked")
+            self.assertTrue(g.until(each, 30), "%s: then the ball game again" % word)
+            self.assertEqual(seen, {"effica", "nebula"} if word == "both" else {word})
+        self.assertEqual(g.brain.robot("M6").mode, "video")
+
     def test_six_screens_monitor_down_ball_game_then_logo_again(self):
         six = {rid: {"ip": "127.0.0.1", "port": 1, "pretend": True} for rid in IDS + ["M6"]}
         g = rig({"robots": six, "logoWhenAllUp": True, "testVideoSeconds": 0})
@@ -461,10 +485,30 @@ class OrchestrationTests(unittest.TestCase):
         # its signals say it is back up: the letters again
         g.brain.robot_line("M3", "STATE DOWN 0")
         self.assertTrue(g.until(lambda b: b.logo_on(), 60), "all six up again: the letters")
-        # a robot that stops answering is not confirmed up: the ball game again
+        # a robot that stops answering is not confirmed up: the letters wait logoGraceSeconds for it, then the ball game
         g.pretend.tool("M5", "unplug")
-        self.assertTrue(g.until(lambda b: g.R("M5").mode == "out" and not b.logo_on(), 10))
+        self.assertTrue(g.until(lambda b: g.R("M5").mode == "out", 10))
+        self.assertTrue(g.brain.logo_on(), "a blip does not stop the letters at once")
+        self.assertTrue(g.until(lambda b: not b.logo_on(), 20), "gone longer than the grace: the ball game")
         self.assertFalse(g.brain.logo_show(), "a robot out is not up: no letters")
+
+    def test_the_letters_carry_on_through_a_brief_blip(self):
+        """a robot that stops answering for a moment (or reports a fault) and comes back does not stop the logo show;
+        a visitor's Start (a monitor really going down) stops it at once"""
+        g = rig({"robots": SIX, "steadyRobot": "M1", "logoWhenAllUp": True, "logoStepSeconds": 0.2,
+                 "logoHoldSeconds": 0.5, "testVideoSeconds": 0})
+        self.assertTrue(g.until(lambda b: b.started and b.ball.mode == "stowed", 30), "all six up: the letters")
+        g.pretend.tool("M4", "unplug")
+        self.assertTrue(g.until(lambda b: g.R("M4").mode == "out", 10))
+        g.pretend.tool("M4", "plug")
+
+        def back(b):
+            assert b.ball.mode == "stowed", "the letters stop for a robot that is only briefly gone"
+            return g.R("M4").mode == "game"
+        self.assertTrue(g.until(back, 15), "M4 back in the game")
+        self.assertIsNone(g.R("M4").logoLost)
+        self.assertTrue(g.brain.present("M3")["ok"])
+        self.assertTrue(g.until(lambda b: b.ball.mode in ("held", "flight"), 5), "a monitor going down: the ball game")
 
     def test_a_pass_drives_the_robots_and_waits_for_their_signals(self):
         """the ball game sends the moves (inputs 11/12 + 15/16 on the sheet) and the ball only moves on when the robots
@@ -687,12 +731,13 @@ class OrchestrationTests(unittest.TestCase):
 class FakeController:
     """the Kawasaki AS terminal (login, SIGNAL, TYPE SIG, TYPE BITS) and the robot's AS program (start -> done)"""
 
-    def __init__(self, moves=None, login=True, move_s=0.06, auto_done=True):     # moves: an old start -> done program
+    def __init__(self, moves=None, login=True, move_s=0.06, auto_done=True, banner_delay=0.0):     # moves: old program
         self.sig = {}
         self.commands = []
         self.conns = []
         self.done_of = {m["start"]: m["done"] for m in (moves or {}).values()}
         self.login = login
+        self.banner_delay = banner_delay           # seconds before the login prompt (robot M1 takes about one)
         self.move_s = move_s
         self.auto_done = auto_done
         fake = self
@@ -701,6 +746,7 @@ class FakeController:
             def handle(self):
                 s = self.request
                 fake.conns.append(s)
+                time.sleep(fake.banner_delay)
                 s.sendall(bytes([0xFF, 0xFB, 0x01]))    # telnet negotiation, to be skipped
                 s.sendall(b"login: " if fake.login else b">")
                 logged = not fake.login
@@ -777,8 +823,9 @@ class SheetRobot(FakeController):
     `broken`: signals the robot never switches on.
     """
 
-    def __init__(self, move_s=0.08, cabin_s=0.25, video_s=0.4, stay_s=None, broken=(), numbers=None, login=True):
-        super().__init__(login=login)
+    def __init__(self, move_s=0.08, cabin_s=0.25, video_s=0.4, stay_s=None, broken=(), numbers=None, login=True,
+                 banner_delay=0.0):
+        super().__init__(login=login, banner_delay=banner_delay)
         self.n = dict(sc.SIGNAL_DEFAULT, **(numbers or {}))
         self.move_s, self.cabin_s, self.video_s, self.stay_s, self.broken = move_s, cabin_s, video_s, stay_s, set(broken)
         self.at = self.to = "steady"
@@ -895,7 +942,7 @@ class KawasakiTests(unittest.TestCase):
             self.assertLess(lines.index("STATE DOWN 0"), lines.index("HELLO"), "where the robot is, before HELLO")
             for key in ("tiltRight", "tiltLeft", "quick", "home"):
                 self.assertTrue(f.sent(key, False), "%s is switched off when connecting" % key)
-            self.assertFalse(f.sent("cabin", False), "Cabin call is left alone")
+            self.assertTrue(f.sent("cabin", False), "Cabin call too: nothing left on from a killed robot brain")
             link.send("DOCK RIGHT LIFT")
             link.send("TILT RIGHT 10")
             self.assertTrue(wait_for(lambda: self.ready(lines) == ["READY DOCK", "READY TILT"]), lines)
@@ -1067,6 +1114,57 @@ class KawasakiTests(unittest.TestCase):
             self.assertTrue(wait_for(lambda: "FAULT" in lines))
             self.assertTrue(any("no number for Throw left" in m for m in logs), logs[-3:])
             self.assertFalse(f.sent("tiltLeft"), "nothing was switched on")
+        finally:
+            link.close()
+            f.close()
+
+    def test_a_slow_login_prompt_is_waited_for(self):
+        f = SheetRobot(banner_delay=1.2)               # robot M1 prints "login:" only after about a second
+        link, lines, logs = link_to(f.port)
+        try:
+            self.assertTrue(wait_for(lambda: "HELLO" in lines, 8))
+            self.assertTrue(wait_for(lambda: f.commands, 3), "logged in: the controller takes commands")
+            self.assertNotIn("as", f.commands, "the login name was not sent as a command")
+            self.assertTrue(wait_for(lambda: "ALIVE" in lines, 4), "it answers, so it is not silent")
+        finally:
+            link.close()
+            f.close()
+
+    def test_signals_left_on_are_cleared_and_released(self):
+        f = SheetRobot()
+        f.sig[1] = True                                # Cabin call left on by a robot brain that was killed
+        f.sig[11] = True
+        link, lines, logs = link_to(f.port)
+        try:
+            self.assertTrue(wait_for(lambda: "HELLO" in lines))
+            self.assertTrue(wait_for(lambda: not f.get("cabin") and not f.get("tiltRight"), 3), "cleared on connect")
+            link.send("TILT RIGHT 10")
+            self.assertTrue(wait_for(lambda: f.get("tiltRight"), 3))
+            link.release().result(5)                  # the robot brain stops
+            for key in ("cabin", "tiltRight", "tiltLeft", "quick", "home"):
+                self.assertFalse(f.get(key), "%s off when the robot brain stops" % key)
+            self.assertTrue(wait_for(lambda: link.state == "closed" or link._closed, 3))
+            self.assertTrue(any("released" in m for m in logs), logs[-3:])
+        finally:
+            link.close()
+            f.close()
+
+    def test_a_robot_out_of_the_game_forgets_its_old_moves(self):
+        """the brain dropped the robot (the ball went to another screen): the tilt under way stops and the moves it was
+        given are not done any more"""
+        f = SheetRobot(broken=("throwRight",))        # never answers the tilt: it stays under way
+        link, lines, logs = link_to(f.port)
+        try:
+            self.assertTrue(wait_for(lambda: "HELLO" in lines))
+            link.send("TILT RIGHT 10")
+            link.send("TILT LEFT 10")
+            self.assertTrue(wait_for(lambda: f.get("tiltRight"), 3))
+            link.cancel()
+            self.assertTrue(wait_for(lambda: not f.get("tiltRight"), 3), "the tilt under way is stopped")
+            time.sleep(0.6)
+            self.assertFalse(f.get("tiltLeft"), "the next move of the old pass is not done")
+            self.assertIsNone(link.info()["move"])
+            self.assertTrue(any("move TILT RIGHT dropped" in m for m in logs), logs[-3:])
         finally:
             link.close()
             f.close()

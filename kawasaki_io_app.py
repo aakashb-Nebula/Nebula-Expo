@@ -94,6 +94,9 @@ def signal_kind(n):
     return "unknown"
 
 
+LOGIN_WAIT_SECONDS = 5.0            # how long a robot controller may take to print its "login:" prompt
+
+
 class KawasakiAS:
     def __init__(self, host=DEFAULT_HOST, port=DEFAULT_PORT, timeout=3.0,
                  real_run=True, verbose=False):
@@ -109,11 +112,41 @@ class KawasakiAS:
             return True
         self.sock = socket.create_connection((self.host, self.port), self.timeout)
         self.sock.settimeout(self.timeout)
-        banner = _strip_telnet(self._recv_raw())
+        # some controllers print "login:" only a second or more after the connection opens: wait for it (or for the
+        # AS prompt, when no login is asked), else every command afterwards is taken as a login name
+        banner = _strip_telnet(self._recv_until(("login", ">"), LOGIN_WAIT_SECONDS))
         if "login" in banner.lower():
             self._send_line("as")
-            self._recv_raw()
+            self._recv_until((">",), LOGIN_WAIT_SECONDS)
         return True
+
+    def _recv_until(self, marks, timeout):
+        """read until the text holds one of `marks` (case ignored), or `timeout` seconds have passed"""
+        if not self.real_run or self.sock is None:
+            return b""
+        end = time.time() + timeout
+        buf = b""
+        self.sock.settimeout(0.1)
+        try:
+            while time.time() < end:
+                try:
+                    b = self.sock.recv(4096)
+                except socket.timeout:
+                    continue
+                if not b:
+                    break
+                buf += b
+                text = _strip_telnet(buf).lower()
+                if any(m in text for m in marks):
+                    time.sleep(0.05)               # the rest of the line (the prompt's trailing space)
+                    try:
+                        buf += self.sock.recv(4096)
+                    except socket.timeout:
+                        pass
+                    break
+        finally:
+            self.sock.settimeout(self.timeout)
+        return buf
 
     def close(self):
         if self.sock is not None:

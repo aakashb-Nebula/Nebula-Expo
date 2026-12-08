@@ -33,14 +33,16 @@
       "port": 23,
       "pretend": false,
       "protocol": "as",
-      "ip": "192.168.10.15"
+      "ip": "192.168.0.5",
+      "count": 36
     },
     "M6": {
       "port": 23,
       "pretend": false,
       "protocol": "as",
-      "ip": "192.168.10.16",
-      "cabinSeconds": 33
+      "ip": "192.168.0.6",
+      "cabinSeconds": 33,
+      "count": 36
     }
   },
   "steadyRobot": "M1",
@@ -58,7 +60,7 @@
   "logoHoldSeconds": 3.5,
   "restSeconds": 0.6,
   "throwSecondsPerCabinet": 0.8,
-  "heartbeatTimeoutSeconds": 3,
+  "heartbeatTimeoutSeconds": 8,
   "testVideoSeconds": 12,
   "asIo": {
     "outputCount": 16,

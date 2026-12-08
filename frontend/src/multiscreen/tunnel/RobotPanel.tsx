@@ -4,7 +4,7 @@
  * controller checks (settings.json, "panelPin"; it is printed in the robot brain's window when it starts).
  *
  * - Live: every robot, what it is doing, what it says about itself (steady / in its cabin / at home), the ball.
- * - Logo: which logo the screens play while every monitor is up.
+ * - Logo: play a logo now (once through), and which logo plays while every monitor is up.
  * - IO map and actions: the signals of the robots' signal sheet. Five are switched by this PC (Cabin call, Tilt
  *   right, Tilt left, Quick speed, Go home) and five by the robot (Throw right, Throw left, Steady, At home, Start
  *   video). One number "for all robots", and, where a robot differs, its own. For one robot the page also shows every
@@ -379,7 +379,7 @@ const LogoTab: React.FC<TabProps> = ({ state, busy, act }) => (
         {label}
       </Btn>
     ))}
-    <p className="text-[11px] text-nebula-slate">The logo the screens play while every monitor is up. The ball game is not changed.</p>
+    <p className="text-[11px] text-nebula-slate">A button plays that logo on every screen now, once through (the ball is put away, then comes back). The chosen logo also plays by itself while every monitor is up.</p>
   </div>
 );
 
