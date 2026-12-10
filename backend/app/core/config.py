@@ -50,6 +50,10 @@ class Settings(BaseSettings):
     # ws://127.0.0.1:8787/tunnel/ws. Set: a phase on PC1-PC5 starts when the team member presses Bring down and the
     # robot has brought the monitor down. Empty (default): those stations start by themselves, as before.
     TUNNEL_CONTROLLER_URL: str = Field(default="", description="Tunnel show controller WebSocket URL (empty: no robots)")
+    TUNNEL_PHASE_SECONDS: float = Field(default=27.0, description="How long a robot stays in its cabin for a visitor's phase (Phases 1-5 with robots)")
+    TUNNEL_AUTO_CALL: bool = Field(default=True, description="Call the robot as soon as a visitor reaches its station (no Bring down button)")
+    PHASE6_ON_LAPTOP: bool = Field(default=True, description="Phase 6 plays on the laptop page (where Phase 0 plays): no TV 2 needed")
+    FEEDBACK_TIMEOUT_SECONDS: float = Field(default=60.0, description="An unanswered contact form after Phase 6 closes by itself after this many seconds (0: never)")
 
     # Supabase Credentials
     SUPABASE_URL: Optional[str] = Field(default=None, description="Supabase Project URL")

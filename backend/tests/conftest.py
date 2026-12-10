@@ -39,3 +39,16 @@ def _company_log_in_tmp(monkeypatch, tmp_path):
 def _restarts_keep_visitors(monkeypatch):
     """The older restart tests restore saved visitors; the exhibition's own default (a clean restart) has its own test."""
     monkeypatch.setenv("SHOW_KEEP_VISITORS", "1")
+
+
+@pytest.fixture(autouse=True)
+def _films_not_phase_decks(request, monkeypatch):
+    """The older scheduling tests were written for the film's own phase lengths (26 / 19 / 27 s). Their sector
+    (manufacturing) now has phase decks, which would set every phase to its deck's length. They keep testing the
+    film-length path; the decks have their own tests (test_phase_decks.py, marked `phase_decks`)."""
+    if request.node.get_closest_marker("phase_decks"):
+        return
+    from app.services import phase_decks
+
+    monkeypatch.setattr(phase_decks, "seconds", lambda sector_id: None)
+    monkeypatch.setattr(phase_decks, "intro_seconds", lambda sector_id: None)

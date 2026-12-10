@@ -90,6 +90,10 @@ const SIGNAL_TEXT: Record<string, string> = {
   atLightRight: 'The small right tilt is reached',
   atLightLeft: 'The small left tilt is reached',
   video: 'Inside the cabin: the video starts now',
+  nebulaDance: 'Five-robot sequence: the robot performs the Nebula Dance while on (no number yet: it holds at Steady)',
+  efficaDance: 'Five-robot sequence: the robot performs the EFFICA Dance while on (no number yet: it holds at Steady)',
+  dancing: 'Five-robot sequence: the robot is performing the dance it was asked for (optional acknowledgement)',
+  estop: 'The robot’s emergency stop / safety interlock is active (optional: lets the sequence see it)',
 };
 const MODE: Record<string, string> = {
   out: 'Out of the game',
@@ -99,6 +103,9 @@ const MODE: Record<string, string> = {
   lower: 'Going into the cabin',
   video: 'In the cabin: film playing',
   raise: 'Coming back',
+  hold: 'At Steady (sequence)',
+  dance: 'Dancing (sequence)',
+  switch: 'Changing dance (sequence)',
 };
 
 /** '' = empty (fine), a number text = fine if it is a signal of the right kind */

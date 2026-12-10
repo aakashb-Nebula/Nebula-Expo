@@ -340,6 +340,39 @@ async def reset_all_stations(request: Request):
     return await _run(sm.show_manager.reset_all(actor_of(request)))
 
 
+class AudioRoutingReq(BaseModel):
+    outputs: Dict[str, Any] = Field(default_factory=dict, description="speakerA / speakerB / tv: {label, n, id}")
+    screens: Dict[str, str] = Field(default_factory=dict, description="display -> speakerA / speakerB / tv / default")
+
+
+class AudioTestReq(BaseModel):
+    screen: str = Field(..., description="a display (phase-0 … phase-6, steady) or all")
+
+
+@router.get("/audio", summary="Audio routing: the saved setting and what each display window plays through now")
+async def get_audio_routing():
+    return dict(audio=sm.show_manager.audio, reports=sm.show_manager.audio_reports)
+
+
+@router.put("/audio", summary="Admin: save the audio routing (every display window applies it at once)")
+async def put_audio_routing(req: AudioRoutingReq, request: Request):
+    return await _run(sm.show_manager.set_audio_routing(req.model_dump(), actor_of(request)))
+
+
+@router.post("/audio/report", summary="A display window reports the speaker it plays through")
+async def audio_report(report: Dict[str, Any]):
+    try:
+        sm.show_manager.audio_report(report)
+    except sm.ShowError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return dict(ok=True)
+
+
+@router.post("/audio/test", summary="Admin: a display window (or all) plays a short test sound on its speaker")
+async def audio_test(req: AudioTestReq, request: Request):
+    return await _run(sm.show_manager.audio_test(req.screen, actor_of(request)))
+
+
 @router.post("/displays/reload", summary="Admin: reload one display PC's page")
 async def reload_display(req: ReloadReq, request: Request):
     return await _run(sm.show_manager.reload_screen(req.screen, actor_of(request)))

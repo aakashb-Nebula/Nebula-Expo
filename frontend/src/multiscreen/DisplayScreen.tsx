@@ -29,7 +29,10 @@ import { sceneOfStage, useShowClient } from './showClient';
 import type { FilmLink } from './link';
 import { useTunnel } from './tunnel/tunnelLink';
 import { TunnelLayer } from './tunnel/GameLayer';
-import { STEADY_ROBOT, robotOfPhase } from './tunnel/robots';
+import { SequenceLayer } from './tunnel/SequenceLayer';
+import { STEADY_ROBOT, robotOfPhase, sequenceTvOfPhase } from './tunnel/robots';
+import { PhaseDeck, phaseDeckUrl, type DeckClock } from './PhaseDeck';
+import { useAudioRouting } from './useAudioRouting';
 
 const DISPLAYS: Record<string, { pc: number; stage: number; phase: string; title: string }> = {
   'phase-1': { pc: 1, stage: 1, phase: 'Phase 1', title: 'Digital Foundation' },
@@ -44,12 +47,21 @@ const LAST_PC = 6;
 export const DisplayScreen: React.FC<{ screen: string }> = ({ screen }) =>
   screen === 'phase-0' ? <IntroScreen /> : screen === 'steady' ? <SteadyScreen /> : <PhaseScreen screen={screen} />;
 
-const PhaseScreen: React.FC<{ screen: string }> = ({ screen }) => {
+/**
+ * Phase 6 on the laptop page (no TV 2): the laptop page also connects as the Phase 6 display. It stays out of sight
+ * while no visitor is in Phase 6, and covers the page (Phase 6, takeoff, contact form, thanks) while one is.
+ */
+export const LaptopPhase6: React.FC = () => <PhaseScreen screen="phase-6" overlay />;
+
+const PhaseScreen: React.FC<{ screen: string; overlay?: boolean }> = ({ screen, overlay = false }) => {
   const me = DISPLAYS[screen];
   const client = useShowClient('display', { screen: me ? screen : undefined });
+  useAudioRouting(client, screen, !overlay);
   // tunnel screens (Phases 1-5 = robots M2-M6; M1 is the steady robot on /display/steady): the ball game on top while
   // the monitor is up; nothing changes on PC6 (Phase 6 has no robot) or when no tunnel show controller is reachable
-  const tunnel = useTunnel(me ? robotOfPhase(me.stage) : null);
+  // (PC6 / TV 2: in the five-robot sequence its Phase 6 plays together with Robo 3's Phase 3; the ball game ignores it)
+  const tunnelTv = me ? sequenceTvOfPhase(me.stage) : null;
+  const tunnel = useTunnel(me ? robotOfPhase(me.stage) ?? tunnelTv : null);
   const snap = client.snap;
   const st = me ? snap?.stations.find((x) => x.stage === me.stage) : undefined;
   const ownerId = st?.owner ?? null;
@@ -64,9 +76,18 @@ const PhaseScreen: React.FC<{ screen: string }> = ({ screen }) => {
   const pos = onStage ? client.position(ownerId) : null;
   // the film scene this PC plays (PC1 plays the second half of the first scene: Phase 1)
   const scene = me ? sceneOfStage(me.stage) : -1;
+  // the visitor's sector has a phase deck for this phase: it plays here instead of the film's scene
+  const deckSrc = me ? phaseDeckUrl(target?.template?.sector_id, me.stage) : null;
+  const deckClock = (): DeckClock => {
+    const p = targetRef.current.live ? clientRef.current.position(targetRef.current.id) : null;
+    return p && p.idx === scene ? { t: p.t, playing: !p.paused } : { t: 0, playing: false };
+  };
 
-  // the admin's "reload this display"
-  useEffect(() => client.onCommand((c) => c.command === 'reload' && c.screen === screen && window.location.reload()), [client, screen]);
+  // the admin's "reload this display" (not the laptop page: it holds a visitor being identified)
+  useEffect(
+    () => client.onCommand((c) => !overlay && c.command === 'reload' && c.screen === screen && window.location.reload()),
+    [client, screen, overlay],
+  );
 
   // the visitor's presentation, fetched once per visitor (one visitor's content is never shown for another)
   const [content, setContent] = useState<{ id: string; c: CustomerPresentationContent } | null>(null);
@@ -172,7 +193,7 @@ const PhaseScreen: React.FC<{ screen: string }> = ({ screen }) => {
   if (feedbackFor && !flown(feedbackFor.session_id)) {
     // Final round: Phase 6 is over - "Ready for takeoff?" and the airplane, once per visitor, then the contact form
     return (
-      <div className="fixed inset-0 bg-[#0e0b0d]" data-testid="display-root" data-screen={screen} data-state="takeoff"
+      <div className="fixed inset-0 z-[200] bg-[#0e0b0d]" data-testid="display-root" data-screen={screen} data-state="takeoff"
         data-session={feedbackFor.session_id} data-generation={generation}>
         <TakeoffTransition key={feedbackFor.session_id} onDone={() => markFlown(feedbackFor.session_id)} />
       </div>
@@ -181,7 +202,7 @@ const PhaseScreen: React.FC<{ screen: string }> = ({ screen }) => {
 
   if (feedbackFor) {
     return (
-      <div className="fixed inset-0 overflow-auto text-white flex items-center justify-center p-8" style={SURFACE}
+      <div className="fixed inset-0 z-[200] overflow-auto text-white flex items-center justify-center p-8" style={SURFACE}
         data-testid="display-root" data-screen={screen} data-state="feedback" data-session={feedbackFor.session_id} data-generation={generation}>
         <div className="w-full max-w-4xl space-y-6" data-testid="display-feedback">
           <p className="text-xs font-mono tracking-[0.3em] uppercase text-nebula-blush">{feedbackFor.company_name}</p>
@@ -195,12 +216,13 @@ const PhaseScreen: React.FC<{ screen: string }> = ({ screen }) => {
     );
   }
 
-  const ready = !!content && !!target && content.id === target.session_id;
+  // a deck needs no film content: only the visitor
+  const ready = deckSrc ? !!target : !!content && !!target && content.id === target.session_id;
   const mine = !!pos && pos.idx === scene;
   if (thanks && !mine && Date.now() < thanks.until) {
     // a few seconds of thanks after the contact form - unless the next visitor's Phase 6 has already started here
     return (
-      <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 text-white text-center p-8" style={SURFACE}
+      <div className="fixed inset-0 z-[200] flex flex-col items-center justify-center gap-4 text-white text-center p-8" style={SURFACE}
         data-testid="display-root" data-screen={screen} data-state="thanks">
         <h1 className="text-5xl font-bold tracking-tight">Thank you, {thanks.name}.</h1>
         <p className="text-xl text-nebula-warmgrey">Our team will be in touch.</p>
@@ -213,19 +235,24 @@ const PhaseScreen: React.FC<{ screen: string }> = ({ screen }) => {
   const holdFrame = tunnel.live && tunnel.mode === 'VIDEO' && onStage && !mine && mounted;
 
   return (
-    <div className="fixed inset-0 bg-[#0e0b0d] overflow-hidden" data-testid="display-root" data-screen={screen}
+    <div className={`fixed inset-0 z-[200] bg-[#0e0b0d] overflow-hidden ${overlay && !mine && !holdFrame ? 'invisible pointer-events-none' : ''}`}
+      data-testid="display-root" data-screen={screen} data-overlay={overlay ? '1' : undefined}
       data-state={mine ? 'playing' : 'idle'} data-session={onStage ? ownerId ?? '' : ''} data-generation={generation}>
       {mounted && (
         <div className={`absolute inset-0 ${mine || holdFrame ? '' : 'invisible'}`} data-testid="display-film">
-          <ECIShowreelEngine
-            key={target!.session_id}
-            presentation={content!.c}
-            onProceedToEngagement={() => {}}
-            onProceedToQA={() => {}}
-            isMuted={false}
-            onToggleMute={() => {}}
-            link={link!}
-          />
+          {deckSrc ? (
+            <PhaseDeck key={target!.session_id} src={deckSrc} company={target!.company_name} clock={deckClock} />
+          ) : (
+            <ECIShowreelEngine
+              key={target!.session_id}
+              presentation={content!.c}
+              onProceedToEngagement={() => {}}
+              onProceedToQA={() => {}}
+              isMuted={false}
+              onToggleMute={() => {}}
+              link={link!}
+            />
+          )}
         </div>
       )}
       {mine && pos?.paused && (
@@ -251,7 +278,13 @@ const PhaseScreen: React.FC<{ screen: string }> = ({ screen }) => {
           pc={me.pc}
         />
       )}
-      {tunnel.live && <TunnelLayer link={tunnel} label={`${me.phase} · ${me.title}`} />}
+      {tunnel.live && (tunnel.show === 'visitor'
+        // visitor flow: the dancing robot's company logo; in the cabin the visitor's own phase (this page, underneath)
+        ? !tunnelTv && tunnel.mode !== 'VIDEO' && <SequenceLayer link={tunnel} label={`${me.phase} · ${me.title}`} />
+        : tunnel.show === 'sequence'
+        // five-robot sequence: video / logo. TV 2 only while its Phase 6 plays (else its own page: the contact form)
+        ? (!tunnelTv || tunnel.mode === 'VIDEO') && <SequenceLayer link={tunnel} label={`${me.phase} · ${me.title}`} />
+        : !tunnelTv && <TunnelLayer link={tunnel} label={`${me.phase} · ${me.title}`} />)}
     </div>
   );
 };
@@ -263,6 +296,7 @@ const PhaseScreen: React.FC<{ screen: string }> = ({ screen }) => {
  */
 const IntroScreen: React.FC = () => {
   const client = useShowClient('display', {});
+  useAudioRouting(client, 'phase-0');
   const ownerId = client.snap?.laptop?.owner ?? null;
   const owner = client.session(ownerId);
   const on = !!owner && (owner.state === 'INTRO_PLAYING' || (owner.state === 'PAUSED' && owner.segment === 'intro'));
@@ -279,11 +313,22 @@ const IntroScreen: React.FC = () => {
   );
   useWakeLock();
   const pos = on ? client.position(ownerId) : null;
-  const playing = !!content && content.id === targetId && !!pos && pos.idx === 0;
+  // sector-deck mode: the sector's Phase 0 deck, in step with the laptop (no film content needed)
+  const introDeck = on && client.snap?.decks?.sector ? phaseDeckUrl(owner?.template?.sector_id, 0) : null;
+  const deckClock = (): DeckClock => {
+    const p = targetRef.current ? clientRef.current.position(targetRef.current) : null;
+    return p && p.idx === 0 ? { t: p.t, playing: !p.paused } : { t: 0, playing: false };
+  };
+  const playing = !!pos && pos.idx === 0 && (!!introDeck || (!!content && content.id === targetId));
   return (
     <div className="fixed inset-0 bg-[#0e0b0d] overflow-hidden" data-testid="display-root" data-screen="phase-0"
       data-state={playing ? 'playing' : 'idle'} data-session={on ? ownerId ?? '' : ''}>
-      {playing && (
+      {playing && introDeck && (
+        <div className="absolute inset-0" data-testid="display-film">
+          <PhaseDeck key={ownerId!} src={introDeck} company={owner?.company_name} clock={deckClock} muted={!sound} />
+        </div>
+      )}
+      {playing && !introDeck && (
         <div className="absolute inset-0" data-testid="display-film">
           <ECIShowreelEngine key={content!.id} presentation={content!.c} onProceedToEngagement={() => {}} onProceedToQA={() => {}}
             isMuted={!sound} onToggleMute={() => {}} link={link} />
@@ -353,13 +398,16 @@ function useWakeLock() {
  */
 const SteadyScreen: React.FC = () => {
   const client = useShowClient('display', {});
+  useAudioRouting(client, 'steady');
   const tunnel = useTunnel(STEADY_ROBOT);
   useWakeLock();
   return (
     <div className="fixed inset-0 bg-[#0e0b0d] overflow-hidden" data-testid="display-root" data-screen="steady"
       data-state={tunnel.live ? 'tunnel' : 'idle'}>
       {!tunnel.live && <Idle title="NEBULA" connected={client.socketOpen} note="Waiting for the robot brain (ball game and effica / nebula letters)" />}
-      {tunnel.live && <TunnelLayer link={tunnel} label="NEBULA" />}
+      {tunnel.live && (tunnel.show === 'sequence' || tunnel.show === 'visitor'
+        ? <SequenceLayer link={tunnel} label="NEBULA" />
+        : <TunnelLayer link={tunnel} label="NEBULA" />)}
     </div>
   );
 };

@@ -11,6 +11,7 @@ Messages (JSON over WebSocket):
     backend -> controller   {"type": "hello", "role": "backend"}
                             {"type": "present", "id": n, "screen": "M3"}      the team member's button
                             {"type": "video-done", "screen": "M3"}            the film is over: take the monitor up
+                            {"type": "visitor-done"}                          a visitor finished Phase 6: next dance
     controller -> backend   {"type": "robots", "positions": {"M1": "up", ...}} on connect
                             {"type": "robot", "screen": "M3", "pos": "down"}  up | lowering | down | raising | out
                             {"type": "present-result", "id": n, "ok": true|false, "reason": "..."}
@@ -133,6 +134,14 @@ class TunnelLink:
             return {"ok": False, "reason": f"the robot controller is not reachable ({exc})"}
         finally:
             self._pending.pop(n, None)
+
+    async def visitor_done(self) -> None:
+        """A visitor has finished every phase (Phase 6 over): the robots change over to the other company's dance."""
+        if self.connected and self.ws is not None:
+            try:
+                await self.ws.send(json.dumps({"type": "visitor-done"}))
+            except Exception as exc:  # noqa: BLE001 - a missed change-over only delays the next dance
+                logger.warning("tunnel: could not send visitor-done: %s", exc)
 
     async def video_done(self, k: int) -> None:
         """The film of phase k is over (or nobody is watching it): the controller raises the monitor."""

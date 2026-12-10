@@ -2,47 +2,47 @@
   "port": 8787,
   "robots": {
     "M1": {
+      "ip": "192.168.0.1",
       "port": 23,
       "pretend": false,
       "protocol": "as",
-      "ip": "192.168.0.1",
-      "count": 36
+      "count": 50
     },
     "M2": {
+      "ip": "192.168.0.2",
       "port": 23,
       "pretend": false,
       "protocol": "as",
-      "ip": "192.168.0.2",
-      "count": 36
+      "count": 50
     },
     "M3": {
+      "ip": "192.168.0.3",
       "port": 23,
       "pretend": false,
       "protocol": "as",
-      "ip": "192.168.0.3",
-      "count": 36
+      "count": 50
     },
     "M4": {
+      "ip": "192.168.0.4",
       "port": 23,
       "pretend": false,
       "protocol": "as",
-      "ip": "192.168.0.4",
-      "count": 36
+      "count": 50
     },
     "M5": {
+      "ip": "192.168.0.5",
       "port": 23,
       "pretend": false,
       "protocol": "as",
-      "ip": "192.168.0.5",
-      "count": 36
+      "count": 50
     },
     "M6": {
+      "ip": "192.168.0.6",
       "port": 23,
       "pretend": false,
       "protocol": "as",
-      "ip": "192.168.0.6",
       "cabinSeconds": 33,
-      "count": 36
+      "count": 50
     }
   },
   "steadyRobot": "M1",
@@ -86,7 +86,12 @@
       "atHome": 34,
       "atLightRight": 35,
       "atLightLeft": 36,
-      "video": 6
+      "video": 6,
+      "nebulaDance": 43,
+      "efficaDance": 41,
+      "dancing": null,
+      "estop": null,
+      "cycleStart": null
     }
   },
   "pretend": {
@@ -98,5 +103,67 @@
     "quickTiltDegPerSecond": 40
   },
   "logoWord": "both",
-  "panelPin": "9417"
+  "panelPin": "9417",
+  "showMode": "visitor",
+  "sequence": {
+    "robots": [
+      "M2",
+      "M3",
+      "M4",
+      "M5",
+      "M6"
+    ],
+    "steps": [
+      [
+        1,
+        4
+      ],
+      [
+        2,
+        5
+      ],
+      [
+        3,
+        6
+      ]
+    ],
+    "cyclesPerDance": 1,
+    "startDance": "nebula",
+    "extraDancers": [
+      "M1"
+    ],
+    "autoStart": false,
+    "visitorGate": "timer",
+    "visitorMoveSeconds": 8,
+    "phaseSeconds": 20,
+    "videoTimeoutSeconds": 180,
+    "readyTimeoutSeconds": 90,
+    "transitionTimeoutSeconds": 90,
+    "syncToleranceSeconds": 0.5,
+    "faultPolicy": "skip",
+    "media": {
+      "phaseVideos": {
+        "1": "",
+        "2": "",
+        "3": "",
+        "4": "",
+        "5": "",
+        "6": ""
+      },
+      "deckSector": "it-saas",
+      "logos": {
+        "nebula": "",
+        "effica": ""
+      }
+    },
+    "tvPhases": {
+      "6": "P6"
+    },
+    "runMode": "trigger"
+  },
+  "visitor": {
+    "danceSeconds": 0,
+    "startDance": "nebula",
+    "videoTimeoutSeconds": 120
+  }
 }

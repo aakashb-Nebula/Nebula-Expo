@@ -68,6 +68,7 @@ from fastapi import WebSocket
 
 from app.core.config import settings
 from app.core.logging import get_logger
+from app.services import audio_routing
 
 logger = get_logger("services.show_manager")
 
@@ -117,7 +118,7 @@ INTERRUPTED = "INTERRUPTED"
 TERMINAL = (COMPLETED, CANCELLED)
 RUNNING = (INTRO_PLAYING, PRESENTING)
 LIVE = (INTRO_PLAYING, PRESENTING, PAUSED)
-DEFAULT_ENTRY_PHASE = 5  # the visitor ahead must reach this phase before the next one starts Phase 1
+DEFAULT_ENTRY_PHASE = 4  # the visitor ahead must reach this phase before the next one starts Phase 1 (3 phases apart)
 KEEP_TERMINAL = 60  # completed / cancelled visitors kept in the snapshot (all stay on disk)
 KEEP_HISTORY = 60   # events kept on each visitor's own record (all are in events.jsonl)
 
@@ -166,6 +167,13 @@ def trigger_of(actor: Optional[Actor]) -> str:
     return "admin" if actor.get("admin") else "employee"
 
 
+def _sector_decks() -> bool:
+    """Sector-deck mode: Phase 0 on the laptop and TV 1 is the sector's deck too (app/services/phase_decks.py)."""
+    from app.services import phase_decks
+
+    return phase_decks.sector_mode()
+
+
 class ShowManager:
     def __init__(self, storage_dir: Optional[str] = None, load: bool = True) -> None:
         # NEBULA_EXHIBITION_DIR (optional) keeps a test backend's queue away from the exhibition's real one
@@ -189,8 +197,16 @@ class ShowManager:
         self.sync: Any = None  # the Supabase copy (exhibition_sync.SupabaseSync), attached to the live manager only
         self.tunnel: Any = None  # the tunnel show controller link (tunnel_link.TunnelLink), when configured
         self._raise_sent: Dict[int, float] = {}
+        self._call_sent: Dict[int, float] = {}  # a robot called for the visitor at its station (auto call)
+        self.tunnel_phase_seconds = 0.0  # 0: the films' own lengths (the live manager sets TUNNEL_PHASE_SECONDS)
+        self.tunnel_auto_call = False
+        # Phase 6 plays on the laptop's own screen (no TV 2): the next visitor's Phase 0 waits until the laptop is free
+        self.phase6_on_laptop = False
+        self.feedback_timeout = 0.0  # >0: an unanswered contact form closes by itself after this many seconds
         # the next visitor starts Phase 1 only when the visitor ahead has reached this phase (1: no waiting)
         self.entry_phase = DEFAULT_ENTRY_PHASE
+        self.audio = audio_routing.default()
+        self.audio_reports: Dict[str, Dict[str, Any]] = {}
         if load:
             self.load()
 
@@ -221,6 +237,7 @@ class ShowManager:
             else:
                 with open(emp_path, "w", encoding="utf-8") as fh:
                     json.dump(DEFAULT_EMPLOYEES, fh, indent=2)
+            self.audio = audio_routing.load(self._path("audio_routing.json"))
             opt_path = self._path("settings.json")
             if os.path.exists(opt_path):
                 with open(opt_path, "r", encoding="utf-8") as fh:
@@ -487,6 +504,9 @@ class ShowManager:
             stations=[self.station_view(k, screens, now) for k in STATIONS],
             feedback_screen=FEEDBACK_SCREEN, next_eligible=self.next_eligible(), next_intro=self.next_intro(),
             entry_phase=self.entry_phase,
+            phase6_on_laptop=self.phase6_on_laptop,
+            decks=dict(sector=_sector_decks()),
+            audio=self.audio,
             tunnel=self.tunnel.view() if self.tunnel is not None else dict(enabled=False, connected=False, positions={}),
             employees=[dict(id=e["id"], name=e["name"], online=e["id"] in online,
                             sessions=[s["session_id"] for s in open_ if s.get("employee_id") == e["id"]])
@@ -589,20 +609,40 @@ class ShowManager:
 
     # ------------------------------------------------------------------ the scheduler
 
-    def _entry_block(self, s: Dict[str, Any]) -> Optional[str]:
-        """Why visitor s may not start Phase 1 yet (None: it may): a visitor ahead of it in the tunnel has not reached
-        Phase `entry_phase`. Holds for everybody (scheduler, employee, admin's Start anyway)."""
+    def _laptop_phase6_block(self) -> Optional[str]:
+        """Phase 6 on the laptop's screen: another visitor's Phase 6 (or its contact form) is on it now."""
+        if not self.phase6_on_laptop:
+            return None
+        o = self.sessions.get(self.stations[LAST]["owner"] or "")
+        if o and o["state"] in (PRESENTING, PAUSED, FEEDBACK) and o.get("station") == LAST:
+            return f"Phase 0 starts when {o['company_name']} has finished Phase 6 on this screen."
+        return None
+
+    def _entry_block(self, s: Dict[str, Any], k: int = STATIONS[0]) -> Optional[str]:
+        """Why visitor s may not start Phase k yet (None: it may): the lock between visitors. Every visitor ahead of it
+        in the tunnel must be `entry_phase - 1` phases further on: with entry_phase 4 a visitor starts Phase 1 only
+        when the one ahead has reached Phase 4, Phase 2 when it has reached Phase 5, Phase 3 when it has reached Phase
+        6, and Phases 4-6 when it has left. k = 0: the next visitor's Phase 0 (TV 1) opens when the one ahead has reached
+        Phase 3. Holds for everybody (scheduler, employee, admin's Start anyway)."""
+        gap = self.entry_phase - STATIONS[0]
+        if gap <= 0:
+            return None
         for x in self.sessions.values():
             if x is s:
                 continue
             if x["state"] in (PRESENTING, PAUSED) and x.get("segment") == "station" and x.get("station"):
                 at = x["station"]
-            elif x["state"] == WAITING and (x.get("want") or 0) > STATIONS[0]:
-                at = x["want"] - 1  # its last phase is done; it has not started the next one
+            elif x["state"] == WAITING and (x.get("want") or 0) >= STATIONS[0]:
+                at = x["want"] - 1  # its last phase is done (0: Phase 0); it has not started the next one
             else:
                 continue
-            if at < self.entry_phase:
-                return f"Phase 1 opens when {x['company_name']} reaches Phase {self.entry_phase} (now at Phase {at})."
+            if at < k:
+                continue  # behind this visitor
+            need = k + gap
+            if at < need:
+                if need > LAST:
+                    return f"Phase {k} opens when {x['company_name']} has left the tunnel (now at Phase {at})."
+                return f"Phase {k} opens when {x['company_name']} reaches Phase {need} (now at Phase {at})."
         return None
 
     async def set_entry_phase(self, n: int, actor: Actor) -> Dict[str, Any]:
@@ -633,7 +673,7 @@ class ShowManager:
             return self._entry_block(s)
         if (k - 1) not in (s.get("phases_done") or []):
             return f"Phase {k - 1} (PC{k - 1}) has not been completed"
-        return None
+        return self._entry_block(s, k)
 
     def _allocate(self, s: Dict[str, Any], k: int, now: float, actor: Optional[Actor], forced: bool = False) -> List[tuple]:
         """Give station k to visitor s (synchronous: no other command can run in between). The new station is taken
@@ -731,12 +771,26 @@ class ShowManager:
             return self.snapshot()  # a late or repeated start: the introduction is already over, nothing to do
         if s["state"] != QUEUED:
             raise ShowError(f"{s['company_name']} is {s['state'].replace('_', ' ').lower()}, not waiting for the laptop.")
+        why = self._entry_block(s, 0) or self._laptop_phase6_block()
+        if why:
+            raise ShowConflict(why)  # the touch screen asks again until it may start
         try:
             durations = split_film(durations)
         except (TypeError, ValueError):
             raise ShowError("The presentation must have six stages of 3-300 s each.")
         if any(not (3.0 <= float(d) <= 300.0) for d in durations):
             raise ShowError("The presentation must have six stages of 3-300 s each.")
+        # a sector with phase decks: PC1-PC6 play the decks, so each phase lasts exactly as long as its deck
+        from app.services import phase_decks
+
+        durations = phase_decks.apply(durations, (s.get("template") or {}).get("sector_id"))
+        if self.tunnel is not None and self.tunnel_phase_seconds > 0:
+            # the robot phases: the robot stays in its cabin for a set time, the visitor's phase lasts exactly that
+            from app.services.tunnel_link import TUNNEL_STATIONS
+
+            durations = list(durations)
+            for k in TUNNEL_STATIONS:
+                durations[k] = self.tunnel_phase_seconds
         owner = self.laptop["owner"]
         if owner and owner != session_id:
             raise ShowConflict(f"The laptop is introducing {self.sessions[owner]['company_name']}.")
@@ -784,6 +838,8 @@ class ShowManager:
             # Phase 6 done: the contact form opens on PC6 (the station stays this visitor's until it is submitted)
             s.update(state=FEEDBACK, segment=None, stage=None, feedback="pending", feedback_at=now)
             events.append(("FEEDBACK_REQUESTED", s, actor, dict(station=k)))
+            if self.tunnel is not None:
+                await self.tunnel.visitor_done()  # one visitor's cycle is complete: the robots change dance
         else:
             s.update(state=WAITING, segment=None, stage=None, want=k + 1, waiting_since=now)
             events.append(("VISITOR_WAITING", s, actor, dict(station=k + 1, holding=k)))
@@ -1125,6 +1181,41 @@ class ShowManager:
                 snap = await self.reset_station(k, actor)
         return snap
 
+    # ------------------------------------------------------------------ audio routing (which speaker each window uses)
+
+    async def set_audio_routing(self, cfg: Dict[str, Any], actor: Actor) -> Dict[str, Any]:
+        """Admin: save which device each output is and which output each display uses; every window applies it now."""
+        self._admin(actor)
+        try:
+            new = audio_routing.clean(cfg, int(self.audio.get("version") or 0) + 1)
+        except audio_routing.RoutingError as exc:
+            raise ShowError(str(exc))
+        audio_routing.save(self._path("audio_routing.json"), new)
+        self.audio = new
+        logger.info("exhibition audio routing saved (version %d): %s", new["version"], new["screens"])
+        snap = self.snapshot({"type": "AUDIO_ROUTING"})
+        await self._broadcast(snap)
+        return dict(audio=self.audio, reports=self.audio_reports)
+
+    def audio_report(self, report: Dict[str, Any]) -> None:
+        """A display window says which device it plays through now (or why it cannot), for the admin page."""
+        screen = report.get("screen")
+        if screen not in audio_routing.SCREENS:
+            raise ShowError(f"Unknown display {screen}.")
+        keep = {k: report.get(k) for k in ("route", "wanted", "device", "ok", "error", "supported", "labels", "version")}
+        self.audio_reports[screen] = {k: (str(v)[:300] if isinstance(v, str) else v) for k, v in keep.items()
+                                      if v is None or isinstance(v, (str, int, float, bool))}
+        self.audio_reports[screen]["at"] = round(time.time(), 3)
+
+    async def audio_test(self, screen: str, actor: Actor) -> Dict[str, Any]:
+        """Admin: a display window plays a short test sound through its speaker ("all": every window at once, each its
+        own tone, so Speaker A and Speaker B can be heard playing different sound together)."""
+        self._admin(actor)
+        if screen != "all" and screen not in audio_routing.SCREENS:
+            raise ShowError(f"Unknown display {screen}.")
+        await self._broadcast({"type": "COMMAND", "command": "audio-test", "screen": screen, "seq": self.seq})
+        return dict(ok=True)
+
     async def reload_screen(self, screen: str, actor: Actor) -> Dict[str, Any]:
         """Admin: reload one display PC's page (it reconnects and picks up the current state)."""
         self._admin(actor)
@@ -1191,6 +1282,26 @@ class ShowManager:
         self._tx(s, "ROBOT_LOWERING", actor, k, k, k, k)
         return await self.emit("ROBOT_LOWERING", s, actor, station=k)
 
+    async def _auto_call(self, now: float) -> None:
+        """The visitor has reached a robot's station: the robot is called into the cabin at once (as if Bring down were
+        pressed). A robot that cannot come yet (going back up, not ready) is asked again every few seconds."""
+        if not self.tunnel_auto_call or self.tunnel is None or not self.tunnel.connected:
+            return
+        from app.services.tunnel_link import TUNNEL_STATIONS
+
+        for k in TUNNEL_STATIONS:
+            owner = self.stations[k]["owner"]
+            s = self.sessions.get(owner) if owner else None
+            if s is None or s["state"] not in (PRESENTING, PAUSED) or s.get("station") != k or s.get("robot") != "up":
+                continue
+            if now - self._call_sent.get(k, 0.0) < 3.0:
+                continue
+            self._call_sent[k] = now
+            try:
+                await self.bring_down(owner, {"admin": True, "auto": True})
+            except (ShowError, ShowConflict, ShowForbidden) as exc:
+                logger.info("exhibition: robot for PC%d not called yet: %s", k, exc)
+
     async def robot_moved(self, robot: str, pos: str) -> None:
         """The controller reports a monitor's position: up | lowering | down | raising | out."""
         from app.services.tunnel_link import station_of
@@ -1255,6 +1366,17 @@ class ShowManager:
         if self.tunnel is not None:
             self.tunnel.ensure_running()
 
+    async def _feedback_timeouts(self, now: float) -> None:
+        """A contact form nobody fills in closes by itself (feedback_timeout), so Phase 6 and the laptop free up."""
+        if self.feedback_timeout <= 0:
+            return
+        for s in list(self.sessions.values()):
+            if s["state"] == FEEDBACK and now - (s.get("feedback_at") or now) >= self.feedback_timeout:
+                try:
+                    await self.feedback_done(s["session_id"], self.stations[LAST]["generation"], submitted=False)
+                except ShowError as exc:
+                    logger.warning("contact form timeout for %s: %s", s.get("company_name"), exc)
+
     async def step(self, now: Optional[float] = None) -> None:
         """One tick: each running visitor's own clock (end of introduction, end of a station's phase), stations going
         online / offline, then the scheduler (which also covers a station that has just come back)."""
@@ -1277,6 +1399,8 @@ class ShowManager:
                 if not first or scr["connected"]:
                     await self.emit("STATION_ONLINE" if scr["connected"] else "STATION_OFFLINE", None, None, station=k)
         await self.schedule()
+        await self._feedback_timeouts(now)
+        await self._auto_call(now)
         await self._reconcile_tunnel(now)
         if now - self._last_hb >= HEARTBEAT:
             self._last_hb = now
@@ -1341,7 +1465,11 @@ def _live_manager() -> ShowManager:
         from app.services.tunnel_link import TunnelLink
 
         m.tunnel = TunnelLink(settings.TUNNEL_CONTROLLER_URL, m)
+        m.tunnel_phase_seconds = float(settings.TUNNEL_PHASE_SECONDS)
+        m.tunnel_auto_call = bool(settings.TUNNEL_AUTO_CALL)
         logger.info("tunnel show controller: %s (PC1-PC5 wait for Bring down)", settings.TUNNEL_CONTROLLER_URL)
+    m.phase6_on_laptop = bool(settings.PHASE6_ON_LAPTOP)
+    m.feedback_timeout = float(settings.FEEDBACK_TIMEOUT_SECONDS)
     return m
 
 

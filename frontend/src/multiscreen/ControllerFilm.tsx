@@ -16,6 +16,7 @@ import { FilmConductor } from '../components/film/filmConductor';
 import type { FilmPlan } from '../components/film/cinema/types';
 import { ShowClient } from './showClient';
 import type { FilmLink } from './link';
+import { PhaseDeck, phaseDeckUrl, type DeckClock } from './PhaseDeck';
 
 interface Props {
   client: ShowClient;
@@ -68,6 +69,15 @@ export const ControllerFilm: React.FC<Props> = ({ client, presentation, isMuted,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sid, durations]);
 
+  // busy (409): the laptop / TV 1 is in use, or the visitor ahead has not reached Phase 3 yet (the lock between
+  // visitors). Asked again every 2 s: Phase 0 starts by itself the moment it may.
+  useEffect(() => {
+    if (!error?.busy) return;
+    const t = window.setTimeout(() => void begin(), 2000);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [error]);
+
   // 3. the introduction is over (READY or later), or the visitor was removed
   const doneRef = useRef(false);
   useEffect(() => {
@@ -118,11 +128,11 @@ export const ControllerFilm: React.FC<Props> = ({ client, presentation, isMuted,
             <>
               <div className="flex items-center gap-3 text-nebula-blush">
                 <AlertTriangle className="w-5 h-5" />
-                <h2 className="text-lg font-bold">{error.busy ? 'Waiting for the laptop' : 'The introduction could not start'}</h2>
+                <h2 className="text-lg font-bold">{error.busy ? 'Please wait a moment' : 'The introduction could not start'}</h2>
               </div>
               <p className="text-sm text-nebula-coolgrey" data-testid="controller-error">
                 {error.msg}
-                {error.busy ? ` ${presentation.company_name} stays in the queue and starts when the laptop is free.` : ''}
+                {error.busy ? ` ${presentation.company_name} starts here by itself as soon as the visitor ahead has moved on.` : ''}
               </p>
               <div className="flex gap-3">
                 {error.busy ? (
@@ -143,6 +153,20 @@ export const ControllerFilm: React.FC<Props> = ({ client, presentation, isMuted,
             </div>
           )}
         </div>
+      </div>
+    );
+  }
+
+  // sector-deck mode: the laptop plays the sector's Phase 0 deck on the visitor's clock, in place of the film's intro
+  const introDeck = client.snap?.decks?.sector ? phaseDeckUrl(s?.template?.sector_id, 0) : null;
+  if (introDeck) {
+    const clock = (): DeckClock => {
+      const p = clientRef.current.position(sid);
+      return p && p.idx === 0 ? { t: p.t, playing: !p.paused } : { t: 0, playing: false };
+    };
+    return (
+      <div className="relative w-full h-[calc(100vh-65px)] bg-[#0e0b0d]" data-testid="controller-deck">
+        <PhaseDeck key={sid} src={introDeck} company={presentation.company_name} clock={clock} muted={isMuted} />
       </div>
     );
   }

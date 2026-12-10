@@ -6,6 +6,7 @@ import { voiceService } from '../../services/voiceService';
 import { NEBULA, ECI } from '../../content/nebulaContent';
 import { warmEciFilm } from './eciFilm';
 import { CineStage, KineticTitle, Kicker, CINE } from '../cinema-ui/CineKit';
+import { useSectorDecks } from '../../services/showMode';
 
 /**
  * Homepage palette (Round 14, the owner's dark maroon theme; this page only - presentation, admin, employee and display
@@ -39,6 +40,12 @@ const PATH = [
   { icon: BadgeCheck, label: 'Confirm', note: 'you check the match' },
   { icon: Clapperboard, label: 'Your film', note: 'made for you' },
 ];
+/** sector-deck mode: the visitor's industry, phase by phase (the same presentation for every company of the sector) */
+const SECTOR_PATH = [
+  { icon: ScanLine, label: 'Identify', note: 'badge · voice · search' },
+  { icon: BadgeCheck, label: 'Confirm', note: 'we find your industry' },
+  { icon: Clapperboard, label: 'Your industry', note: 'phase by phase' },
+];
 
 /** Exhibition home: NEBULA is the identity, ECI is the product, the visitor's organisation is the story. */
 export const HomeScreen: React.FC<HomeScreenProps> = ({
@@ -53,6 +60,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onAddCompany,
   onExploreByIndustry,
 }) => {
+  const sector = useSectorDecks();
+  const path = sector ? SECTOR_PATH : PATH;
   // The hub is reached on purpose (the exhibition opens on identification), so it stays quiet: no greeting.
   useEffect(() => () => voiceService.stop(), []);
   // warm the ECI film's opening while the visitor is on the homepage, so "Discover ECI" starts at once
@@ -103,18 +112,21 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <div className="grid gap-8 lg:grid-cols-[1.25fr_1fr] items-center">
             <div>
               <Kicker color={HP.accent} delay={1.3}>
-                Explore your organisation
+                {sector ? 'Explore your industry' : 'Explore your organisation'}
               </Kicker>
               <KineticTitle
                 delay={1.4}
                 ink={HP.ink}
                 accent={HP.accent}
                 className="mt-2 text-3xl sm:text-5xl"
-                parts={[{ text: 'Your organisation is' }, { text: 'the story.', accent: true }]}
+                parts={sector
+                  ? [{ text: 'AI in your industry,' }, { text: 'phase by phase.', accent: true }]
+                  : [{ text: 'Your organisation is' }, { text: 'the story.', accent: true }]}
               />
               <p className="mt-3 text-sm sm:text-base max-w-xl" style={{ color: HP.soft }}>
-                Search for your company, show your badge or say its name. After you confirm, a film made for your
-                organisation shows where ECI could fit, phase by phase.
+                {sector
+                  ? 'Search for your company, show your badge or say its name, so we know your industry. Then see how ECI takes organisations in your sector from defining AI goals to simulation, phase by phase.'
+                  : 'Search for your company, show your badge or say its name. After you confirm, a film made for your organisation shows where ECI could fit, phase by phase.'}
               </p>
               <div className="mt-6">
                 <HomeSearch onPick={onCompanySelected} onAdd={onAddCompany} />
@@ -187,7 +199,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   transition={{ delay: 1.8, duration: 2.2, ease: [0.4, 0, 0.2, 1] }}
                 />
               </svg>
-              {PATH.map((p, i) => {
+              {path.map((p, i) => {
                 const pos = [
                   { left: '12%', top: '75%' },
                   { left: '50%', top: '45%' },

@@ -17,6 +17,9 @@ import os
 from pathlib import Path
 import pytest
 
+# the backend folder, wherever pytest is started from (backend/, as pytest.ini expects, or the repo root)
+BACKEND = Path(__file__).resolve().parents[1]
+
 from app.schemas.intelligence import (
     BusinessOpportunity,
     CompanyIntelligenceProfile,
@@ -47,8 +50,8 @@ from app.services.presentation_generator import customer_presentation_generator
 # -----------------------------------------------------------------------------
 def test_source_reconciliation_and_hashes():
     """Verify both HTML source files exist, have identical content hash, and track provenance."""
-    html_1 = Path("backend/storage/source_documents/nebula.html")
-    html_2 = Path("backend/storage/source_documents/Nebula Website Redesign v1 copy.html")
+    html_1 = Path(BACKEND, "storage/source_documents/nebula.html")
+    html_2 = Path(BACKEND, "storage/source_documents/Nebula Website Redesign v1 copy.html")
 
     assert html_1.exists(), f"Primary source {html_1} missing"
     assert html_2.exists(), f"Redesign copy {html_2} missing"
@@ -69,9 +72,9 @@ def test_source_reconciliation_and_hashes():
 
 def test_source_comparison_artifacts_exist():
     """Verify source comparison and knowledge catalogue files exist in storage/processed."""
-    comp_json = Path("backend/storage/processed/nebula_source_comparison.json")
-    comp_md = Path("backend/storage/processed/nebula_source_comparison.md")
-    catalogue_json = Path("backend/storage/processed/nebula_knowledge_catalogue.json")
+    comp_json = Path(BACKEND, "storage/processed/nebula_source_comparison.json")
+    comp_md = Path(BACKEND, "storage/processed/nebula_source_comparison.md")
+    catalogue_json = Path(BACKEND, "storage/processed/nebula_knowledge_catalogue.json")
 
     assert comp_json.exists(), "nebula_source_comparison.json must exist"
     assert comp_md.exists(), "nebula_source_comparison.md must exist"

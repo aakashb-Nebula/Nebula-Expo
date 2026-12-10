@@ -43,6 +43,9 @@ class FakeTunnel:
     async def video_done(self, k):
         self.raised.append(k)
 
+    async def visitor_done(self):
+        self.done = getattr(self, "done", 0) + 1
+
 
 class Clock:
     def __init__(self):
@@ -285,5 +288,28 @@ def test_the_steady_robot_m1_never_holds_a_station(tmp_path, clock):
         s = await at_pc1(m, clock)
         await m.robot_moved("M1", "down")
         assert s["robot"] == "up" and s["started_at"] is None
+
+    asyncio.run(go())
+
+
+def test_auto_call_brings_the_robot_down_when_the_visitor_reaches_its_station(tmp_path, clock):
+    """The visitor flow: no Bring down button. The visitor reaches PC1: M2 is called at once; its phase plays for the
+    robot's cabin time from the moment it is down, then the monitor is raised and M3 is called for Phase 2."""
+    async def go():
+        m = make(tmp_path)
+        m.tunnel_auto_call = True
+        m.tunnel_phase_seconds = 27.0
+        s = await at_pc1(m, clock)
+        await tick(m, clock, 0)
+        assert m.tunnel.presents == [1] and s["robot"] == "lowering"
+        await tick(m, clock, 10)
+        assert m.tunnel.presents == [1], "called once, not again while it comes down"
+        await robot(m, 1, "down")
+        assert s["robot"] == "down"
+        await tick(m, clock, 26)
+        assert s["station"] == 1 and m.tunnel.raised == []
+        await tick(m, clock, 2)
+        assert m.tunnel.raised == [1]
+        assert s["station"] == 2 and 2 in m.tunnel.presents
 
     asyncio.run(go())

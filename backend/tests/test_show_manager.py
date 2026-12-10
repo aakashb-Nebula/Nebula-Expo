@@ -187,6 +187,21 @@ def test_scenario_a_two_visitors_on_two_stations(m, clock):
     run(go())
 
 
+async def introduce_when_allowed(m, clock, sid, name, emp=None, limit=600):
+    """B's Phase 0 waits for the lock (the visitor ahead far enough on): asked again every second, like the touch
+    screen does. Returns the phase the visitor ahead was on when it started."""
+    await m.register(sid, info(name), ADMIN)
+    if emp:
+        await m.claim(sid, emp)
+    for _ in range(limit):
+        try:
+            await m.intro_start(sid, DUR, ADMIN)
+            return
+        except sm.ShowConflict:
+            await tick(m, clock, 1)
+    raise AssertionError(f"{name}'s Phase 0 never started")
+
+
 def test_phase_1_opens_when_the_visitor_ahead_reaches_the_entry_phase(m, clock, tmp_path):
     """Nobody (scheduler, employee, admin's Start anyway) starts Phase 1 for the next visitor until the visitor ahead
     has reached the entry phase; the admin can change that phase, and it is kept over a restart."""
@@ -198,19 +213,17 @@ def test_phase_1_opens_when_the_visitor_ahead_reaches_the_entry_phase(m, clock, 
         await m.set_entry_phase(3, ADMIN)
         assert m.snapshot()["entry_phase"] == 3
         await introduce(m, clock, "cri", "CRI", E1)
-        await introduce(m, clock, "thr", "Thriveni", E2)  # CRI is on Phase 1 or 2 by now
-        assert where(m)[1] != "Thriveni" and m.sessions["thr"]["state"] == sm.WAITING
-        while m.sessions["cri"].get("station") != 2:
+        await introduce_when_allowed(m, clock, "thr", "Thriveni", E2)
+        assert m.sessions["cri"]["station"] >= 2, "Phase 0 opens when the visitor ahead reaches Phase 2 (gap 2)"
+        for _ in range(300):
+            if m.sessions["thr"].get("station") == 1:
+                break
+            if m.sessions["thr"]["state"] == sm.WAITING and m.sessions["thr"].get("want") == 1:
+                with pytest.raises(sm.ShowConflict):
+                    await m.play("thr", ADMIN, True)  # not even the admin's Start anyway
             await tick(m, clock, 1)
-        assert where(m)[1] is None, "PC1 is free, and still not given"
-        assert "reaches Phase 3" in m.snapshot()["stations"][0]["blocked"]
-        with pytest.raises(sm.ShowConflict):
-            await m.play("thr", ADMIN, True)  # not even the admin's Start anyway
-        assert m.sessions["thr"]["state"] == sm.WAITING
-        while m.sessions["cri"].get("station") != 3:
-            await tick(m, clock, 1)
-        await tick(m, clock, 0)
-        assert where(m)[1] == "Thriveni", "CRI reached Phase 3: Phase 1 opens by itself"
+        assert m.sessions["thr"].get("station") == 1
+        assert m.sessions["cri"]["station"] >= 3 or m.sessions["cri"]["state"] == sm.WAITING
         assert ShowManager(storage_dir=str(tmp_path)).entry_phase == 3
 
     run(go())
@@ -220,12 +233,12 @@ def test_changing_the_entry_phase_lets_the_waiting_visitor_in(m, clock):
     async def go():
         await m.set_entry_phase(6, ADMIN)
         await introduce(m, clock, "cri", "CRI", E1)
-        await introduce(m, clock, "thr", "Thriveni", E2)
-        while m.sessions["cri"].get("station") != 2:
-            await tick(m, clock, 1)
-        assert where(m)[1] is None
+        await m.register("thr", info("Thriveni"), ADMIN)
+        with pytest.raises(sm.ShowConflict):
+            await m.intro_start("thr", DUR, ADMIN)
         await m.set_entry_phase(2, ADMIN)
-        assert where(m)[1] == "Thriveni"
+        await m.intro_start("thr", DUR, ADMIN)
+        assert m.sessions["thr"]["state"] == sm.INTRO_PLAYING
 
     run(go())
 
@@ -668,4 +681,109 @@ def test_a_restart_starts_clean_by_default(tmp_path, clock, monkeypatch):
         b = ShowManager(storage_dir=str(tmp_path))  # the backend restarted
         assert b.sessions == {}, "no visitor comes back after a restart"
         assert all(b.stations[k]["generation"] > a.stations[k]["generation"] for k in b.stations)
+    run(go())
+
+
+def test_the_lock_holds_at_every_phase_three_phases_apart(m, clock):
+    """entry_phase 4: the visitor behind starts Phase 1 when the one ahead reaches Phase 4, Phase 2 when it reaches
+    Phase 5, Phase 3 when it reaches Phase 6, and Phase 4 only when it has left the tunnel."""
+    def at(sid):
+        s = m.sessions[sid]
+        return s.get("station") if s["state"] in (sm.PRESENTING, sm.PAUSED) else None
+
+    async def go():
+        await m.set_entry_phase(4, ADMIN)
+        await introduce(m, clock, "cri", "CRI", E1)
+        await introduce_when_allowed(m, clock, "thr", "Thriveni", E2)
+        assert m.sessions["cri"]["station"] >= 3, "Phase 0 opens when the visitor ahead reaches Phase 3"
+        seen = []
+        for _ in range(2000):
+            a, b = at("cri"), at("thr")
+            if b is not None and (not seen or seen[-1][1] != b):
+                seen.append((a, b))
+            if b is not None and a is not None:
+                assert a >= b + 3, f"Thriveni on Phase {b} while CRI is on Phase {a}"
+            if b == 4:
+                break
+            await tick(m, clock, 1)
+        assert [b for _, b in seen] == [1, 2, 3, 4], seen
+        assert seen[0][0] == 4 and seen[1][0] == 5 and seen[2][0] == 6
+        assert seen[3][0] is None, "Phase 4 only once CRI has left the tunnel"
+
+    run(go())
+
+
+def test_robot_phases_last_the_robot_cabin_time(m, clock):
+    """With the robots connected, Phases 1-5 (the robot stations) last tunnel_phase_seconds (27 s)."""
+    class Link:
+        connected = False
+        positions = {}
+
+        def ensure_running(self):
+            pass
+
+        def view(self):
+            return dict(enabled=True, connected=False, positions={})
+
+    async def go():
+        m.tunnel = Link()
+        m.tunnel_phase_seconds = 27.0
+        await introduce(m, clock, "cri", "CRI", E1)
+        d = m.sessions["cri"]["durations"]
+        assert d[1:6] == [27.0] * 5, d
+
+    run(go())
+
+
+def test_the_next_visitors_phase_0_waits_until_the_visitor_ahead_reaches_phase_3(m, clock):
+    """entry_phase 4 (3 phases apart): B's Phase 0 on TV 1 starts only when A has reached Phase 3."""
+    async def go():
+        await m.set_entry_phase(4, ADMIN)
+        await introduce(m, clock, "cri", "CRI", E1)
+        await m.register("thr", info("Thriveni"), ADMIN)
+        while m.sessions["cri"].get("station") != 3:
+            if m.sessions["cri"].get("station") in (1, 2) or m.sessions["cri"]["state"] == sm.WAITING:
+                with pytest.raises(sm.ShowConflict, match="reaches Phase 3"):
+                    await m.intro_start("thr", DUR, ADMIN)
+            await tick(m, clock, 1)
+        await m.intro_start("thr", DUR, ADMIN)
+        assert m.sessions["thr"]["state"] == sm.INTRO_PLAYING
+
+    run(go())
+
+
+def test_phase_6_on_the_laptop_holds_the_next_phase_0_until_the_laptop_is_free(m, clock):
+    """Phase 6 on the laptop page (no TV 2): another visitor's Phase 0 waits while Phase 6 or its form is on it."""
+    async def go():
+        m.phase6_on_laptop = True
+        await m.set_entry_phase(1, ADMIN)
+        await introduce(m, clock, "a", "A", E1)
+        await tick(m, clock, P1 + P * 4 + 0.5)  # A in Phase 6 on the laptop
+        assert where(m)[6] == "A"
+        await m.register("b", info("B"), ADMIN)
+        with pytest.raises(sm.ShowConflict, match="finished Phase 6"):
+            await m.intro_start("b", DUR, ADMIN)
+        while m.sessions["a"]["state"] != sm.FEEDBACK:
+            await tick(m, clock, 1)
+        with pytest.raises(sm.ShowConflict, match="finished Phase 6"):  # the contact form is on the laptop too
+            await m.intro_start("b", DUR, ADMIN)
+        await submit_feedback(m, "a")
+        await m.intro_start("b", DUR, ADMIN)
+        assert m.sessions["b"]["state"] == sm.INTRO_PLAYING
+
+    run(go())
+
+
+def test_an_unanswered_contact_form_closes_by_itself(m, clock):
+    async def go():
+        m.feedback_timeout = 60.0
+        await introduce(m, clock, "a", "A", E1)
+        while m.sessions["a"]["state"] != sm.FEEDBACK:
+            await tick(m, clock, 1)
+        await tick(m, clock, 59)
+        assert m.sessions["a"]["state"] == sm.FEEDBACK
+        await tick(m, clock, 2)
+        assert m.sessions["a"]["state"] == sm.COMPLETED and m.sessions["a"]["feedback"] == "closed"
+        assert m.stations[6]["owner"] is None
+
     run(go())

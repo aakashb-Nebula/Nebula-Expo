@@ -30,6 +30,7 @@ import type { FilmPlan } from './components/film/cinema/types';
 import { buildIntelligentEngagement } from './utils/intelligentEngagement';
 import { useShowClient } from './multiscreen/showClient';
 import { ControllerFilm } from './multiscreen/ControllerFilm';
+import { LaptopPhase6 } from './multiscreen/DisplayScreen';
 import { ExploreIndustries } from './components/presentation/ExploreIndustries';
 
 export const App: React.FC<{ multiScreen?: boolean }> = ({ multiScreen = false }) => {
@@ -527,6 +528,8 @@ export const App: React.FC<{ multiScreen?: boolean }> = ({ multiScreen = false }
 
   return (
     <div className="min-h-screen bg-nebula-surface-950 text-nebula-warmgrey flex flex-col justify-between selection:bg-nebula-teal selection:text-white">
+      {/* Phase 6 plays on this screen (no TV 2): shown over everything while a visitor is in Phase 6 */}
+      {show?.snap?.phase6_on_laptop && <LaptopPhase6 />}
       {/* Persistent Brand Header */}
       <Header
         currentStep={currentStep}

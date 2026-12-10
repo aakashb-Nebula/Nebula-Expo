@@ -1,0 +1,731 @@
+# Phase decks: one 15-20 s narrated slide deck per sector (the nine "existing" sectors of the content library) and per
+# transformation phase (0-6), after the Nebula KnowLab capability presentation (Track two · The path).
+#
+# Build (narration with Kokoro af_heart, the HTML decks, and the phase lengths the show uses):
+#     backend\.venv\Scripts\python.exe backend\scripts\build_phase_decks.py
+#
+# Each deck has three slides, one per narration sentence (`say`): 1 the phase and headline, 2 the phase's picture filled
+# with this sector's own content, 3 the result. Keep `say` to about 40-46 words in all: the builder tunes the voice's
+# pace so the speech lasts 15-19 s and fails if it cannot.
+# Keys of `sectors` are the sector ids of backend/app/content/library/sectors/*.yaml (the visitor's template.sector_id).
+
+phases:
+  0: {pic: "Start from the outcome, not the technology.", title: Define AI Goals, accent: terracotta, statement: "The objective is business value, not AI adoption.",
+      kicker: "Goals before technology"}
+  1: {pic: "Unify the data, then standardise the work.", title: Digital Foundation, accent: petrol, statement: "Standardise first. Then automate.",
+      kicker: "AI hates process chaos"}
+  2: {pic: "Most knowledge is trapped in documents. Free it.", title: Enterprise Knowledge Layer, accent: aubergine, statement: "This becomes the brain for every agent that follows.",
+      kicker: "Knowledge, set free"}
+  3: {pic: "Answers from your own records, with their sources.", title: Internal AI Assistants, accent: terracotta, statement: "An assistant answers. An agent acts. Trust is earned in that order.",
+      kicker: "Assistants before agents"}
+  4: {pic: "Agents that perform work, with a person in the loop.", title: Agentic Workflows, accent: oxblood, statement: "A person approves every critical action. Autonomy is granted, never assumed.",
+      kicker: "Agents that perform work"}
+  5: {pic: "A control room where agents collaborate and escalate.", title: Multi-Agent Centre, accent: plum, statement: "Agents negotiate trade-offs. People hold the final call.",
+      kicker: "One operations centre"}
+  6: {pic: "Simulate digitally before changing anything physical.", title: Simulation & Optimisation, accent: petrol, statement: "Simulate first. The cheapest mistake is the one made in the model.",
+      kicker: "Simulate before you change"}
+
+sectors:
+
+  # ------------------------------------------------------------------------------------------------------------------
+  agri:
+    name: Agriculture and Agri-tech
+    0:
+      headline: "Start with the <em>harvest you want</em>."
+      lead: "Before any technology, map how a farmer enquiry, a collection and a batch really move today, and agree what success means."
+      today: ["Farmer records in registers", "Grading disputes at collection", "Advice that varies by location", "Traceability rebuilt for every buyer"]
+      goals: [["Faster farmer payments", "Days from collection to payment"], ["Consistent field guidance", "Same answer at every centre"], ["Buyer-ready traceability", "Hours, not days, per request"]]
+      outcomes: ["One concrete process mapped end to end", "Measurable goals agreed with your team", "A clear starting point for Phase one"]
+      say:
+        - "Phase zero defines your goals before any technology."
+        - "Together we map one real process, such as a farmer enquiry, a collection or a batch, with the people, languages, records and connectivity limits involved."
+        - "Then we agree the measurable outcome, because the objective is business value, not AI adoption."
+    1:
+      headline: "One record, from <em>field to buyer</em>."
+      lead: Farmer registers, procurement sheets, batch logs and equipment service notes, unified on one platform before anything is automated.
+      sources: [Farmer registers, Procurement sheets, Grading records, Batch & cold-store logs, Equipment service, Buyer orders]
+      hub: Unified agri data platform
+      outcomes: [One farmer record across seasons, Batches traceable end to end, Every collection centre on one process]
+      say:
+        - Phase one builds the digital foundation for your agri business.
+        - Farmer registers, procurement sheets, batch records and equipment service notes flow into one platform, and every collection centre works the same way.
+        - Without that foundation, no agent has anything to reason over.
+    2:
+      headline: "Free the know-how <em>locked in files</em>."
+      lead: Crop advisories, SOPs, certificates and decades of field experience become one connected, searchable knowledge layer.
+      docs: [Crop advisories, Processing SOPs, Quality certificates, Equipment manuals, Buyer contracts, Field experience]
+      hub: Agri knowledge graph
+      outcomes: [Every advisory indexed, Every batch linked to its certificate, Every answer traceable to a source]
+      say:
+        - Phase two creates your enterprise knowledge layer.
+        - Crop advisories, processing procedures, quality certificates, equipment manuals and the experience of your senior agronomists are linked into one knowledge graph.
+        - Every answer becomes traceable, and this becomes the brain for every agent that follows.
+    3:
+      headline: "Assistants <em>before</em> agents."
+      lead: Field coordinators, quality teams and procurement get answers from your own records, in their own words.
+      role: Field advisory assistant
+      q: Leaf curl reported in block 7 after the rain. What did we do last season?
+      a: Last monsoon the same symptom in blocks 4 and 7 was treated as per advisory A-12. The agronomist's note and the input batch are linked.
+      refs: [Advisory A-12, Field log · block 7, Input batch record]
+      outcomes: [Consistent guidance at every location, Faster answers for field teams, Teams learn to work with AI]
+      say:
+        - Phase three deploys internal AI assistants, before any autonomous agent.
+        - A field coordinator asks about a crop issue and gets last season's treatment and the agronomist's notes, straight from your own records.
+        - People learn to work with AI before AI works on its own.
+    4:
+      headline: "Agents that <em>do the work</em>."
+      lead: Agents watch arrivals, grading and prices, then act, while a person approves every critical step.
+      agent: Procurement & grading agent
+      watch: [Daily arrivals, Grade results, Mandi prices]
+      steps: [Flag grade deviations, Reconcile farmer payments, Plan collection routes, Alert the buyer desk]
+      outcomes: [Fewer manual reconciliations, Faster farmer payments, Human sign-off on critical actions]
+      say:
+        - "Phase four introduces agentic workflows: agents that do the work."
+        - A procurement agent watches arrivals, grading results and market prices, flags deviations, reconciles farmer payments and plans collection routes.
+        - A person still approves every critical action.
+    5:
+      headline: "One centre where <em>agents collaborate</em>."
+      lead: Procurement, processing, storage and logistics agents negotiate trade-offs and escalate to people.
+      agents: [[Procurement, Balances arrivals and demand], [Processing, Optimises plant throughput], [Quality, Protects grade and yield],
+               [Storage, Optimises cold-store space], [Logistics, Plans dispatch and routes], [Sustainability, Tracks water and emissions]]
+      outcomes: [One live view of the season, Conflicts resolved before they cost, Escalations reach the right person]
+      say:
+        - Phase five brings your agents together in one operations centre.
+        - Procurement, processing, quality, storage and logistics agents share one live picture of the season and negotiate trade-offs between them.
+        - When it matters, they escalate, and your people make the call.
+    6:
+      headline: "Simulate the season <em>before you commit</em>."
+      lead: A digital twin of fields, collection, processing and storage lets AI test decisions safely.
+      twin: Digital twin of the agri value chain
+      layers: [[Fields, Crop stage and yield forecast], [Collection, Arrivals, grading and routes], [Processing, Lines, capacity and quality], [Storage & dispatch, Stock, shelf life and orders]]
+      whatif: [[Shift a procurement window, See the plant load], [Add a cold store, Test the payback], [A delayed monsoon, Plan the response]]
+      outcomes: [Decisions tested before money moves, Capacity planned against real scenarios, A business that optimises itself]
+      say:
+        - "Phase six adds the simulation layer: a digital twin of your value chain."
+        - Before changing anything physical, AI tests a new procurement window, an added cold store or a delayed monsoon against your real data.
+        - The cheapest mistake is the one made in the model.
+
+  # ------------------------------------------------------------------------------------------------------------------
+  education:
+    name: Education and Research Institutions
+    0:
+      headline: "Start with the <em>outcome for every learner</em>."
+      lead: "Map how admissions, enquiries and academic records really move today, and agree what success means for students and staff."
+      today: ["Admissions handled by email and paper", "The same questions answered daily", "Records spread across departments", "Reports compiled by hand"]
+      goals: [["Faster admissions", "Days from enquiry to offer"], ["Quick answers for families", "Questions resolved first time"], ["Staff time back for teaching", "Hours of admin saved a week"]]
+      outcomes: ["The student and parent journey mapped", "Measurable goals agreed with your leaders", "A clear starting point for Phase one"]
+      say:
+        - "Phase zero defines your goals before any technology."
+        - "Together we map the journey of a student or parent, from first enquiry and admission to academic records, with the staff, systems and approvals involved."
+        - "Then we agree the measurable outcome, because the objective is business value, not AI adoption."
+    1:
+      headline: "One record for <em>every learner</em>."
+      lead: Admissions, attendance, assessments, fees and research data, unified before anything is automated.
+      sources: [Admissions, Attendance, Assessments, Fee records, Learning platform, Research & lab data]
+      hub: Unified campus data platform
+      outcomes: [One learner record across years, Departments on consistent processes, Reliable data for every decision]
+      say:
+        - Phase one builds the digital foundation for your institution.
+        - Admissions, attendance, assessments, fees and lab data flow into one platform instead of scattered spreadsheets, and every department follows the same standard process.
+        - Without that foundation, no agent has anything to reason over.
+    2:
+      headline: "Free the knowledge <em>in every department</em>."
+      lead: Syllabi, question banks, accreditation evidence and research become one connected, searchable layer.
+      docs: [Syllabi & lesson plans, Question banks, Accreditation files, Research papers, Policies & circulars, Faculty know-how]
+      hub: Academic knowledge graph
+      outcomes: [Every syllabus and policy indexed, Accreditation evidence always to hand, Answers traceable to the source]
+      say:
+        - Phase two creates your institution's knowledge layer.
+        - Syllabi, question banks, accreditation files, research papers and the know-how of senior faculty are linked into one knowledge graph.
+        - Every answer becomes traceable, and this becomes the brain for every agent that follows.
+    3:
+      headline: "Assistants <em>before</em> agents."
+      lead: Faculty, students and administrators get answers from your own records, instantly.
+      role: Faculty & student assistant
+      q: Which course outcomes does the third-year design lab map to?
+      a: Design lab DL-3 maps to outcomes CO2 and CO4. The mapping, the rubric and the last audit note are attached.
+      refs: [Curriculum map, Accreditation file, Lab rubric]
+      outcomes: [Faster answers for faculty and students, Less time on accreditation paperwork, Staff learn to work with AI]
+      say:
+        - Phase three deploys internal AI assistants, before any autonomous agent.
+        - A faculty member asks how a lab maps to course outcomes, and gets the mapping, the rubric and the last audit note in seconds.
+        - People learn to work with AI before AI works on its own.
+    4:
+      headline: "Agents that <em>do the work</em>."
+      lead: Agents watch attendance and results, then act, while staff approve every critical step.
+      agent: Student success agent
+      watch: [Attendance, Assessment scores, Fee status]
+      steps: [Spot students at risk, Alert the mentor, Schedule a support session, Inform parents with consent]
+      outcomes: [At-risk students supported earlier, Less manual follow-up for mentors, Human sign-off on sensitive actions]
+      say:
+        - "Phase four introduces agentic workflows: agents that do the work."
+        - A student success agent watches attendance and assessment results, spots learners at risk, alerts their mentor and schedules support.
+        - A person still approves every critical action.
+    5:
+      headline: "One centre where <em>agents collaborate</em>."
+      lead: Admissions, academics, exams and facilities agents negotiate trade-offs and escalate to people.
+      agents: [[Admissions, Balances intake and capacity], [Academics, Optimises timetables], [Student success, Protects retention],
+               [Examinations, Runs assessments on time], [Facilities, Optimises rooms and labs], [Finance, Tracks fees and grants]]
+      outcomes: [One live view of the campus, Clashes resolved before they happen, Escalations reach the right person]
+      say:
+        - Phase five brings your agents together in one operations centre.
+        - Admissions, academics, examinations and facilities agents share one live picture of the campus and negotiate timetables, rooms and resources between them.
+        - When it matters, they escalate, and your people make the call.
+    6:
+      headline: "Simulate the campus <em>before you commit</em>."
+      lead: A digital twin of learners, courses and spaces lets AI test decisions safely.
+      twin: Digital twin of the campus
+      layers: [[Learners, Cohorts, progress and outcomes], [Academics, Courses and faculty load], [Spaces, Rooms, labs and utilisation], [Operations, Energy, transport and budget]]
+      whatif: [[A new programme, Test the faculty load], [A larger intake, Plan rooms and labs], [A new timetable, Check every clash]]
+      outcomes: [Decisions tested before they are made, Capacity planned against real scenarios, An institution that improves itself]
+      say:
+        - "Phase six adds the simulation layer: a digital twin of your campus."
+        - Before changing anything, AI tests a new programme, a larger intake or a new timetable against your real faculty, rooms and learners.
+        - The cheapest mistake is the one made in the model.
+
+  # ------------------------------------------------------------------------------------------------------------------
+  it-saas:
+    name: Financial Services, FinTech & IT
+    0:
+      headline: "Start with the <em>outcome for your clients</em>."
+      lead: "Map how onboarding, support and delivery really run today, with their systems and controls, and agree what success means."
+      today: ["Client data split across CRM and billing", "Tickets triaged by hand", "Compliance evidence gathered late", "Delivery status chased by email"]
+      goals: [["Faster client onboarding", "Days from signature to live"], ["Quicker resolution", "Tickets solved on first contact"], ["Audit-ready compliance", "Evidence on hand, always"]]
+      outcomes: ["One client process mapped end to end", "Measurable goals agreed with your team", "A clear starting point for Phase one"]
+      say:
+        - "Phase zero defines your goals before any technology."
+        - "Together we map one real process, such as client onboarding, a support request or a compliance review, with its people, systems, controls and approvals."
+        - "Then we agree the measurable outcome, because the objective is business value, not AI adoption."
+    1:
+      headline: "One source of truth <em>for every client</em>."
+      lead: CRM, billing, tickets, delivery and finance systems, unified before anything is automated.
+      sources: [CRM, Billing & invoices, Support tickets, Project delivery, Accounting / ERP, Compliance records]
+      hub: Unified client data platform
+      outcomes: [One client record across teams, Delivery on consistent processes, Clean data for compliance and reporting]
+      say:
+        - Phase one builds the digital foundation for your firm.
+        - Client records, billing, support tickets, project delivery and accounting data flow into one platform, and every team follows the same standard process.
+        - Without that foundation, no agent has anything to reason over.
+    2:
+      headline: "Free the knowledge <em>trapped in documents</em>."
+      lead: Product docs, contracts, regulatory circulars and resolved tickets become one connected layer.
+      docs: [Product documentation, Policies & procedures, Client contracts, Regulatory circulars, Resolved tickets, Expert know-how]
+      hub: Firm knowledge graph
+      outcomes: [Every policy and contract indexed, Regulatory changes linked to processes, Answers traceable to the source]
+      say:
+        - Phase two creates your enterprise knowledge layer.
+        - Product documentation, client contracts, regulatory circulars, resolved tickets and the know-how of your senior experts are linked into one knowledge graph.
+        - Every answer becomes traceable, and this becomes the brain for every agent that follows.
+    3:
+      headline: "Assistants <em>before</em> agents."
+      lead: Delivery, support and finance teams get answers from your own records, instantly.
+      role: Client delivery assistant
+      q: Has this client raised the same GST invoice issue before?
+      a: Yes, twice this year. Both were fixed by a ledger mapping change. The tickets and the fix note are linked.
+      refs: [Ticket history, Client contract, Fix note]
+      outcomes: [Faster resolution for clients, Consistent answers across teams, Teams learn to work with AI]
+      say:
+        - Phase three deploys internal AI assistants, before any autonomous agent.
+        - A support engineer asks if a client has seen an invoice issue before, and gets the past tickets and the fix from your own records.
+        - People learn to work with AI before AI works on its own.
+    4:
+      headline: "Agents that <em>do the work</em>."
+      lead: Agents watch receivables and compliance, then act, while people approve every critical step.
+      agent: Collections & compliance agent
+      watch: [Invoices due, Payment signals, KYC status]
+      steps: [Send reminders on schedule, Flag accounts at risk, Prepare compliance checks, Escalate to the account owner]
+      outcomes: [Faster collections, Compliance checks never missed, Human sign-off on critical actions]
+      say:
+        - "Phase four introduces agentic workflows: agents that do the work."
+        - A collections and compliance agent watches invoices and client records, sends reminders, flags accounts at risk and prepares compliance checks.
+        - A person still approves every critical action.
+    5:
+      headline: "One centre where <em>agents collaborate</em>."
+      lead: Sales, delivery, support and finance agents negotiate trade-offs and escalate to people.
+      agents: [[Sales, Prioritises the pipeline], [Delivery, Balances people and projects], [Support, Protects service levels],
+               [Finance, Optimises cash flow], [Risk & compliance, Watches every obligation], [Security, Monitors threats]]
+      outcomes: [One live view of the business, Trade-offs resolved before they cost, Escalations reach the right person]
+      say:
+        - Phase five brings your agents together in one operations centre.
+        - Sales, delivery, support, finance and compliance agents share one live picture of the business and negotiate people, priorities and cash between them.
+        - When it matters, they escalate, and your people make the call.
+    6:
+      headline: "Simulate the business <em>before you commit</em>."
+      lead: A digital twin of clients, people, delivery and finance lets AI test decisions safely.
+      twin: Digital twin of the business
+      layers: [[Clients, Pipeline, contracts and renewals], [People, Skills, utilisation and bench], [Delivery, Projects, SLAs and margins], [Finance, Cash flow, risk and exposure]]
+      whatif: [[Win a large deal, Test team capacity], [Change pricing, See the margin effect], [A market shock, Stress-test the portfolio]]
+      outcomes: [Decisions tested before money moves, Capacity planned against real scenarios, A firm that optimises itself]
+      say:
+        - "Phase six adds the simulation layer: a digital twin of your business."
+        - Before committing, AI tests a large new deal, a pricing change or a market shock against your real people, projects and cash flow.
+        - The cheapest mistake is the one made in the model.
+
+  # ------------------------------------------------------------------------------------------------------------------
+  healthcare:
+    name: Healthcare & Medtech
+    0:
+      headline: "Start with the <em>outcome for every patient</em>."
+      lead: "Map how appointments, records and approvals really move today, within your clinical and privacy rules, and agree what success means."
+      today: ["Bookings by phone and spreadsheet", "Patient records in several systems", "Reports typed again by hand", "Approvals waiting in inboxes"]
+      goals: [["Shorter waiting times", "Minutes from arrival to care"], ["Complete patient context", "One view for every clinician"], ["Less administration", "Hours returned to care each week"]]
+      outcomes: ["The patient journey mapped with your teams", "Measurable goals within clinical governance", "A clear starting point for Phase one"]
+      say:
+        - "Phase zero defines your goals before any technology."
+        - "Together we map one real patient journey, from booking and admission to reports and discharge, with the clinicians, systems and privacy rules involved."
+        - "Then we agree the measurable outcome, because the objective is business value, not AI adoption."
+    1:
+      headline: "One record <em>for every patient journey</em>."
+      lead: Registration, clinical notes, lab, pharmacy and billing systems, unified before anything is automated.
+      sources: [Patient registration, Clinical notes, Lab & imaging, Pharmacy, Billing & insurance, Equipment logs]
+      hub: Unified hospital data platform
+      outcomes: [One patient record across departments, Care processes standardised, Reliable data for every decision]
+      say:
+        - Phase one builds the digital foundation for your hospital or clinic.
+        - Registration, clinical notes, lab results, pharmacy and billing data flow into one platform, and every department follows the same standard process.
+        - Without that foundation, no agent has anything to reason over.
+    2:
+      headline: "Free the knowledge <em>in every ward</em>."
+      lead: Protocols, SOPs, formularies and accreditation records become one connected, searchable layer.
+      docs: [Clinical protocols, SOPs, Drug formulary, Equipment manuals, Accreditation records, Clinician know-how]
+      hub: Clinical knowledge graph
+      outcomes: [Every protocol indexed, Accreditation evidence always to hand, Answers traceable to the source]
+      say:
+        - Phase two creates your enterprise knowledge layer.
+        - Clinical protocols, procedures, the drug formulary, equipment manuals and the experience of your senior clinicians are linked into one knowledge graph.
+        - Every answer becomes traceable, and this becomes the brain for every agent that follows.
+    3:
+      headline: "Assistants <em>before</em> agents."
+      lead: Nurses, clinicians and admin teams get answers from your own protocols, instantly.
+      role: Ward & nursing assistant
+      q: What is our protocol for post-operative fever on day two?
+      a: "Follow protocol PO-7: assess, take cultures, inform the surgeon. The latest revision and the nursing checklist are attached."
+      refs: [Protocol PO-7, Nursing checklist, Revision history]
+      outcomes: [Consistent care across shifts, Less time searching for protocols, Staff learn to work with AI]
+      say:
+        - Phase three deploys internal AI assistants, before any autonomous agent.
+        - A nurse asks for the protocol on post-operative fever, and gets the current version and checklist from your own documents, in seconds.
+        - People learn to work with AI before AI works on its own.
+    4:
+      headline: "Agents that <em>do the work</em>."
+      lead: Agents watch admissions and discharges, then act, while clinicians approve every critical step.
+      agent: Bed & discharge agent
+      watch: [Admissions, Discharge readiness, Bed status]
+      steps: [Predict bed demand, Prepare discharge summaries, Coordinate housekeeping, Alert the duty manager]
+      outcomes: [Shorter waits for beds, Smoother discharges, Clinician sign-off on critical actions]
+      say:
+        - "Phase four introduces agentic workflows: agents that do the work."
+        - A bed and discharge agent watches admissions and bed status, predicts demand, prepares discharge paperwork and coordinates housekeeping.
+        - A clinician still approves every critical action.
+    5:
+      headline: "One centre where <em>agents collaborate</em>."
+      lead: Patient flow, pharmacy, equipment and billing agents negotiate trade-offs and escalate to people.
+      agents: [[Patient flow, Balances beds and admissions], [Clinical, Supports care pathways], [Pharmacy, Optimises stock and expiry],
+               [Biomedical, Protects equipment uptime], [Revenue cycle, Speeds claims and billing], [Facilities, Manages energy and hygiene]]
+      outcomes: [One live view of the hospital, Bottlenecks resolved before patients wait, Escalations reach the right person]
+      say:
+        - Phase five brings your agents together in one operations centre.
+        - Patient flow, pharmacy, biomedical and billing agents share one live picture of the hospital and negotiate beds, staff and equipment between them.
+        - When it matters, they escalate, and your people make the call.
+    6:
+      headline: "Simulate the hospital <em>before you commit</em>."
+      lead: A digital twin of patient flow, beds, staff and supplies lets AI test decisions safely.
+      twin: Digital twin of the hospital
+      layers: [[Patients, Arrivals, pathways and length of stay], [Beds & theatres, Occupancy and schedules], [Staff, Rosters, skills and workload], [Supplies, Pharmacy, consumables and equipment]]
+      whatif: [[Add an ICU wing, Test the payback], [A seasonal surge, Plan beds and rosters], [A new theatre schedule, Find the bottleneck]]
+      outcomes: [Decisions tested before money moves, Capacity planned for real surges, A hospital that optimises itself]
+      say:
+        - "Phase six adds the simulation layer: a digital twin of your hospital."
+        - Before changing anything physical, AI tests a new ward, a seasonal surge or a new theatre schedule against your real patient flow.
+        - The cheapest mistake is the one made in the model.
+
+  # ------------------------------------------------------------------------------------------------------------------
+  hospitality:
+    name: Hospitality, F&B & Retail
+    0:
+      headline: "Start with the <em>guest experience you want</em>."
+      lead: "Map how bookings, orders, stock and service really run today across your outlets, and agree what success means."
+      today: ["Bookings across many channels", "Stock counted by hand", "Each outlet working its own way", "Guest feedback read too late"]
+      goals: [["Happier guests", "Review scores and repeat visits"], ["Less waste", "Stock written off each month"], ["One standard everywhere", "Every outlet on one process"]]
+      outcomes: ["The guest journey mapped end to end", "Measurable goals agreed with your managers", "A clear starting point for Phase one"]
+      say:
+        - "Phase zero defines your goals before any technology."
+        - "Together we map one real process, such as a booking, an order or a stock replenishment, with the staff, outlets, systems and suppliers involved."
+        - "Then we agree the measurable outcome, because the objective is business value, not AI adoption."
+    1:
+      headline: "One view of <em>every guest and every sale</em>."
+      lead: Point of sale, bookings, inventory, kitchen and supplier data, unified before anything is automated.
+      sources: [Point of sale, Bookings & reservations, Inventory, Kitchen & recipes, Supplier orders, Loyalty & reviews]
+      hub: Unified guest & store data platform
+      outcomes: [One guest record across outlets, Every outlet on a consistent process, Reliable data for every decision]
+      say:
+        - Phase one builds the digital foundation for your hotels, restaurants or stores.
+        - Point of sale, bookings, inventory, recipes and supplier orders flow into one platform, and every outlet follows the same standard process.
+        - Without that foundation, no agent has anything to reason over.
+    2:
+      headline: "Free the knowledge <em>behind every outlet</em>."
+      lead: Brand standards, recipes, hygiene SOPs and catalogues become one connected, searchable layer.
+      docs: [Brand standards, Recipes & specs, Hygiene SOPs, Product catalogues, Supplier contracts, Staff know-how]
+      hub: Brand knowledge graph
+      outcomes: [Every standard and recipe indexed, Every outlet working from one version, Answers traceable to the source]
+      say:
+        - Phase two creates your enterprise knowledge layer.
+        - Brand standards, recipes, hygiene procedures, product catalogues and the know-how of your best staff are linked into one knowledge graph.
+        - Every answer becomes traceable, and this becomes the brain for every agent that follows.
+    3:
+      headline: "Assistants <em>before</em> agents."
+      lead: Front desk, kitchen and store teams get answers from your own standards, instantly.
+      role: Front-of-house & store assistant
+      q: A guest asks if the paneer tikka has nuts. What do our recipes say?
+      a: Yes. The marinade contains cashew paste. The allergen sheet and the recipe card are attached.
+      refs: [Recipe card, Allergen sheet, Menu specification]
+      outcomes: [Consistent service at every outlet, Faster onboarding of new staff, Teams learn to work with AI]
+      say:
+        - Phase three deploys internal AI assistants, before any autonomous agent.
+        - A server asks whether a dish contains nuts, and gets the recipe card and allergen sheet from your own records, in seconds.
+        - People learn to work with AI before AI works on its own.
+    4:
+      headline: "Agents that <em>do the work</em>."
+      lead: Agents watch sales and stock, then act, while managers approve every critical step.
+      agent: Inventory & replenishment agent
+      watch: [Sales by outlet, Stock levels, Expiry dates]
+      steps: [Forecast demand, Recommend reorder quantities, Rebalance stock between outlets, Flag items near expiry]
+      outcomes: [Fewer stock-outs, Less food and stock wastage, Manager sign-off on critical actions]
+      say:
+        - "Phase four introduces agentic workflows: agents that do the work."
+        - An inventory agent watches sales, stock and expiry dates, forecasts demand, recommends reorders and rebalances stock between outlets.
+        - A manager still approves every critical action.
+    5:
+      headline: "One centre where <em>agents collaborate</em>."
+      lead: Revenue, guest, kitchen and inventory agents negotiate trade-offs and escalate to people.
+      agents: [[Revenue, Optimises pricing and occupancy], [Guest experience, Protects reviews and loyalty], [Kitchen, Balances prep and orders],
+               [Inventory, Optimises stock], [Workforce, Matches rosters to demand], [Energy, Cuts utility costs]]
+      outcomes: [One live view of every outlet, Trade-offs resolved before guests notice, Escalations reach the right person]
+      say:
+        - Phase five brings your agents together in one operations centre.
+        - Revenue, guest experience, kitchen, inventory and workforce agents share one live picture of every outlet and negotiate prices, staff and stock between them.
+        - When it matters, they escalate, and your people make the call.
+    6:
+      headline: "Simulate the change <em>before you commit</em>."
+      lead: A digital twin of guests, outlets, supply and staff lets AI test decisions safely.
+      twin: Digital twin of your outlets
+      layers: [[Guests, Footfall, bookings and preferences], [Outlets, Layout, capacity and service], [Supply, Stock, suppliers and lead times], [Workforce, Rosters, skills and cost]]
+      whatif: [[Open a new outlet, Test the location], [A festival weekend, Plan staff and stock], [A new menu, Check the margins first]]
+      outcomes: [Decisions tested before money moves, Capacity planned for peak demand, A business that optimises itself]
+      say:
+        - "Phase six adds the simulation layer: a digital twin of your outlets."
+        - Before changing anything physical, AI tests a new location, a festival weekend or a new menu against your real footfall, stock and staff.
+        - The cheapest mistake is the one made in the model.
+
+  # ------------------------------------------------------------------------------------------------------------------
+  logistics:
+    name: Logistics, Supply Chain & Fleet
+    0:
+      headline: "Start with the <em>delivery promise you want</em>."
+      lead: "Map how an order, a shipment and a vehicle really move today, with every hand-off, and agree what success means."
+      today: ["Orders keyed in from email", "Status chased by phone", "Proof of delivery on paper", "Fleet data in separate systems"]
+      goals: [["On-time delivery", "Share of shipments on time"], ["Fewer status calls", "Customer queries per order"], ["Better fleet use", "Empty kilometres and idle hours"]]
+      outcomes: ["One shipment journey mapped end to end", "Measurable goals agreed with operations", "A clear starting point for Phase one"]
+      say:
+        - "Phase zero defines your goals before any technology."
+        - "Together we map one real process, such as an order, a shipment or a vehicle's day, with the dispatchers, drivers, partners and systems involved."
+        - "Then we agree the measurable outcome, because the objective is business value, not AI adoption."
+    1:
+      headline: "One live picture of <em>every shipment</em>."
+      lead: Warehouse, transport, fleet telematics, orders and billing, unified before anything is automated.
+      sources: [Warehouse system, Transport orders, Fleet telematics, Proof of delivery, Customer portals, Billing]
+      hub: Unified logistics data platform
+      outcomes: [One shipment record end to end, Every hub on a consistent process, Reliable data for every decision]
+      say:
+        - Phase one builds the digital foundation for your logistics operation.
+        - Warehouse, transport orders, fleet telematics, proofs of delivery and billing flow into one platform, and every hub follows the same standard process.
+        - Without that foundation, no agent has anything to reason over.
+    2:
+      headline: "Free the knowledge <em>behind every route</em>."
+      lead: SLAs, SOPs, rate contracts and incident reports become one connected, searchable layer.
+      docs: [Customer SLAs, Warehouse SOPs, Rate contracts, Compliance documents, Incident reports, Dispatcher know-how]
+      hub: Logistics knowledge graph
+      outcomes: [Every contract and SLA indexed, Incidents linked to their causes, Answers traceable to the source]
+      say:
+        - Phase two creates your enterprise knowledge layer.
+        - Customer agreements, warehouse procedures, rate contracts, incident reports and the know-how of your best dispatchers are linked into one knowledge graph.
+        - Every answer becomes traceable, and this becomes the brain for every agent that follows.
+    3:
+      headline: "Assistants <em>before</em> agents."
+      lead: Dispatchers, warehouse and customer teams get answers from your own records, instantly.
+      role: Dispatch & customer assistant
+      q: What is the agreed delivery window and penalty on this customer's Chennai lane?
+      a: 48 hours, with a 2% penalty after 72. The rate contract clause and last quarter's lane performance are attached.
+      refs: [Rate contract · clause 4, Lane performance, Customer SLA]
+      outcomes: [Faster answers for customers, Consistent decisions across hubs, Teams learn to work with AI]
+      say:
+        - Phase three deploys internal AI assistants, before any autonomous agent.
+        - A dispatcher asks for a customer's agreed delivery window, and gets the contract clause and the lane's recent performance from your own records.
+        - People learn to work with AI before AI works on its own.
+    4:
+      headline: "Agents that <em>do the work</em>."
+      lead: Agents watch every vehicle and dock, then act, while people approve every critical step.
+      agent: Delivery exception agent
+      watch: [GPS & telematics, Traffic & weather, Dock schedules]
+      steps: [Detect a delay early, Re-plan the route, Re-book the dock slot, Notify the customer]
+      outcomes: [Delays caught before customers call, Fewer missed slots, Human sign-off on critical actions]
+      say:
+        - "Phase four introduces agentic workflows: agents that do the work."
+        - A delivery exception agent watches telematics, traffic and dock schedules, detects delays early, re-plans the route and notifies the customer.
+        - A person still approves every critical action.
+    5:
+      headline: "One centre where <em>agents collaborate</em>."
+      lead: Fleet, warehouse, customer and energy agents negotiate trade-offs and escalate to people.
+      agents: [[Network, Balances loads across hubs], [Fleet, Protects vehicle uptime], [Warehouse, Optimises slots and picking],
+               [Customer, Protects every SLA], [Fuel, Cuts fuel use per load], [Sustainability, Tracks emissions per load]]
+      outcomes: [One live view of the network, Conflicts resolved before they cost, Escalations reach the right person]
+      say:
+        - Phase five brings your agents together in one operations centre.
+        - Network, fleet, warehouse, customer and fuel agents share one live picture of your operation and negotiate loads, vehicles and slots between them.
+        - When it matters, they escalate, and your people make the call.
+    6:
+      headline: "Simulate the network <em>before you commit</em>."
+      lead: A digital twin of hubs, fleet, orders and costs lets AI test decisions safely.
+      twin: Digital twin of the network
+      layers: [[Hubs, Docks, storage and throughput], [Fleet, Vehicles, routes and utilisation], [Orders, Volumes, lanes and SLAs], [Costs, Fuel, tolls and cost per drop]]
+      whatif: [[Add a new hub, Test the payback], [A peak season, Plan fleet and docks], [A new route plan, Cut the cost per drop]]
+      outcomes: [Decisions tested before money moves, Capacity planned for peak seasons, A network that optimises itself]
+      say:
+        - "Phase six adds the simulation layer: a digital twin of your logistics network."
+        - Before changing anything physical, AI tests a new hub, a peak season or a new route plan against your real volumes and costs.
+        - The cheapest mistake is the one made in the model.
+
+  # ------------------------------------------------------------------------------------------------------------------
+  manufacturing:
+    name: Manufacturing, Engineering & EPC
+    0:
+      headline: "Start with the <em>plant you want to run</em>."
+      lead: "Map how an order, a production run and a quality check really flow today, and agree what success means on the shop floor."
+      today: ["Plans in spreadsheets", "Machine data nobody reads", "Quality records on paper", "Know-how held by a few experts"]
+      goals: [["Higher throughput", "Output per shift"], ["Fewer defects", "First-pass yield"], ["Less unplanned downtime", "Hours lost each month"]]
+      outcomes: ["One production process mapped end to end", "Measurable goals agreed with your plant", "A clear starting point for Phase one"]
+      say:
+        - "Phase zero defines your goals before any technology."
+        - "Together we map one real process, such as an order, a production run or a quality check, with the operators, machines, records and approvals involved."
+        - "Then we agree the measurable outcome, because the objective is business value, not AI adoption."
+    1:
+      headline: "AI hates <em>process chaos</em>."
+      lead: Unify ERP, MES, quality, maintenance and machine data first, then standardise the work.
+      sources: [SAP / ERP, MES, Quality, Maintenance, Machine / IoT, Excel & email]
+      hub: Industrial data lake
+      outcomes: [Machine, quality and supplier data in one place, Standard processes across plants, Reliable data for every decision]
+      say:
+        - Phase one builds the digital foundation for your plant.
+        - Machine, quality, maintenance, supplier and inventory data flow into one industrial data lake, and procurement, quality and maintenance follow the same standard process.
+        - Without that foundation, no agent has anything to reason over.
+    2:
+      headline: "Free the knowledge <em>trapped in documents</em>."
+      lead: SOPs, drawings, quality reports and tribal knowledge become one connected layer.
+      docs: [SOPs & work instructions, Drawings, Quality reports, Machine manuals, Vendor contracts, Tribal knowledge]
+      hub: Manufacturing knowledge graph
+      outcomes: [Every document indexed, Every machine connected, Every process linked]
+      say:
+        - Phase two creates your enterprise knowledge layer.
+        - Procedures, drawings, quality reports, machine manuals and the tribal knowledge of your senior engineers are linked into one knowledge graph.
+        - Every answer becomes traceable, and this becomes the brain for every agent that follows.
+    3:
+      headline: "Assistants <em>before</em> agents."
+      lead: Engineering, quality and procurement teams get answers from your own history, instantly.
+      role: Quality & engineering assistant
+      q: Have we seen porosity on this casting before? What fixed it?
+      a: "Yes, on batch C-214 last March. Root cause: mould moisture. The CAPA and the revised pre-heat setting are attached."
+      refs: [CAPA-0381, Defect trend, Process sheet rev. 4]
+      outcomes: [Faster root-cause analysis, Lessons learned are never lost, Teams learn to work with AI]
+      say:
+        - Phase three deploys internal AI assistants, before any autonomous agent.
+        - A quality engineer asks whether a casting defect has happened before, and gets the root cause and the corrective action from your own records.
+        - People learn to work with AI before AI works on its own.
+    4:
+      headline: "Agents that <em>do the work</em>."
+      lead: Agents watch your machines, then act, while engineers approve every critical step.
+      agent: Maintenance agent
+      watch: [Vibration, Temperature, Run hours]
+      steps: [Detect an anomaly, Raise a work order, Schedule a technician, Order spare parts]
+      outcomes: [Less unplanned downtime, Spares ready before failure, Engineer sign-off on critical actions]
+      say:
+        - "Phase four introduces agentic workflows: agents that do the work."
+        - A maintenance agent watches vibration and temperature, detects an anomaly, raises a work order, schedules a technician and orders spare parts.
+        - A person still approves every critical action.
+    5:
+      headline: "One centre where <em>agents collaborate</em>."
+      lead: A control room where production, maintenance, energy and quality agents collaborate and escalate to people.
+      agents: [[Production, Optimises throughput], [Maintenance, Optimises machine health], [Energy, Optimises electricity use],
+               [Supply chain, Optimises inventory], [Quality, Optimises first-pass yield], [Sustainability, Emissions and resource use]]
+      outcomes: [One live view of the plant, Trade-offs resolved in minutes, Escalations reach the right person]
+      say:
+        - Phase five brings your agents together in one operations centre.
+        - Production, maintenance, energy, supply chain and quality agents share one live picture of the plant and negotiate trade-offs between them.
+        - When it matters, they escalate, and your people make the call.
+    6:
+      title: The Factory AI Layer
+      headline: "Simulate the factory <em>before you commit</em>."
+      lead: Model machines, material flow, production and energy digitally before changing anything physical.
+      twin: Factory digital twin
+      layers: [[Machines, Live state, cycle times and wear], [Material flow, Routing, buffers and WIP], [Production, Schedule, yield and throughput], [Energy, Load profile and cost per unit]]
+      whatif: [[New product introduction, Model the line before tooling], [Line balancing, Find the bottleneck], [Capacity planning, Test demand then commit]]
+      outcomes: [New products modelled before tooling, Bottlenecks found without stopping the line, A self-optimising factory]
+      say:
+        - "Phase six adds the factory AI layer: a digital twin of your plant."
+        - Before changing anything physical, AI simulates a new product introduction, line balancing and capacity plans against your real machines and material flow.
+        - The cheapest mistake is the one made in the model.
+
+  # ------------------------------------------------------------------------------------------------------------------
+  marketing:
+    name: Marketing Communications and Digital Media Agencies
+    0:
+      headline: "Start with the <em>results your clients expect</em>."
+      lead: "Map how a brief, a campaign and an approval really move today across your teams, and agree what success means."
+      today: ["Briefs lost in email threads", "Assets scattered across drives", "Approvals in endless rounds", "Reports assembled by hand"]
+      goals: [["Faster campaigns", "Days from brief to launch"], ["Fewer revision rounds", "Rounds per approval"], ["Clear client reporting", "Reports ready on time"]]
+      outcomes: ["One campaign workflow mapped end to end", "Measurable goals agreed with your teams", "A clear starting point for Phase one"]
+      say:
+        - "Phase zero defines your goals before any technology."
+        - "Together we map one real process, such as a client brief, a campaign or an approval round, with the strategists, creatives, clients and tools involved."
+        - "Then we agree the measurable outcome, because the objective is business value, not AI adoption."
+    1:
+      headline: "One workspace for <em>every brief and asset</em>."
+      lead: Briefs, project trackers, asset libraries, timesheets and media data, unified before anything is automated.
+      sources: [Client briefs, Project trackers, Asset libraries, Timesheets, Media & ad accounts, Invoices]
+      hub: Unified agency data platform
+      outcomes: [One record per client and campaign, Every team on a consistent workflow, Reliable data on time and margin]
+      say:
+        - Phase one builds the digital foundation for your agency.
+        - Briefs, project trackers, asset libraries, timesheets and media account data flow into one platform, and every team follows the same standard workflow.
+        - Without that foundation, no agent has anything to reason over.
+    2:
+      headline: "Free the knowledge <em>in every past campaign</em>."
+      lead: Brand guidelines, past campaigns, assets and usage rights become one connected, searchable layer.
+      docs: [Brand guidelines, Past campaigns, Creative assets, Media plans, Contracts & usage rights, Team know-how]
+      hub: Agency knowledge graph
+      outcomes: [Every asset and guideline indexed, Usage rights linked to every file, Answers traceable to the source]
+      say:
+        - Phase two creates your enterprise knowledge layer.
+        - Brand guidelines, past campaigns, creative assets, media plans and usage rights are linked into one knowledge graph, together with your team's know-how.
+        - Every answer becomes traceable, and this becomes the brain for every agent that follows.
+    3:
+      headline: "Assistants <em>before</em> agents."
+      lead: Account, creative and media teams get answers from your own archive, instantly.
+      role: Creative & account assistant
+      q: What tone and colours did this client approve for last Diwali's campaign?
+      a: Warm and festive, no gold foil. The palette and the approved key visuals are attached, with their usage rights.
+      refs: [Brand guideline v3, Approved key visuals, Usage rights]
+      outcomes: [Faster first drafts on brand, Fewer revision rounds, Teams learn to work with AI]
+      say:
+        - Phase three deploys internal AI assistants, before any autonomous agent.
+        - An account manager asks what a client approved for last year's festive campaign, and gets the tone, palette and key visuals from your own archive.
+        - People learn to work with AI before AI works on its own.
+    4:
+      headline: "Agents that <em>do the work</em>."
+      lead: Agents watch campaigns, then act, while people approve every critical step.
+      agent: Campaign performance agent
+      watch: [Ad spend, Engagement, Conversions]
+      steps: [Spot under-performing ads, Propose budget shifts, Draft the weekly report, Brief the creative team]
+      outcomes: [Budgets moved while campaigns run, Reports drafted automatically, Human sign-off on spend and creative]
+      say:
+        - "Phase four introduces agentic workflows: agents that do the work."
+        - A campaign agent watches spend, engagement and conversions, spots under-performing ads, proposes budget shifts and drafts the weekly client report.
+        - A person still approves every critical action.
+    5:
+      headline: "One centre where <em>agents collaborate</em>."
+      lead: Accounts, creative, media and production agents negotiate trade-offs and escalate to people.
+      agents: [[Accounts, Prioritises client requests], [Creative, Balances studio workload], [Media, Optimises spend and reach],
+               [Production, Keeps shoots on schedule], [Finance, Protects margins], [Talent, Matches people to projects]]
+      outcomes: [One live view of the agency, Clashes resolved before deadlines slip, Escalations reach the right person]
+      say:
+        - Phase five brings your agents together in one operations centre.
+        - Accounts, creative, media, production and finance agents share one live picture of the agency and negotiate people, deadlines and budgets between them.
+        - When it matters, they escalate, and your people make the call.
+    6:
+      headline: "Simulate the plan <em>before you commit</em>."
+      lead: A digital twin of clients, studio, campaigns and finance lets AI test decisions safely.
+      twin: Digital twin of the agency
+      layers: [[Clients, Retainers, briefs and renewals], [Studio, People, skills and workload], [Campaigns, Spend, reach and results], [Finance, Margins and cash flow]]
+      whatif: [[Win a new retainer, Test studio capacity], [Shift the media mix, Forecast the results], [A new pricing model, See the margin]]
+      outcomes: [Decisions tested before money moves, Capacity planned for every pitch, An agency that optimises itself]
+      say:
+        - "Phase six adds the simulation layer: a digital twin of your agency."
+        - Before committing, AI tests a new retainer, a different media mix or a new pricing model against your real people, campaigns and margins.
+        - The cheapest mistake is the one made in the model.
+
+  # ------------------------------------------------------------------------------------------------------------------
+  agencies:
+    name: Sales Agencies, Traders & Enterprise Sales
+    0:
+      headline: "Start with the <em>growth you want</em>."
+      lead: "Map how a lead, a quote and an order really move today, from first contact to delivery, and agree what success means."
+      today: ["Leads tracked in spreadsheets", "Quotes built by hand", "Price lists in many versions", "Follow-ups that slip"]
+      goals: [["More deals won", "Lead-to-order conversion"], ["Faster quotations", "Hours from enquiry to quote"], ["Reliable follow-up", "No enquiry left waiting"]]
+      outcomes: ["One sales process mapped end to end", "Measurable goals agreed with your team", "A clear starting point for Phase one"]
+      say:
+        - "Phase zero defines your goals before any technology."
+        - "Together we map one real process, such as a new lead, a quotation or an order, with the sales team, principals, customers and systems involved."
+        - "Then we agree the measurable outcome, because the objective is business value, not AI adoption."
+    1:
+      headline: "One view of <em>every customer and order</em>."
+      lead: CRM, orders, inventory, pricing, service and accounts, unified before anything is automated.
+      sources: [CRM & leads, Orders & quotes, Inventory, Price lists, Service tickets, Accounts / Tally]
+      hub: Unified sales data platform
+      outcomes: [One customer record across teams, Quotes and orders on one process, Reliable data for every decision]
+      say:
+        - Phase one builds the digital foundation for your sales business.
+        - Leads, quotes, orders, inventory, price lists and service tickets flow into one platform, and every branch follows the same standard process.
+        - Without that foundation, no agent has anything to reason over.
+    2:
+      headline: "Free the knowledge <em>behind every sale</em>."
+      lead: Catalogues, datasheets, agreements and export documents become one connected, searchable layer.
+      docs: [Product catalogues, Technical datasheets, Principal agreements, Export documents, Service manuals, Sales know-how]
+      hub: Product & customer knowledge graph
+      outcomes: [Every product and spec indexed, Every agreement linked to its customers, Answers traceable to the source]
+      say:
+        - Phase two creates your enterprise knowledge layer.
+        - Product catalogues, technical datasheets, principal agreements, export documents and the know-how of your best salespeople are linked into one knowledge graph.
+        - Every answer becomes traceable, and this becomes the brain for every agent that follows.
+    3:
+      headline: "Assistants <em>before</em> agents."
+      lead: Sales, service and export teams get answers from your own catalogue and history, instantly.
+      role: Sales & quotation assistant
+      q: Which pump fits 40 m head at 10 m³/h, and what did we quote this customer last time?
+      a: Model CP-40 fits. Last quote was in March, with a 5% discount. The datasheet and the quote are attached.
+      refs: [Datasheet CP-40, Quote Q-2291, Price list 2026]
+      outcomes: [Faster, accurate quotations, Consistent answers across branches, Teams learn to work with AI]
+      say:
+        - Phase three deploys internal AI assistants, before any autonomous agent.
+        - A salesperson asks which model fits a requirement, and gets the datasheet and the last price quoted to that customer, in seconds.
+        - People learn to work with AI before AI works on its own.
+    4:
+      headline: "Agents that <em>do the work</em>."
+      lead: Agents watch orders, stock and receivables, then act, while people approve every critical step.
+      agent: Order-to-cash agent
+      watch: [Open orders, Stock & shipments, Payments due]
+      steps: [Confirm stock and delivery date, Chase pending payments, Flag credit risk, Update the customer]
+      outcomes: [Faster order confirmation, Fewer overdue payments, Human sign-off on credit and pricing]
+      say:
+        - "Phase four introduces agentic workflows: agents that do the work."
+        - An order-to-cash agent watches open orders, stock and payments due, confirms delivery dates, chases pending payments and flags credit risk.
+        - A person still approves every critical action.
+    5:
+      headline: "One centre where <em>agents collaborate</em>."
+      lead: Sales, pricing, inventory and service agents negotiate trade-offs and escalate to people.
+      agents: [[Sales, Prioritises the pipeline], [Pricing, Protects margins], [Inventory, Balances stock and demand],
+               [Service, Keeps installed equipment running], [Credit, Watches receivables], [Export, Tracks shipments and documents]]
+      outcomes: [One live view of the business, Trade-offs resolved before they cost, Escalations reach the right person]
+      say:
+        - Phase five brings your agents together in one operations centre.
+        - Sales, pricing, inventory, service and credit agents share one live picture of the business and negotiate stock, margins and priorities between them.
+        - When it matters, they escalate, and your people make the call.
+    6:
+      headline: "Simulate the plan <em>before you commit</em>."
+      lead: A digital twin of customers, products, channels and service lets AI test decisions safely.
+      twin: Digital twin of the sales business
+      layers: [[Customers, Pipeline, orders and credit], [Products, Stock, pricing and margins], [Channels, Branches, dealers and exports], [Service, Installed base and contracts]]
+      whatif: [[Take on a new principal, Test working capital], [Change the discount policy, See the margin], [Enter a new region, Forecast the demand]]
+      outcomes: [Decisions tested before money moves, Stock planned against real demand, A business that optimises itself]
+      say:
+        - "Phase six adds the simulation layer: a digital twin of your sales business."
+        - Before committing, AI tests a new principal, a discount policy change or a new region against your real customers, stock and margins.
+        - The cheapest mistake is the one made in the model.

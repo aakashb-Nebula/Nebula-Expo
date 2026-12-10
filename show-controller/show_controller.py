@@ -538,15 +538,28 @@ SIGNALS = [
     ("atLightRight", "Light tilted right", "read", 35),   # on: the small right tilt is reached
     ("atLightLeft",  "Light tilted left",  "read", 36),
     ("video",      "Start video", "read", 6),    # on for a few seconds once the robot is inside the cabin
+    # The five-robot sequence (showMode "sequence"). The signal sheet has no numbers for these yet: they stay empty
+    # until the robot programmer gives them. Without a dance number the robot holds at Steady while its monitor shows
+    # the company logo; without Dancing the dance counts as started at once; without E-stop active the brain cannot
+    # see the hardware emergency stop (the robot's own safety circuit still works - no software overrides it).
+    ("nebulaDance", "Nebula dance", "set",  None),   # hold on: the robot performs the Nebula Dance routine
+    ("efficaDance", "EFFICA dance", "set",  None),   # hold on: the robot performs the EFFICA Dance routine
+    ("dancing",    "Dancing",     "read", None),     # on: the robot is performing the dance it was asked for
+    ("estop",      "E-stop active", "read", None),   # on: the robot's emergency stop / safety interlock is active
+    ("cycleStart", "Start cycle", "read", None),     # comes on: run one full cycle (runMode "trigger"); may be an input
 ]
 SIGNAL_KEYS = [k for k, _, _, _ in SIGNALS]
 SET_KEYS = [k for k, _, who, _ in SIGNALS if who == "set"]
 SIGNAL_NAME = {k: name for k, name, _, _ in SIGNALS}
 SIGNAL_DEFAULT = {k: n for k, _, _, n in SIGNALS}
 SIGNAL_WHO = {k: who for k, _, who, _ in SIGNALS}
-ONE_AT_A_TIME = ("tiltRight", "tiltLeft", "lightRight", "lightLeft", "home")   # the sheet: only one of these may be on
-# the receiving robot's light tilt came later: a robot without these numbers catches at Steady, as before
-OPTIONAL_KEYS = ("lightRight", "lightLeft", "atLightRight", "atLightLeft")
+ONE_AT_A_TIME = ("tiltRight", "tiltLeft", "lightRight", "lightLeft", "home",   # the sheet: only one of these may be on
+                 "nebulaDance", "efficaDance")
+DANCE_KEYS = ("nebulaDance", "efficaDance")
+SEQUENCE_KEYS = DANCE_KEYS + ("dancing", "estop", "cycleStart")
+# the receiving robot's light tilt came later: a robot without these numbers catches at Steady, as before. The
+# sequence's signals are optional too: an empty number never blocks a robot
+OPTIONAL_KEYS = ("lightRight", "lightLeft", "atLightRight", "atLightLeft") + SEQUENCE_KEYS
 
 AS_DEFAULTS = {
     "outputCount": 16,          # outputs shown on the IO panel (1..count); a robot's own "count" wins
@@ -820,6 +833,9 @@ class AsRobotLink:
         self.home = False               # Go home is held on (robot panel)
         self.sig = {}                   # the signals as last read: key -> True | False | None
         self._away = "?"                # what the brain was last told (STATE DOWN)
+        self._estop = None              # what the brain was last told (STATE ESTOP)
+        self._trigger = None            # what the brain was last told (STATE TRIGGER)
+        self._dance_warned = set()      # dances already reported as having no signal number
         self._answer_at = 0.0           # when the controller last gave a real answer (it is alive)
         self._cache = {}
         self._cache_lock = threading.Lock()
@@ -935,7 +951,7 @@ class AsRobotLink:
 
         def run(c):
             self._cur = None
-            for key in ("cabin", "tiltRight", "tiltLeft", "lightRight", "lightLeft", "quick", "home"):
+            for key in ("cabin", "tiltRight", "tiltLeft", "lightRight", "lightLeft", "quick", "home") + DANCE_KEYS:
                 try:
                     self._set(c, key, False)
                 except SignalError as e:
@@ -1068,6 +1084,8 @@ class AsRobotLink:
         self._logln("connected %s:%d" % (self.host, self.port))
         self.sig = {}
         self._away = "?"
+        self._estop = None
+        self._trigger = None
         self._commands_off(c, also_home=not self.home)
         try:                                       # left on by a crash or a kill: the robot goes back to Steady
             self._set(c, "cabin", False)
@@ -1138,8 +1156,10 @@ class AsRobotLink:
         return True
 
     def _commands_off(self, c, also_home=False):
-        """both Tilts and Quick speed off (and Go home): the robot waits at steady. Cabin call is never touched here"""
-        for key in ("tiltRight", "tiltLeft", "lightRight", "lightLeft", "quick") + (("home",) if also_home else ()):
+        """both Tilts, both dances and Quick speed off (and Go home): the robot waits at steady. Cabin call is never
+        touched here"""
+        for key in ("tiltRight", "tiltLeft", "lightRight", "lightLeft", "quick") + DANCE_KEYS + (
+                ("home",) if also_home else ()):
             try:
                 self._set(c, key, False, force=key not in OPTIONAL_KEYS)
             except SignalError as e:
@@ -1171,6 +1191,14 @@ class AsRobotLink:
         if away != self._away:
             self._away = away
             self._emit("STATE DOWN %s" % ("?" if away is None else int(away)))
+        es = self.sig.get("estop")
+        if es is not None and es != self._estop:
+            self._estop = es
+            self._emit("STATE ESTOP %d" % int(es))
+        tr = self.sig.get("cycleStart")
+        if tr is not None and tr != self._trigger:
+            self._trigger = tr
+            self._emit("STATE TRIGGER %d" % int(tr))
 
     def _step_move(self, c):
         cur = self._cur
@@ -1197,6 +1225,9 @@ class AsRobotLink:
         line = self._moves.popleft()
         name, side, quick = move_parts(line, self.cfg)
         key = " ".join(x for x in (name, side, "QUICK" if quick else "") if x)
+        words = str(line).strip().upper().split()
+        if name == "DANCE":
+            key = " ".join(words[:2])
         m = io_map(self.cfg, self.id)
         a = self.asio
         need, done, why, timeout = [], None, "", float(a["moveTimeoutSeconds"])
@@ -1231,6 +1262,29 @@ class AsRobotLink:
                     done, why = (lambda: sig("steady")), "no Steady signal (%d)" % m["steady"]
             elif name == "WINDUP":
                 done = lambda: True                                    # noqa: E731
+            elif name == "DANCE":
+                # the sequence: the robot performs a company's dance routine and holds it while the signal is on
+                want = {"NEBULA": "nebulaDance", "EFFICA": "efficaDance"}.get(words[1] if len(words) > 1 else "")
+                if want is None:
+                    self._fault('unknown move "%s"' % line)
+                    return
+                for k in ("tiltRight", "tiltLeft", "lightRight", "lightLeft", "home", "quick") + DANCE_KEYS:
+                    if k != want:
+                        self._set(c, k, False, force=False)
+                if m[want] is None:
+                    # no number on the signal sheet yet: nothing is invented, the robot holds at Steady and the
+                    # monitor still shows the company logo (said once per connection)
+                    if want not in self._dance_warned:
+                        self._dance_warned.add(want)
+                        self._logln("%s has no signal number (robot panel, IO map): the robot holds at Steady"
+                                    % SIGNAL_NAME[want])
+                    done = lambda: True                                # noqa: E731
+                else:
+                    self._set(c, want, True)
+                    if m["dancing"] is not None:
+                        done, why = (lambda: sig("dancing")), "no Dancing signal (%d)" % m["dancing"]
+                    else:
+                        done = lambda: True                            # noqa: E731
             elif name == "LOWER":
                 # the film plays only once the robot is in the cabin and switches Start video on (no timer)
                 need = ["cabin", "video"]
@@ -1420,10 +1474,18 @@ class PretendRobots:
             b.queue.append(line)
 
     def tool(self, rid, action):
-        """pretend faults for testing: unplug (goes silent), plug, fault, clear"""
+        """pretend faults for testing: unplug (goes silent), plug, fault, clear, estop, estop-clear"""
         b = self.bots.get(rid)
         if not b:
             return False
+        if action in ("estop", "estop-clear"):
+            self.deliver(rid, "STATE ESTOP %d" % (action == "estop"))
+            return True
+        if action == "trigger":                    # the Start cycle input pressed and released
+            self.deliver(rid, "STATE TRIGGER 0")
+            self.deliver(rid, "STATE TRIGGER 1")
+            self.deliver(rid, "STATE TRIGGER 0")
+            return True
         if action == "unplug":
             b.alive = False
         elif action == "plug":
@@ -1483,6 +1545,8 @@ class PretendRobots:
             return dict(name=name, pose="down", to=0.0, dur=p["lowerSeconds"])
         if name == "RAISE":
             return dict(name=name, pose="park", to=0.0, dur=p["raiseSeconds"])
+        if name == "DANCE" and a1 in ("NEBULA", "EFFICA"):
+            return dict(name=name, pose="dance-" + a1.lower(), to=0.0, dur=p.get("danceStartSeconds", 0.6))
         return None
 
     def tick(self, dt):
@@ -2080,6 +2144,15 @@ class Brain:
             for i in range(n - k, n):
                 self.words[i] = "nebula"
 
+    def visitor_move_lost(self, r):
+        """a robot on a visitor's move (coming down, film, going back up) leaves it only on a FAULT (its link gives up
+        when Start video / Steady does not come in time) or when it has said nothing for visitorSilentSeconds. The
+        Kawasaki controllers often do not answer for several seconds while they move into the cabin: dropping the robot
+        then would ignore its Start video signal and the visitor's film would never play."""
+        if r.fault:
+            return True
+        return not r.online and self.time - r.lastSeen > float(self.opt("visitorSilentSeconds", 90.0))
+
     def health(self):
         limit = self.cfg["heartbeatTimeoutSeconds"]
         for r in self.robots:
@@ -2095,7 +2168,8 @@ class Brain:
                     r.targets = []
                     self.note("%s: connected. No ball game yet (%s); it comes down on Start" % (r.id, self.blocked.get(r.id, "")))
                     self.moved(r)
-                elif not alive and r.mode != "out":
+                elif not alive and r.mode != "out" and (r.mode not in ("lower", "video", "raise")
+                                                        or self.visitor_move_lost(r)):
                     self.drop_out(r, "not answering" if not r.online else "fault")
                 elif r.mode in ("game", "starting"):
                     self.drop_out(r, self.blocked.get(r.id, "IO map not filled in"))
@@ -2114,7 +2188,7 @@ class Brain:
                               self.blocked[r.id] if r.id in self.blocked else "its screen is not connected")
             elif r.mode == "game" and away and self.time - r.awaySince >= 1.0:
                 self.drop_out(r, "its signals say it is in the tunnel")
-            elif (not r.online or r.fault) and r.mode in ("lower", "video", "raise"):
+            elif r.mode in ("lower", "video", "raise") and self.visitor_move_lost(r):
                 self.drop_out(r, "not answering" if not r.online else "fault")
             elif ok and r.mode == "out" and not away:
                 r.mode = "starting"
@@ -2418,6 +2492,1284 @@ class Brain:
 
 
 # ======================================================================
+# The five-robot sequence (settings.json "showMode": "sequence")
+# ======================================================================
+DANCES = ("nebula", "effica")
+DANCE_NAME = {"nebula": "Nebula", "effica": "EFFICA"}
+SHOW_MODES = ("ballgame", "sequence", "visitor")
+SEQ_STATES = ("idle", "running", "paused", "stopping", "fault-hold", "estop")
+
+SEQ_DEFAULTS = {
+    "robots": ["M2", "M3", "M4", "M5", "M6"],   # Robo 1..5 in order: Robo k plays Phase k on Monitor k
+    "steps": [[1, 4], [2, 5], [3, 6]],          # the master sequence, in phases: 1 + 4 -> 2 + 5 -> 3 + 6. Phases 1-5
+                                                # are Robo 1-5; Phase 6 is TV 2 (no robot, tvPhases)
+    "tvPhases": {"6": "P6"},                    # phases on a TV without a robot: phase -> screen id (/display/phase-6)
+    "runMode": "trigger",                       # "trigger": one Start cycle signal (or the dashboard's button) runs one
+                                                # full cycle, then the robots dance and wait for the next one.
+                                                # "continuous": cycle after cycle without waiting
+    "cyclesPerDance": 1,                        # complete cycles before Nebula and EFFICA change over (1 or 2)
+    "startDance": "nebula",                     # the dance of the first cycle (and after Reset)
+    "extraDancers": ["M1"],                     # robots outside the five (the steady M1) that dance with the others
+    "autoStart": False,                         # start by itself when the robot brain starts (no: an operator starts)
+    "visitorGate": "timer",                     # before each step: "timer" (visitorMoveSeconds) or "operator" (also
+                                                # waits for the dashboard's "Visitors moved")
+    "visitorMoveSeconds": 8,                    # time for the visitor batches to move to their next section
+    "phaseSeconds": 20,                         # a phase without a video file, or with no screen to report its end
+    "videoTimeoutSeconds": 180,                 # longest a phase video may play when its screen never reports the end
+    "readyTimeoutSeconds": 90,                  # longest wait for a step's robots to be ready / both down in the cabin
+    "transitionTimeoutSeconds": 90,             # longest any one robot move may take before it is a fault
+    "syncToleranceSeconds": 0.5,                # paired screens re-align their video when further apart than this
+    "faultPolicy": "skip",                      # a robot not ready for its step: "skip" it, or "pause" the sequence
+    "media": {
+        "phaseVideos": {"1": "", "2": "", "3": "", "4": "", "5": ""},   # app paths, e.g. /sequence/phase-1.mp4
+        "deckSector": "it-saas",                # without a video file: this sector's phase deck plays instead
+        "logos": {"nebula": "", "effica": ""},  # app paths of the official logo images ("" = the built-in logo)
+    },
+}
+
+
+def other_dance(d):
+    return "effica" if d == "nebula" else "nebula"
+
+
+def media_path(v):
+    """an app path (/sequence/phase-1.mp4) or a web address; anything else is ignored"""
+    v = str(v if v is not None else "").strip()
+    return v if re.match(r"^(/[^\s\"'<>]*|https?://[^\s\"'<>]+)$", v) else ""
+
+
+def seq_settings(cfg):
+    """the sequence's settings (settings.json "sequence"), checked and completed with the defaults"""
+    src = cfg.get("sequence") if isinstance(cfg.get("sequence"), dict) else {}
+    ids = list((cfg.get("robots") or {}).keys())
+    out = {}
+    robots = src.get("robots")
+    if isinstance(robots, list) and robots and all(r in ids for r in robots) and len(set(robots)) == len(robots):
+        out["robots"] = list(robots)
+    else:
+        out["robots"] = [r for r in SEQ_DEFAULTS["robots"] if r in ids]
+    n = len(out["robots"])
+    tvp = src.get("tvPhases") if isinstance(src.get("tvPhases"), dict) else SEQ_DEFAULTS["tvPhases"]
+    out["tvPhases"] = {str(whole(k)): str(v) for k, v in tvp.items()
+                       if whole(k) is not None and n < whole(k) <= 12 and re.fullmatch(r"[A-Za-z0-9-]{1,12}", str(v))
+                       and str(v) not in ids}
+    allowed = set(range(1, n + 1)) | {int(k) for k in out["tvPhases"]}
+
+    def good_steps(st):
+        if not isinstance(st, list) or not st:
+            return False
+        flat = []
+        for g in st:
+            if not isinstance(g, list) or not g:
+                return False
+            for k in g:
+                kk = whole(k)
+                if kk is None or kk not in allowed:
+                    return False
+                flat.append(kk)
+        return len(flat) == len(set(flat))
+
+    steps = src.get("steps")
+    if good_steps(steps):
+        out["steps"] = [[whole(k) for k in g] for g in steps]
+    else:
+        out["steps"] = [g for g in ([k for k in g if k in allowed] for g in SEQ_DEFAULTS["steps"]) if g]
+    out["runMode"] = "continuous" if src.get("runMode") == "continuous" else "trigger"
+    cpd = whole(src.get("cyclesPerDance"))
+    out["cyclesPerDance"] = cpd if cpd is not None and 1 <= cpd <= 20 else SEQ_DEFAULTS["cyclesPerDance"]
+    out["startDance"] = src.get("startDance") if src.get("startDance") in DANCES else SEQ_DEFAULTS["startDance"]
+    extra = src.get("extraDancers") if isinstance(src.get("extraDancers"), list) else SEQ_DEFAULTS["extraDancers"]
+    out["extraDancers"] = [r for r in dict.fromkeys(extra) if r in ids and r not in out["robots"]]
+    out["autoStart"] = bool(src.get("autoStart"))
+    out["visitorGate"] = "operator" if src.get("visitorGate") == "operator" else "timer"
+    for key, lo, hi in (("visitorMoveSeconds", 0, 600), ("phaseSeconds", 1, 1800), ("videoTimeoutSeconds", 5, 3600),
+                        ("readyTimeoutSeconds", 5, 600), ("transitionTimeoutSeconds", 5, 600),
+                        ("syncToleranceSeconds", 0.05, 10)):
+        v = parse_float(src.get(key))
+        out[key] = v if finite(v) and lo <= v <= hi else SEQ_DEFAULTS[key]
+    out["faultPolicy"] = "pause" if src.get("faultPolicy") == "pause" else "skip"
+    media = src.get("media") if isinstance(src.get("media"), dict) else {}
+    vids = media.get("phaseVideos") if isinstance(media.get("phaseVideos"), dict) else {}
+    logos = media.get("logos") if isinstance(media.get("logos"), dict) else {}
+    sector = media.get("deckSector", SEQ_DEFAULTS["media"]["deckSector"])
+    sector = str(sector if sector is not None else "").strip()
+    out["media"] = {
+        "phaseVideos": {str(k): media_path(vids.get(str(k))) for k in sorted(allowed)},
+        "deckSector": sector if re.fullmatch(r"[a-z0-9-]{0,40}", sector) else "",
+        "logos": {d: media_path(logos.get(d)) for d in DANCES},
+    }
+    return out
+
+
+class Sequencer(Brain):
+    """
+    The five-robot sequence: the one owner of every decision while settings.json "showMode" is "sequence".
+
+    Robo 1..5 (settings "sequence.robots", M2..M6) each have three operations:
+        Operation 1  Phase presentation: the dance stops (PARK: every dance signal off, READY at Steady), the monitor
+                     goes down into the cabin (LOWER: Cabin call, READY on Start video), the robot's own phase video
+                     plays (Robo k = Phase k, always), then it comes back (RAISE: READY at Steady) and dances again.
+        Operation 2  Nebula Dance (DANCE NEBULA), the Nebula logo on its monitor.
+        Operation 3  EFFICA Dance (DANCE EFFICA), the EFFICA logo on its monitor.
+
+    The master sequence (settings "sequence.steps"): Robo 1 + Robo 4 -> Robo 2 + Robo 5 -> Robo 3 -> repeat. The three
+    steps are one cycle. Every robot not presenting performs the global dance, which stays the same for a whole cycle
+    and changes over (Nebula <-> EFFICA) after "cyclesPerDance" completed cycles. Robots already doing the right dance
+    are left alone.
+
+    One state machine, no robot timers: a step starts only when its robots are ready (connected, at Steady or
+    dancing, no move under way) and after the visitor gate (visitors moving between sections: a set time, and the
+    operator's "Visitors moved" when visitorGate is "operator"). The paired videos start together once both monitors
+    are down, and the next step waits until both robots are back. A monitor shows what its robot is confirmed to do:
+    the phase video only once the robot is in the cabin, a company logo only once that company's dance has started.
+
+    Priority: the hardware emergency stop (E-stop active signal) > faults > the operator's Stop / Pause > Operation 1 >
+    the global dance > the monitors. After an e-stop nothing is sent until the operator resets the sequence.
+    """
+
+    def __init__(self, cfg, send, log=None, event=None):
+        super().__init__(cfg, send, log=log, event=event)
+        for r in self.robots:
+            r.dance = None          # the dance this robot is confirmed to perform (READY DANCE)
+            r.want = None           # the dance asked for, not confirmed yet
+            r.playing = False       # its phase video runs (the paired robots start together)
+            r.playId = 0            # counts the phase presentations: a screen's "video over" names the one it played
+            r.videoDone = False     # its screen reported the end of the video
+            r.maint = None          # a maintenance test on this robot (dashboard): phase | nebula | effica
+            r.estop = None          # its E-stop active signal (None = not wired / not known)
+            r.why = None            # why it is out
+            r.movedAt = 0.0         # when its current move began
+            r.restAt = -math.inf    # a robot dropped for a timeout is not started again before this
+            r.shown = None          # what its monitor showed last (for the log)
+            r.trig = None           # its Start cycle input as last read
+        self.sc = seq_settings(cfg)
+        # phases on a TV without a robot (Phase 6 on TV 2): they play with their step, nothing to move
+        self.tvs = {int(k): NS(id=sid, phase=int(k), state="idle", videoT=0.0, playId=0, videoDone=False)
+                    for k, sid in self.sc["tvPhases"].items()}
+        self.trigger_pending = False
+        self.last_trigger = -math.inf
+        self.triggers = 0
+        self.state = "idle"
+        self.stage = "gate"         # gate (visitors move, robots get ready) | step (phase presentations)
+        self.step = 0               # index into the steps
+        self.cycle = 1              # the cycle running now (1, 2, ...)
+        self.done_cycles = 0
+        self.mode_cycles = 0        # completed cycles in the current dance
+        self.dance = self.sc["startDance"]
+        self.active = []            # robots (indexes) presenting in this step
+        self.skipped = []           # robots of this step that were not ready (fault policy "skip")
+        self.step_at = 0.0
+        self.synced = False
+        self.gate_at = 0.0
+        self.gate_ok = False        # the operator pressed "Visitors moved"
+        self.wait_from = None       # when the gate was passed and the step started waiting for its robots
+        self.pause_req = False
+        self.faults = []            # {id, at, robot, text, level, ack}
+        self.fault_n = 0
+        self.estop_on = False
+        self.on_halt = None         # ShowController: stop every move under way at the robots (e-stop)
+        self.started_at = None
+        self.lock_cache = None
+        if self.sc["autoStart"]:
+            self.start("auto start (settings.json sequence.autoStart)")
+
+    # ---------------------------------------------------------------- settings and roles
+    def reload(self):
+        """the settings changed (dashboard): the next decisions use them"""
+        self.sc = seq_settings(self.cfg)
+        for k, sid in self.sc["tvPhases"].items():
+            if int(k) not in self.tvs:
+                self.tvs[int(k)] = NS(id=sid, phase=int(k), state="idle", videoT=0.0, playId=0, videoDone=False)
+
+    def robo(self, r):
+        """Robo number (1..5) of a sequence robot = its phase, else None"""
+        ids = self.sc["robots"]
+        return ids.index(r.id) + 1 if r.id in ids else None
+
+    def role(self, r):
+        if r.id in self.sc["robots"]:
+            return "robo"
+        if r.id in self.sc["extraDancers"]:
+            return "extra"
+        return None
+
+    def step_robots(self, step=None):
+        """the robots presenting in a step (its phases 1-5)"""
+        st = self.sc["steps"]
+        s = self.step if step is None else step
+        ids = self.sc["robots"]
+        return [self.robot(ids[k - 1]) for k in st[s % len(st)] if k <= len(ids)] if st else []
+
+    def step_tvs(self, step=None):
+        """the TV phases (no robot) playing in a step: Phase 6 on TV 2 with Phase 3"""
+        st = self.sc["steps"]
+        s = self.step if step is None else step
+        return [self.tvs[k] for k in st[s % len(st)] if k in self.tvs] if st else []
+
+    def tv_of(self, sid):
+        return next((tv for tv in self.tvs.values() if tv.id == sid), None)
+
+    def tv_limit(self, tv):
+        if not self.media_src(tv.phase) or self.screens.get(tv.id, 0) == 0:
+            return self.sc["phaseSeconds"]
+        return self.sc["videoTimeoutSeconds"]
+
+    def screen_hello(self, sid):
+        if isinstance(sid, str) and self.tv_of(sid):
+            self.screens[sid] = self.screens.get(sid, 0) + 1
+            return True
+        return super().screen_hello(sid)
+
+    def media_src(self, k):
+        m = self.sc["media"]
+        v = m["phaseVideos"].get(str(k)) or ""
+        if v:
+            return v
+        return "/phase-decks/%s/phase-%d.html" % (m["deckSector"], k) if m["deckSector"] else ""
+
+    def missing(self, r):
+        """the signals this robot needs for its part and has no number for (real Kawasaki AS robots only)"""
+        c = self.cfg["robots"].get(r.id) or {}
+        if c.get("pretend") or c.get("protocol") != "as":
+            return []
+        m = io_map(self.cfg, r.id)
+        need = ("cabin", "video", "steady") if self.role(r) == "robo" else ("steady",)
+        return [SIGNAL_NAME[k] for k in need if m[k] is None]
+
+    def dance_numbers(self, r):
+        c = self.cfg["robots"].get(r.id) or {}
+        if c.get("pretend") or c.get("protocol") != "as":
+            return {"nebula": "sim" if c.get("pretend") else "line", "effica": "sim" if c.get("pretend") else "line"}
+        m = io_map(self.cfg, r.id)
+        return {"nebula": m["nebulaDance"], "effica": m["efficaDance"]}
+
+    def ok(self, r):
+        return (r.online and not r.fault and not self.missing(r) and r.estop is not True
+                and (not self.cfg.get("requireScreens") or self.screens.get(r.id, 0) > 0))
+
+    def not_ok_why(self, r):
+        if not r.online:
+            return "not answering"
+        if r.fault:
+            return "fault reported by the robot"
+        if r.estop is True:
+            return "emergency stop"
+        miss = self.missing(r)
+        if miss:
+            return "IO map: no number for %s" % ", ".join(miss)
+        return "its screen is not connected"
+
+    # ---------------------------------------------------------------- the app's backend (not used here)
+    def position(self, r):
+        return "out"            # the app's per-visitor phases never wait for these robots in sequence mode
+
+    def moved(self, r):
+        pass
+
+    def present(self, rid):
+        return {"ok": False, "reason": "the robots follow the automatic five-robot sequence (showMode sequence)"}
+
+    def video_done(self, rid, timed=False):
+        return False            # only the robot's own screen ends its phase video (screen_video_done)
+
+    def set_logo(self, word):
+        if word not in LOGO_WORDS:
+            return False
+        self.cfg["logoWord"] = word         # kept for the ball game; in the sequence the dance decides the logo
+        return True
+
+    def screen_video_done(self, rid, play):
+        tv = self.tv_of(rid) if isinstance(rid, str) else None
+        if tv:
+            if tv.state == "play" and whole(play) == tv.playId and not tv.videoDone:
+                tv.videoDone = True
+                self.note("TV %s: Phase %d video finished" % (tv.id, tv.phase))
+                return True
+            return False
+        r = self.robot(rid) if isinstance(rid, str) else None
+        if r and r.mode == "video" and r.playing and whole(play) == r.playId and not r.videoDone:
+            r.videoDone = True
+            self.note("%s: phase video finished on its monitor" % self.label(r))
+            return True
+        return False
+
+    def label(self, r):
+        k = self.robo(r)
+        return "Robo %d (%s)" % (k, r.id) if k else r.id
+
+    # ---------------------------------------------------------------- faults
+    def fault(self, robot, text, level="fault"):
+        self.fault_n += 1
+        self.faults.insert(0, {"id": self.fault_n, "at": round(time.time(), 1), "robot": robot, "text": text,
+                               "level": level, "ack": False})
+        del self.faults[200:]
+        self.note("%s: %s%s" % (level.upper(), (robot + ": ") if robot else "", text))
+
+    def ack(self, fid=None):
+        for f in self.faults:
+            if fid is None or f["id"] == fid:
+                f["ack"] = True
+
+    # ---------------------------------------------------------------- robot messages
+    def robot_line(self, rid, line):
+        parts = str(line).strip().upper().split()
+        if len(parts) >= 3 and parts[0] == "STATE" and parts[1] == "TRIGGER":
+            r = self.robot(rid)
+            if r:
+                v = {"1": True, "0": False}.get(parts[2])
+                rising = v is True and r.trig is False
+                r.trig = v
+                if rising and not self.stopped:
+                    self.trigger("Start cycle signal on %s" % rid)
+            return
+        if len(parts) >= 3 and parts[0] == "STATE" and parts[1] == "ESTOP":
+            r = self.robot(rid)
+            if r:
+                v = {"1": True, "0": False}.get(parts[2])
+                if v != r.estop:
+                    r.estop = v
+                    self.note("%s: E-stop active signal %s" % (self.label(r), "ON" if v else "off"))
+                self.check_estop()
+            return
+        super().robot_line(rid, line)
+
+    def cmd(self, r, name, *args):
+        if self.state == "estop":
+            return              # after an emergency stop nothing is sent until the operator resets
+        r.movedAt = self.time
+        super().cmd(r, name, *args)
+
+    def check_estop(self):
+        if any(r.estop is True for r in self.robots) and not self.estop_on:
+            self.estop_on = True
+            self.state = "estop"
+            self.pause_req = False
+            who = ", ".join(self.label(r) for r in self.robots if r.estop is True)
+            self.fault(None, "EMERGENCY STOP active (%s): nothing is sent to the robots; after it is released the "
+                             "operator must reset the sequence" % who, level="estop")
+            for r in self.robots:
+                r.mode = "out"
+                r.pending = []
+                r.targets = []
+                r.dance = r.want = None
+                r.playing = False
+                r.maint = None
+                r.why = "emergency stop"
+            self.active = []
+            self.stage = "gate"
+            self.trigger_pending = False
+            for tv in self.tvs.values():
+                tv.state = "idle"
+            if self.on_halt:
+                self.on_halt()
+
+    def on_ready(self, r, name):
+        if self.busy(r):
+            return              # more moves of the same transition are still under way
+        if r.mode == "starting" and name == "PARK":
+            r.mode = "hold"
+            self.note("%s: at Steady" % self.label(r))
+        elif r.mode == "switch" and name == "DANCE" and r.want:
+            r.mode = "dance"
+            r.dance = r.want
+            r.want = None
+            self.note("%s: %s Dance, %s logo on its monitor" % (self.label(r), DANCE_NAME[r.dance],
+                                                                DANCE_NAME[r.dance]))
+        elif r.mode == "switch" and name == "PARK":
+            r.mode = "hold"
+            r.dance = None
+            self.note("%s: dance stopped, at Steady" % self.label(r))
+        elif r.mode == "lower" and name == "LOWER":
+            r.mode = "video"
+            r.videoT = 0.0
+            r.playing = False
+            r.videoDone = False
+            self.note("%s: monitor down in the cabin" % self.label(r))
+            if r.maint == "phase" or (self.synced and r.i in self.active):
+                self.play(r)            # a test, or a late robot of the step: its video starts at once
+        elif r.mode == "raise" and name == "RAISE":
+            r.mode = "hold"
+            r.dance = None
+            if r.maint == "phase":
+                r.maint = None
+            self.note("%s: back at Steady after Phase %s" % (self.label(r), self.robo(r)))
+
+    def play(self, r):
+        r.playing = True
+        r.videoT = 0.0
+        r.videoDone = False
+        r.playId += 1
+        self.note("%s: Phase %d video starts on Monitor %d" % (self.label(r), self.robo(r), self.robo(r)))
+
+    def drop(self, r, why):
+        """a robot left the sequence (fault, not answering, screen gone, too slow): nothing more is sent to it"""
+        r.mode = "out"
+        r.pending = []
+        r.targets = []
+        r.dance = r.want = None
+        r.playing = False
+        r.maint = None
+        r.why = why
+        self.fault(self.label(r), "out of the sequence (%s)" % why)
+        if self.on_drop:
+            self.on_drop(r.id)
+
+    # ---------------------------------------------------------------- the clock
+    def tick(self, dt):
+        self.time += dt
+        if self.stopped:
+            return
+        self.health()
+        if self.state == "estop":
+            return
+        self.targets()
+        self.videos(dt)
+        self.advance()
+        self.monitors()
+
+    def health(self):
+        limit = self.cfg["heartbeatTimeoutSeconds"]
+        tmo = self.sc["transitionTimeoutSeconds"]
+        for r in self.robots:
+            if r.online and self.time - r.lastSeen > limit:
+                r.online = False
+                self.note("%s: silent for %s s" % (self.label(r), num_text(limit)))
+            if self.role(r) is None:
+                continue
+            ok = self.ok(r)
+            if r.mode == "out":
+                if ok and self.state != "estop" and self.time >= r.restAt:
+                    r.mode = "starting"
+                    r.pending = []
+                    r.targets = []
+                    r.dance = r.want = None
+                    r.why = None
+                    self.cmd(r, "PARK")
+                    self.note("%s: connected, going to Steady" % self.label(r))
+                continue
+            if not ok:
+                if r.mode in ("lower", "video", "raise") and not self.visitor_move_lost(r):
+                    continue            # a robot in its cabin is often silent for a while: it finishes there
+                self.drop(r, self.not_ok_why(r))
+            elif self.busy(r) and self.time - r.movedAt > tmo:
+                self.drop(r, "move %s not finished within %s s" % (r.pending[0], num_text(tmo)))
+                r.restAt = self.time + 10.0
+
+    def wanted_dance(self):
+        """the dance of every robot that is not presenting: the global dance while the sequence runs, none when idle"""
+        return self.dance if self.state in ("running", "paused", "stopping", "fault-hold") else None
+
+    def set_dance(self, r, want):
+        """bring one robot to a dance (or to Steady with want None), safely: the old dance is stopped first"""
+        was_dancing = r.mode == "dance"
+        r.mode = "switch"
+        r.want = want
+        if was_dancing:
+            self.cmd(r, "PARK")             # the old dance ends at Steady before anything else starts
+        r.dance = None
+        if want:
+            self.cmd(r, "DANCE", want.upper())
+            self.note("%s: %s%s Dance" % (self.label(r), "changing over to " if was_dancing else "starting the ",
+                                          DANCE_NAME[want]))
+        elif was_dancing:
+            self.note("%s: dance stops, going to Steady" % self.label(r))
+
+    def targets(self):
+        want = self.wanted_dance()
+        for r in self.robots:
+            # (a robot of the step that is back from its cabin dances again while its pair is still presenting)
+            if self.role(r) is None or r.maint or self.busy(r) or r.mode not in ("hold", "dance"):
+                continue
+            if want and (r.mode == "hold" or r.dance != want):
+                self.set_dance(r, want)
+            elif not want and r.mode == "dance":
+                self.set_dance(r, None)
+
+    def phase_limit(self, r):
+        """how long the phase presentation lasts: the robot's time in the cabin (Kawasaki AS), else until its screen
+        reports the end of the video (with videoTimeoutSeconds as the limit), or phaseSeconds with no video / screen"""
+        stay = self.cabin_time(r)
+        if stay > 0:
+            return stay
+        if not self.media_src(self.robo(r) or 0) or self.screens.get(r.id, 0) == 0:
+            return self.sc["phaseSeconds"]
+        return self.sc["videoTimeoutSeconds"]
+
+    def videos(self, dt):
+        for tv in self.tvs.values():
+            if tv.state != "play":
+                continue
+            tv.videoT += dt
+            if tv.videoDone or tv.videoT >= self.tv_limit(tv):
+                tv.state = "done"
+                self.note("TV %s: Phase %d presentation over" % (tv.id, tv.phase))
+        for r in self.robots:
+            if r.mode != "video" or not r.playing:
+                continue
+            r.videoT += dt
+            stay = self.cabin_time(r)
+            over = r.videoT >= self.phase_limit(r) or (stay <= 0 and r.videoDone)
+            if over:
+                if stay <= 0 and not r.videoDone and self.screens.get(r.id, 0) > 0 and self.media_src(self.robo(r)):
+                    self.fault(self.label(r), "its monitor never reported the end of the Phase %d video (limit %s s)"
+                               % (self.robo(r), num_text(self.phase_limit(r))), level="warning")
+                r.playing = False
+                r.mode = "raise"
+                self.cmd(r, "RAISE")
+                self.note("%s: Phase %d presentation over, coming back to Steady" % (self.label(r), self.robo(r)))
+
+    def ready_for_step(self, r):
+        return r is not None and self.ok(r) and r.mode in ("hold", "dance") and not self.busy(r) and not r.maint
+
+    def advance(self):
+        if self.state in ("idle", "estop"):
+            return
+        sc = self.sc
+        if self.stage == "wait":
+            # runMode "trigger": the robots dance; one Start cycle signal runs the next full cycle
+            if self.state == "stopping":
+                self.state = "idle"
+                self.note("Sequence stopped: the robots finish their dance at Steady")
+                return
+            if self.state == "running" and self.trigger_pending:
+                self.trigger_pending = False
+                self.stage = "gate"
+                self.gate_at = self.time
+                self.gate_ok = False
+                self.wait_from = None
+                self.note("Cycle %d begins (Start cycle signal): all phases run without any further input" % self.cycle)
+            return
+        if self.stage == "gate":
+            if self.state == "stopping":
+                self.state = "idle"
+                self.note("Sequence stopped safely: the robots finish their dance at Steady")
+                return
+            if self.state in ("paused", "fault-hold"):
+                return
+            if self.time - self.gate_at < sc["visitorMoveSeconds"]:
+                return
+            if sc["visitorGate"] == "operator" and not self.gate_ok and sc["runMode"] != "trigger":
+                return                  # (one trigger runs the whole cycle: no operator step in between)
+            if self.wait_from is None:
+                self.wait_from = self.time
+            group = self.step_robots()
+            waiting = [r for r in group if not self.ready_for_step(r)]
+            if waiting and self.time - self.wait_from < sc["readyTimeoutSeconds"]:
+                return
+            if waiting:
+                text = "Step %d: %s not ready (%s)" % (self.step + 1, ", ".join(self.label(r) for r in waiting),
+                                                      "; ".join(self.why_waiting(r) for r in waiting))
+                if sc["faultPolicy"] == "pause":
+                    self.state = "fault-hold"
+                    self.fault(None, text + ": sequence paused until the operator resumes")
+                    return
+                self.fault(None, text + ": the step goes on without it", level="warning")
+            self.begin_step([r for r in group if r not in waiting], waiting)
+        else:
+            self.sync_step()
+            if (all(self.robots[i].mode not in ("lower", "video", "raise") for i in self.active)
+                    and all(tv.state not in ("hold", "play") for tv in self.step_tvs())):
+                self.end_step()
+
+    def why_waiting(self, r):
+        if not self.ok(r):
+            return self.not_ok_why(r)
+        if self.busy(r):
+            return "still moving (%s)" % " ".join(r.pending)
+        if r.maint:
+            return "maintenance test"
+        return {"out": "out", "starting": "going to Steady"}.get(r.mode, r.mode)
+
+    def begin_step(self, group, skipped):
+        self.stage = "step"
+        self.active = [r.i for r in group]
+        self.skipped = [r.i for r in skipped]
+        self.step_at = self.time
+        self.synced = False
+        for r in group:
+            r.mode = "lower"
+            r.playing = False
+            r.videoDone = False
+            r.want = None
+            self.cmd(r, "PARK")                 # the dance stops safely at Steady first
+            self.cmd(r, "LOWER")                # then the monitor goes down into the cabin
+            r.dance = None
+        tvs = self.step_tvs()
+        for tv in tvs:
+            tv.state = "hold"
+            tv.videoT = 0.0
+            tv.videoDone = False
+        names = " + ".join(["Robo %d (Phase %d)" % (self.robo(r), self.robo(r)) for r in group]
+                           + ["TV %s (Phase %d)" % (tv.id, tv.phase) for tv in tvs]) or "nobody"
+        self.note("Cycle %d, step %d: %s; the others: %s Dance" % (
+            self.cycle, self.step + 1, names, DANCE_NAME[self.dance]))
+
+    def sync_step(self):
+        if self.synced:
+            return
+        act = [self.robots[i] for i in self.active]
+        down = [r for r in act if r.mode == "video"]
+        lowering = [r for r in act if r.mode == "lower"]
+        if (down and (not lowering or self.time - self.step_at > self.sc["readyTimeoutSeconds"])) or not (
+                down or lowering):
+            for tv in self.step_tvs():
+                if tv.state == "hold":
+                    tv.state = "play"
+                    tv.videoT = 0.0
+                    tv.playId += 1
+                    self.note("TV %s: Phase %d video starts%s" % (tv.id, tv.phase, " together with " + " + ".join(
+                        "Phase %d" % self.robo(r) for r in down) if down else ""))
+        if down and (not lowering or self.time - self.step_at > self.sc["readyTimeoutSeconds"]):
+            self.synced = True
+            for r in down:
+                self.play(r)
+            if lowering:
+                self.fault(None, "%s not down in time: its video starts when it is down" % ", ".join(
+                    self.label(r) for r in lowering), level="warning")
+            elif len(down) > 1:
+                self.note("Paired phase videos start together: %s" % " + ".join(
+                    "Phase %d" % self.robo(r) for r in down))
+        elif not down and not lowering:
+            self.synced = True
+
+    def end_step(self):
+        st = self.sc["steps"]
+        dropped = [self.robots[i] for i in self.active if self.robots[i].mode == "out"]
+        self.note("Cycle %d, step %d complete" % (self.cycle, self.step + 1))
+        self.active = []
+        self.skipped = []
+        for tv in self.tvs.values():
+            tv.state = "idle"
+        cycle_over = self.step >= len(st) - 1
+        if self.step >= len(st) - 1:
+            self.done_cycles += 1
+            self.mode_cycles += 1
+            self.note("Cycle %d complete (%s Dance)" % (self.cycle, DANCE_NAME[self.dance]))
+            if self.mode_cycles >= self.sc["cyclesPerDance"]:
+                old, self.dance = self.dance, other_dance(self.dance)
+                self.mode_cycles = 0
+                self.note("Dance mode: %s -> %s after %d complete cycle%s" % (
+                    DANCE_NAME[old], DANCE_NAME[self.dance], self.sc["cyclesPerDance"],
+                    "" if self.sc["cyclesPerDance"] == 1 else "s"))
+            self.cycle += 1
+            self.step = 0
+        else:
+            self.step += 1
+        self.stage = "wait" if cycle_over and self.sc["runMode"] == "trigger" else "gate"
+        if self.stage == "wait":
+            self.note("Waiting for the Start cycle signal (the robots dance the %s Dance)" % DANCE_NAME[self.dance])
+        self.gate_at = self.time
+        self.gate_ok = False
+        self.wait_from = None
+        if dropped and self.sc["faultPolicy"] == "pause" and self.state == "running":
+            self.state = "fault-hold"
+            self.fault(None, "%s left the sequence during its presentation: paused until the operator resumes"
+                       % ", ".join(self.label(r) for r in dropped))
+        if self.pause_req and self.state == "running":
+            self.state = "paused"
+            self.note("Sequence paused safely before step %d (the robots keep dancing)" % (self.step + 1))
+        self.pause_req = False
+
+    def monitors(self):
+        """every change of what a monitor shows goes into the log"""
+        for r in self.robots:
+            if self.role(r) is None:
+                continue
+            s = self.screen_state(r)
+            key = (s["mode"], s.get("video"), s.get("company"), s.get("phase") if s["mode"] == "VIDEO" else None)
+            if key != r.shown:
+                r.shown = key
+                text = {"VIDEO": "Phase %s video (%s)" % (s.get("phase"), s.get("video")),
+                        "LOGO": "%s logo" % DANCE_NAME.get(s.get("company"), "?")}.get(s["mode"], s.get("state", "idle"))
+                to_file("%s.000 monitor %s: %s" % (time.strftime("%H:%M:%S"), r.id, text))
+
+    # ---------------------------------------------------------------- operator commands
+    def start(self, why="Start pressed"):
+        if self.state == "estop":
+            return "Emergency stop: reset the sequence first"
+        if self.state != "idle":
+            return "The sequence is already %s" % self.state
+        if any(r.maint == "phase" and r.mode in ("lower", "video", "raise") for r in self.robots):
+            return "A maintenance phase test is still running"
+        for r in self.robots:
+            r.maint = None
+        self.state = "running"
+        self.stage = "wait" if self.sc["runMode"] == "trigger" else "gate"
+        self.gate_at = self.time
+        self.gate_ok = False
+        self.wait_from = None
+        self.pause_req = False
+        self.trigger_pending = False
+        self.started_at = time.time()
+        self.note("Sequence started (%s): cycle %d, step %d, %s Dance, %d cycle%s per dance" % (
+            why, self.cycle, self.step + 1, DANCE_NAME[self.dance], self.sc["cyclesPerDance"],
+            "" if self.sc["cyclesPerDance"] == 1 else "s"))
+        return None
+
+    def pause(self):
+        if self.state != "running":
+            return "The sequence is not running"
+        if self.stage in ("gate", "wait"):
+            self.state = "paused"
+            self.note("Sequence paused before step %d (the robots keep dancing)" % (self.step + 1))
+        else:
+            self.pause_req = True
+            self.note("Pause: the current step finishes first")
+        return None
+
+    def resume(self):
+        if self.state not in ("paused", "fault-hold"):
+            return "The sequence is not paused"
+        self.state = "running"
+        self.pause_req = False
+        self.wait_from = None
+        self.note("Sequence resumed at cycle %d, step %d" % (self.cycle, self.step + 1))
+        return None
+
+    def stop(self):
+        if self.state in ("idle", "estop"):
+            return "The sequence is not running"
+        self.pause_req = False
+        self.trigger_pending = False
+        if self.stage in ("gate", "wait"):
+            self.state = "idle"
+            self.note("Sequence stopped: the robots finish their dance at Steady")
+        else:
+            self.state = "stopping"
+            self.note("Stop: the current step finishes, then the robots go to Steady")
+        return None
+
+    def reset_sequence(self):
+        """back to cycle 1, step 1, the starting dance. After an emergency stop: only once it is released"""
+        if self.state == "estop" and any(r.estop is True for r in self.robots):
+            return "The emergency stop is still active"
+        if self.state not in ("idle", "paused", "fault-hold", "estop"):
+            return "Stop or pause the sequence first"
+        if self.stage == "step" and any(self.robots[i].mode in ("lower", "video", "raise") for i in self.active):
+            return "Wait until the robots are back from the cabin"
+        was_estop = self.state == "estop"
+        self.state = "idle"
+        self.estop_on = False
+        self.stage = "gate"
+        self.step = 0
+        self.cycle = 1
+        self.done_cycles = 0
+        self.mode_cycles = 0
+        self.dance = self.sc["startDance"]
+        self.active = []
+        self.skipped = []
+        self.pause_req = False
+        self.wait_from = None
+        self.trigger_pending = False
+        for tv in self.tvs.values():
+            tv.state = "idle"
+        self.note("Sequence reset: cycle 1, step 1, %s Dance%s" % (
+            DANCE_NAME[self.dance], " (after the emergency stop: robots go to Steady first)" if was_estop else ""))
+        return None
+
+    def trigger(self, source="Run one cycle pressed"):
+        """the one Start cycle signal: run one full cycle (all phases) with nothing more from anyone. While idle it
+        also starts the sequence (runMode "trigger"); during a cycle it is ignored"""
+        if self.time - self.last_trigger < 2.0:
+            return "ignored: a second trigger within 2 s"
+        if self.stopped or self.state == "estop":
+            self.note("%s ignored: the robots are stopped / emergency stop" % source)
+            return "The robots are stopped (Stop all or emergency stop)"
+        if self.sc["runMode"] != "trigger":
+            return "Run mode is continuous: the cycles run by themselves"
+        if self.state == "idle":
+            err = self.start(source)
+            if err:
+                return err
+        if self.state != "running" or self.stage != "wait":
+            self.note("%s ignored: cycle %d is %s" % (source, self.cycle, "running" if self.state == "running"
+                                                      else self.state))
+            return "A cycle is already running" if self.state == "running" else "The sequence is %s" % self.state
+        self.last_trigger = self.time
+        self.triggers += 1
+        self.trigger_pending = True
+        self.note("%s: cycle %d will run" % (source, self.cycle))
+        return None
+
+    def visitors_moved(self):
+        if self.stage != "gate" or self.state not in ("running", "paused"):
+            return "No visitor move is awaited now"
+        self.gate_ok = True
+        self.note("Operator: visitors have moved to their next section")
+        return None
+
+    def maintenance(self, rid, op):
+        """test one robot's operation by hand: only while the sequence is idle (never against the automatic run)"""
+        r = self.robot(rid) if isinstance(rid, str) else None
+        if not r or self.role(r) is None:
+            return "unknown robot"
+        if self.state != "idle":
+            return "Maintenance tests only while the sequence is stopped (idle)"
+        if op not in ("phase", "nebula", "effica", "steady"):
+            return "unknown operation"
+        if not self.ok(r) or self.busy(r) or r.mode not in ("hold", "dance"):
+            return "%s is not ready (%s)" % (self.label(r), self.why_waiting(r))
+        if op == "phase":
+            if self.role(r) != "robo":
+                return "%s has no phase video" % r.id
+            r.maint = "phase"
+            r.mode = "lower"
+            self.cmd(r, "PARK")
+            self.cmd(r, "LOWER")
+            r.dance = None
+        elif op == "steady":
+            r.maint = None
+            if r.mode == "dance":
+                self.set_dance(r, None)
+        else:
+            r.maint = op
+            if r.mode != "dance" or r.dance != op:
+                self.set_dance(r, op)
+        self.note("Maintenance test: %s -> %s" % (self.label(r), op))
+        return None
+
+    def reset(self):
+        """after the robot panel's Stop all / Go home and Start again: every robot starts afresh; the sequence waits
+        for the operator's Start (it never restarts robot moves by itself)"""
+        for r in self.robots:
+            r.online = False
+            r.mode = "out"
+            r.pending = []
+            r.targets = []
+            r.dance = r.want = None
+            r.playing = False
+            r.maint = None
+            r.why = None
+        if self.state != "estop" or not any(r.estop is True for r in self.robots):
+            self.state = "idle"
+            self.estop_on = False
+        self.stage = "gate"
+        self.active = []
+        self.skipped = []
+        self.pause_req = False
+        self.wait_from = None
+        self.trigger_pending = False
+        for tv in self.tvs.values():
+            tv.state = "idle"
+        self.t0 = self.time
+
+    # ---------------------------------------------------------------- outputs
+    def screen_state(self, r):
+        k = self.robo(r)
+        s = {"mode": "IDLE", "balls": [], "glow": None, "word": None, "robo": k, "phase": k}
+        if k and r.mode in ("lower", "video"):
+            playing = r.mode == "video" and r.playing
+            s.update(mode="VIDEO", video="play" if playing else "hold", src=self.media_src(k),
+                     vt=round(r.videoT, 3) if playing else 0.0, play=r.playId, len=self.sc["phaseSeconds"])
+        elif r.mode == "dance" and r.dance:
+            s.update(mode="LOGO", company=r.dance, logo=self.sc["media"]["logos"].get(r.dance) or "")
+        elif r.mode == "out":
+            s["state"] = "fault" if (r.why and r.why != "emergency stop") else ("estop" if r.why else "offline")
+        elif r.mode in ("switch", "raise", "starting", "lower"):
+            s["state"] = "transition"
+        else:
+            s["state"] = "standby"
+        return s
+
+    def tv_state(self, tv):
+        s = {"mode": "IDLE", "balls": [], "glow": None, "word": None, "robo": None, "phase": tv.phase,
+             "state": "standby", "tv": True}
+        if tv.state in ("hold", "play"):
+            s.update(mode="VIDEO", video="play" if tv.state == "play" else "hold", src=self.media_src(tv.phase),
+                     vt=round(tv.videoT, 3) if tv.state == "play" else 0.0, play=tv.playId, len=self.sc["phaseSeconds"])
+        return s
+
+    def frame(self):
+        out = {r.id: self.screen_state(r) for r in self.robots}
+        for tv in self.tvs.values():
+            out[tv.id] = self.tv_state(tv)
+        return {"t": round(self.time, 4), "show": "sequence", "geo": {"w": SCREEN_W, "h": SCREEN_H, "r": BALL_R},
+                "screens": out, "dance": self.dance, "tol": self.sc["syncToleranceSeconds"]}
+
+    def operation(self, r):
+        k = self.robo(r)
+        if r.mode in ("lower", "video", "raise") and k:
+            return 1, {"lower": "Operation 1: going down into the cabin", "raise": "Operation 1: coming back up",
+                       "video": "Operation 1: Phase %d video %s" % (k, "playing" if r.playing else "waiting for its pair")
+                       }[r.mode]
+        if r.mode == "dance" and r.dance:
+            return (2 if r.dance == "nebula" else 3), "Operation %d: %s Dance" % (
+                2 if r.dance == "nebula" else 3, DANCE_NAME[r.dance])
+        if r.mode == "switch":
+            return None, "Transition: %s" % ("to the %s Dance" % DANCE_NAME[r.want] if r.want else "to Steady")
+        return None, {"out": "Out: %s" % (r.why or "not connected"), "starting": "Going to Steady",
+                      "hold": "At Steady (no dance)"}.get(r.mode, r.mode)
+
+    def monitor_text(self, s):
+        if s["mode"] == "VIDEO":
+            return "Phase %d video%s" % (s["phase"], "" if s["video"] == "play" else " (first frame, waiting)")
+        if s["mode"] == "LOGO":
+            return "%s logo" % DANCE_NAME[s["company"]]
+        return {"fault": "Fault screen", "estop": "Emergency stop screen", "offline": "Offline screen",
+                "transition": "Transition (neutral)", "standby": "Standby (neutral)"}.get(s.get("state"), "Neutral")
+
+    def next_dance(self):
+        return other_dance(self.dance) if self.mode_cycles + 1 >= self.sc["cyclesPerDance"] else self.dance
+
+    def batches(self):
+        """two visitor batches, three sections apart: the incoming batch (number = cycle) in sections 1..3 and the
+        previous batch in sections 4..5, then out"""
+        st = self.sc["steps"]
+        n = max([k for g in st for k in g] or [len(self.sc["robots"])])
+        sec_in = self.step + 1
+        sec_prev = self.step + 1 + len(st)
+        prev = ({"batch": self.cycle - 1, "section": sec_prev if sec_prev <= n else "exit"}
+                if self.cycle > 1 else None)
+        # the two customers move in lockstep: the one in Phase k may go on only when the other has reached Phase k+3
+        lock = ("Batch %d stays in Phase %d until batch %d has reached Phase %d" % (
+            self.cycle, sec_in, self.cycle - 1, sec_prev) if prev and prev["section"] != "exit" else None)
+        return {"incoming": {"batch": self.cycle, "section": sec_in}, "previous": prev, "lastSection": n,
+                "lock": lock, "moving": self.stage == "gate" and self.state in ("running", "paused", "stopping")}
+
+    def status(self):
+        sc = self.sc
+        gate_left = max(0.0, sc["visitorMoveSeconds"] - (self.time - self.gate_at)) if self.stage == "gate" else 0.0
+        cards = []
+        for r in self.robots:
+            role = self.role(r)
+            if role is None:
+                continue
+            s = self.screen_state(r)
+            code, text = self.operation(r)
+            cards.append({
+                "id": r.id, "robo": self.robo(r), "role": role, "phase": self.robo(r), "mode": r.mode,
+                "operation": code, "operationText": text, "dance": r.dance, "want": r.want,
+                "monitor": self.monitor_text(s), "screen": s, "online": r.online, "ready": self.ok(r),
+                "fault": r.fault, "why": r.why if r.mode == "out" else None, "estop": r.estop,
+                "transition": list(r.pending), "screens": self.screens.get(r.id, 0),
+                "videoT": round(r.videoT, 1) if r.mode == "video" else None,
+                "videoLimit": round(self.phase_limit(r), 1) if role == "robo" else None,
+                "playing": r.playing, "maint": r.maint, "missing": self.missing(r), "danceSignals": self.dance_numbers(r),
+                "media": self.media_src(self.robo(r)) if role == "robo" else None,
+            })
+        wired = []
+        for r in self.robots:
+            c = self.cfg["robots"].get(r.id) or {}
+            if c.get("protocol") == "as" and not c.get("pretend") and io_map(self.cfg, r.id)["estop"] is not None:
+                wired.append(r.id)
+        state = "stopping" if self.state == "stopping" else self.state
+        seq = {
+            "state": state, "stage": self.stage, "step": self.step + 1, "steps": sc["steps"], "cycle": self.cycle,
+            "doneCycles": self.done_cycles, "modeCycles": self.mode_cycles, "cyclesPerDance": sc["cyclesPerDance"],
+            "cyclesLeft": sc["cyclesPerDance"] - self.mode_cycles, "dance": self.dance, "nextDance": self.next_dance(),
+            "pauseRequested": self.pause_req,
+            "active": [self.robots[i].id for i in self.active], "skipped": [self.robots[i].id for i in self.skipped],
+            "gate": {"kind": sc["visitorGate"], "seconds": sc["visitorMoveSeconds"], "left": round(gate_left, 1),
+                     "operatorOk": self.gate_ok,
+                     "waitingOperator": self.stage == "gate" and sc["visitorGate"] == "operator" and not self.gate_ok,
+                     "waitingRobots": [r.id for r in self.step_robots() if not self.ready_for_step(r)]
+                     if self.stage == "gate" and self.wait_from is not None else []},
+            "batches": self.batches(),
+            "runMode": sc["runMode"], "waitingTrigger": self.stage == "wait" and self.state == "running",
+            "triggerPending": self.trigger_pending, "triggers": self.triggers,
+            "triggerWired": [r.id for r in self.robots if (self.cfg["robots"].get(r.id) or {}).get("protocol") == "as"
+                             and not (self.cfg["robots"].get(r.id) or {}).get("pretend")
+                             and io_map(self.cfg, r.id)["cycleStart"] is not None],
+            "tvs": [{"id": tv.id, "phase": tv.phase, "state": tv.state, "screens": self.screens.get(tv.id, 0),
+                     "videoT": round(tv.videoT, 1) if tv.state == "play" else None,
+                     "videoLimit": round(self.tv_limit(tv), 1), "media": self.media_src(tv.phase)}
+                    for tv in self.tvs.values()],
+            "estop": {"on": self.estop_on, "active": [r.id for r in self.robots if r.estop is True], "wired": wired},
+            "faults": self.faults[:60], "unacked": sum(1 for f in self.faults if not f["ack"]),
+            "settings": sc, "robots": cards, "stopped": self.stopped,
+        }
+        return {
+            "time": round(self.time, 1), "started": self.state not in ("idle", "estop"), "dir": "", "show": "sequence",
+            "stopped": self.stopped, "logo": self.logo_word(), "ball": "-", "steadyRobot": self.cfg.get("steadyRobot"),
+            "robots": [{"id": r.id, "mode": r.mode, "online": r.online, "fault": r.fault, "waiting": False,
+                        "steady": self.steady(r), "screens": self.screens.get(r.id, 0), "angle": 0.0,
+                        "moves": list(r.pending), "down": r.sigDown, "up": r.sigUp, "blocked": None}
+                       for r in self.robots],
+            "stats": dict(self.stats, cycles=self.done_cycles),
+            "log": [{"t": round(t, 1), "msg": m} for t, m in self.log[:60]],
+            "sequence": seq,
+        }
+
+
+VISITOR_DEFAULTS = {"danceSeconds": 0.0, "startDance": "nebula", "videoTimeoutSeconds": 120.0}
+
+
+def visitor_settings(cfg):
+    """settings.json "visitor": the visitor flow's own options, checked and completed with the defaults"""
+    src = cfg.get("visitor") if isinstance(cfg.get("visitor"), dict) else {}
+    out = dict(VISITOR_DEFAULTS)
+    for k in ("danceSeconds", "videoTimeoutSeconds"):
+        v = src.get(k)
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and (5 <= v <= 3600 or (k == "danceSeconds" and v == 0)):
+            out[k] = float(v)
+    if src.get("startDance") in DANCE_KEYS_SHORT:
+        out["startDance"] = src["startDance"]
+    return out
+
+
+DANCE_KEYS_SHORT = ("nebula", "effica")
+
+
+class VisitorShow(Sequencer):
+    """
+    The visitor flow (settings.json "showMode": "visitor"): each visitor walks the booth on their own clock.
+
+    The app's backend owns the visitors: Phase 0 on TV 1, then Phase 1 on M2's monitor ... Phase 5 on M6's, Phase 6 on
+    TV 2, with the lock "Phase k only when the visitor ahead has reached Phase k+3". When a visitor reaches a robot's
+    station the backend asks for that robot (present): it stops dancing (PARK: every dance signal off), goes into the
+    cabin (LOWER: Cabin call on) and reports "down" when its Start video signal comes on. The visitor's phase plays
+    from that moment (the backend's clock, 27 s); then the backend says video-done and the robot comes back up (RAISE:
+    Cabin call off) and dances again.
+
+    Every robot not presenting (and the steady robot M1, which never comes down) dances, with that company's logo on
+    its monitor. One cycle = one visitor through every phase: the robots do the Nebula Dance during the first cycle;
+    when the backend reports the visitor has finished Phase 6 (visitor-done) they change over to the EFFICA Dance for
+    the next cycle, then Nebula again, alternately. (The signal numbers are in the IO map, settings asIo.signals.
+    "visitor.danceSeconds" > 0 changes over on a timer as well.) A robot changes dance only when it is free (never
+    while it presents).
+    """
+
+    def __init__(self, cfg, send, log=None, event=None):
+        super().__init__(cfg, send, log=log, event=event)
+        self.vs = visitor_settings(cfg)
+        self.tvs = {}                       # Phase 0 and Phase 6 (TV 1 / TV 2) belong to the app, not to the robots
+        self.state = "running"              # the dance runs from the start; robots join it as they connect
+        self.dance = self.vs["startDance"]
+        self.dance_at = 0.0
+        self.reported = {}
+        self.sync_at = None                 # resync: every dancer waits at Steady, then all start together
+        for r in self.robots:
+            r.req = False                   # the backend asked for this robot; it goes down once its move is done
+            r.up_req = False                # the backend said the phase is over; it comes up once it is down
+
+    def reload(self):
+        super().reload()
+        self.vs = visitor_settings(self.cfg)
+        self.tvs = {}
+
+    # ---------------------------------------------------------------- the app's backend
+    def position(self, r):
+        if r.mode == "lower" or r.req:
+            return "lowering"
+        return {"video": "down", "raise": "raising", "out": "out"}.get(r.mode, "up")
+
+    def moved(self, r):
+        self.report()
+
+    def report(self):
+        """tell the backend every monitor whose position changed"""
+        for r in self.robots:
+            pos = self.position(r)
+            if self.reported.get(r.id) != pos:
+                self.reported[r.id] = pos
+                self.event_out(r.id, pos)
+
+    def present(self, rid):
+        r = self.robot(rid) if isinstance(rid, str) else None
+        if not r:
+            return {"ok": False, "reason": "unknown cabinet"}
+        if self.role(r) != "robo":
+            return {"ok": False, "reason": "%s never comes down (it only dances)" % rid}
+        if self.stopped:
+            return {"ok": False, "reason": "the robots are stopped"}
+        if self.state == "estop":
+            return {"ok": False, "reason": "emergency stop"}
+        if r.mode in ("lower", "video") or r.req:
+            return {"ok": True, "reason": "already coming down"}
+        if r.mode == "raise":
+            return {"ok": False, "reason": "monitor is going back up"}
+        if r.mode == "out" or not self.ok(r):
+            return {"ok": False, "reason": self.not_ok_why(r) if r.mode != "out" else (r.why or "not connected")}
+        r.req = True
+        r.up_req = False
+        self.stats["presents"] += 1
+        self.note("%s: the visitor is at Phase %s, called into the cabin" % (self.label(r), self.robo(r)))
+        self.go_down_when_free(r)
+        self.report()
+        return {"ok": True}
+
+    def go_down_when_free(self, r):
+        if not r.req or self.busy(r) or r.mode not in ("hold", "dance", "switch", "starting"):
+            return
+        r.req = False
+        r.mode = "lower"
+        r.dance = r.want = None
+        r.playing = False
+        self.cmd(r, "PARK")                 # the dance stops at Steady first
+        self.cmd(r, "LOWER")                # then Cabin call: READY when Start video comes on
+
+    def video_done(self, rid, timed=False):
+        r = self.robot(rid) if isinstance(rid, str) else None
+        if not r:
+            return False
+        if r.req:
+            r.req = False                   # the visitor left before the robot even started down
+            self.report()
+            return True
+        if r.mode in ("lower", "video"):
+            r.up_req = True
+            self.raise_when_down(r)
+            return True
+        return False
+
+    def raise_when_down(self, r):
+        if r.mode == "video" and r.up_req and not self.busy(r):
+            r.up_req = False
+            r.playing = False
+            r.mode = "raise"
+            self.cmd(r, "RAISE")            # Cabin call off: the robot comes back up
+            self.note("%s: Phase %s over, coming back up" % (self.label(r), self.robo(r)))
+
+    def screen_video_done(self, rid, play):
+        return False                        # the backend's clock ends the phase, not the monitor
+
+    def change_dance(self, why):
+        self.dance_at = self.time
+        self.dance = other_dance(self.dance)
+        self.done_cycles += 1
+        self.note("Dance mode (%s): %s Dance with the %s logo" % (why, DANCE_NAME[self.dance], DANCE_NAME[self.dance]))
+
+    def resync(self):
+        """every free robot stops its dance at Steady; once all are there (or after 20 s) they start together"""
+        self.sync_at = self.time
+        for r in self.robots:
+            if r.mode == "dance" and not r.req and not self.busy(r):
+                self.set_dance(r, None)
+        self.note("Resync: every robot to Steady, then the %s Dance starts on all of them at once" % DANCE_NAME[self.dance])
+        return None
+
+    def sync_ready(self):
+        """during a resync: True once no free dancer is still dancing or on its way to Steady"""
+        if self.sync_at is None:
+            return True
+        free = [r for r in self.robots if self.role(r) is not None and not r.maint and not r.req
+                and r.mode not in ("out", "lower", "video", "raise")]
+        if self.time - self.sync_at < 20.0 and any(self.busy(r) or r.mode != "hold" for r in free):
+            return False
+        self.sync_at = None
+        self.note("Resync: %d robots start the %s Dance together" % (len(free), DANCE_NAME[self.dance]))
+        return True
+
+    def visitor_done(self):
+        """the backend: a visitor finished every phase. The next cycle uses the other company's dance"""
+        if self.state != "estop":
+            self.change_dance("visitor finished all phases")
+
+    # ---------------------------------------------------------------- reactions
+    def on_ready(self, r, name):
+        was = r.mode
+        super().on_ready(r, name)
+        if was == "lower" and r.mode == "video":
+            r.playing = True
+            r.videoT = 0.0
+            self.note("%s: in the cabin, the visitor's Phase %s plays" % (self.label(r), self.robo(r)))
+            self.raise_when_down(r)
+        self.report()
+
+    def drop(self, r, why):
+        r.req = r.up_req = False
+        super().drop(r, why)
+        self.report()
+
+    def check_estop(self):
+        super().check_estop()
+        self.report()
+
+    # ---------------------------------------------------------------- the clock
+    def wanted_dance(self):
+        return None if self.state == "estop" else self.dance
+
+    def tick(self, dt):
+        self.time += dt
+        if self.stopped:
+            return
+        self.health()
+        if self.state == "estop":
+            self.report()
+            return
+        if self.vs["danceSeconds"] > 0 and self.time - self.dance_at >= self.vs["danceSeconds"]:
+            self.change_dance("timer")
+        for r in self.robots:
+            self.go_down_when_free(r)
+            if r.mode == "video":
+                r.videoT += dt
+                self.raise_when_down(r)
+                if r.mode == "video" and r.videoT >= self.vs["videoTimeoutSeconds"]:
+                    self.fault(self.label(r), "the app never ended Phase %s (limit %s s): coming back up"
+                               % (self.robo(r), num_text(self.vs["videoTimeoutSeconds"])), level="warning")
+                    r.up_req = True
+                    self.raise_when_down(r)
+        self.targets()
+        self.monitors()
+        self.report()
+
+    def targets(self):
+        if not self.sync_ready():
+            return                          # a resync: nobody starts until every dancer is at Steady
+        for r in self.robots:
+            if r.req:
+                continue                    # called into the cabin: no dance change now
+            if self.role(r) is None or r.maint or self.busy(r) or r.mode not in ("hold", "dance"):
+                continue
+            if r.mode == "hold" or r.dance != self.dance:
+                self.set_dance(r, self.dance)
+
+    # ---------------------------------------------------------------- operator commands (the sequence's are not used)
+    def start(self, why="Start pressed"):
+        return "The visitor flow runs by itself (showMode visitor)"
+
+    def trigger(self, source="dashboard"):
+        return "The visitor flow has no start signal: the app calls each robot for its visitor"
+
+    def reset_sequence(self):
+        if any(r.estop is True for r in self.robots):
+            return "The emergency stop is still active"
+        self.state = "running"
+        self.estop_on = False
+        self.note("Visitor flow reset: the robots dance again")
+        return None
+
+    def reset(self):
+        super().reset()
+        self.state = "running" if self.state != "estop" else self.state
+        for r in self.robots:
+            r.req = r.up_req = False
+        self.report()
+
+    # ---------------------------------------------------------------- outputs
+    def screen_state(self, r):
+        k = self.robo(r)
+        if k and r.mode in ("lower", "video"):
+            # the visitor's own phase, played by the app's display page (held on its first frame until "down")
+            return {"mode": "VIDEO", "app": True, "balls": [], "glow": None, "word": None, "robo": k, "phase": k,
+                    "video": "play" if r.mode == "video" else "hold"}
+        return super().screen_state(r)
+
+    def frame(self):
+        f = super().frame()
+        f["show"] = "visitor"
+        return f
+
+    def operation(self, r):
+        k = self.robo(r)
+        if r.req:
+            return 1, "Called for the visitor (Phase %s): stopping the dance" % k
+        if r.mode == "video" and k:
+            return 1, "In the cabin: the visitor's Phase %d plays (%s s)" % (k, num_text(round(r.videoT)))
+        return super().operation(r)
+
+    def status(self):
+        out = super().status()
+        out["show"] = "visitor"
+        out["visitor"] = {"dance": self.dance, "cycles": self.done_cycles,
+                          "nextDanceIn": round(max(0.0, self.vs["danceSeconds"] - (self.time - self.dance_at)), 1)
+                          if self.vs["danceSeconds"] > 0 else None,
+                          "settings": self.vs, "robots": out["sequence"]["robots"], "estop": out["sequence"]["estop"],
+                          "faults": out["sequence"]["faults"]}
+        return out
+
+
+# ======================================================================
 # WebSocket (the screens, the control panel and the app's backend) -- standard library only
 # ======================================================================
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
@@ -2598,10 +3950,7 @@ class ShowController:
         self.phone_info = None
         self.server = None
         self.journal = SignalJournal()
-        self.brain = Brain(self.cfg, send=self._to_robot, log=log,
-                           # a monitor's position changed: the app's backend starts the visitor's film once it is down
-                           event=lambda rid, pos: self.to_backends({"type": "robot", "screen": rid, "pos": pos}))
-        self.brain.on_drop = self._robot_dropped
+        self.brain = self.make_brain()
         self.pretend = PretendRobots(self.cfg, self._from_robot)
         self.stopped = False
         self.home = False                   # Go home (robot panel): every robot is held at its home position
@@ -2613,6 +3962,157 @@ class ShowController:
             self.cfg["panelPin"] = "%04d" % secrets.randbelow(10000)
             save_settings(self.settings_path, self.cfg)
         self.refresh_blocked()
+
+    # ------------------------------------------------------------------ the show: ball game or five-robot sequence
+    def show_mode(self):
+        m = self.cfg.get("showMode")
+        return m if m in SHOW_MODES else "ballgame"
+
+    def make_brain(self):
+        """settings.json "showMode": "ballgame" (the tunnel ball game, Brain) or "sequence" (the five-robot sequence)"""
+        cls = {"sequence": Sequencer, "visitor": VisitorShow}.get(self.show_mode(), Brain)
+        b = cls(self.cfg, send=self._to_robot, log=log,
+                # a monitor's position changed: the app's backend starts the visitor's film once it is down
+                event=lambda rid, pos: self.to_backends({"type": "robot", "screen": rid, "pos": pos}))
+        b.on_drop = self._robot_dropped
+        if isinstance(b, Sequencer):
+            b.on_halt = self._halt_moves
+        return b
+
+    def _halt_moves(self):
+        """the emergency stop: every move under way or waiting at the robots is dropped, every command signal off"""
+        for link in self.links.values():
+            if isinstance(link, AsRobotLink):
+                link.halt()
+        for b in self.pretend.bots.values():
+            b.queue = []
+            b.cur = None
+
+    def set_show_mode(self, mode):
+        """switch between the ball game and the five-robot sequence: the robots are connected afresh and wait at
+        Steady (the sequence then waits for its Start)"""
+        if mode not in SHOW_MODES:
+            raise ValueError("unknown show mode")
+        if mode == self.show_mode():
+            return
+        self.cfg["showMode"] = mode
+        save_settings(self.settings_path, self.cfg)
+        old = self.brain
+        self._halt_moves()
+        self.brain = self.make_brain()
+        self.brain.screens = dict(old.screens)
+        self.brain.stopped = self.stopped
+        self.refresh_blocked()
+        self.backends_changed()
+        log("Show mode: %s" % {"sequence": "five-robot sequence", "visitor": "visitor flow (robots dance, come down per visitor)"}.get(mode, "tunnel ball game"))
+        self.to_backends({"type": "robots", "positions": self.brain.positions()})
+        for rid in list(self.cfg["robots"]):
+            self.disconnect(rid)
+            self.connect(rid)
+
+    def sequence_action(self, m):
+        """the sequence dashboard's buttons; returns an error text or None"""
+        seq = self.brain
+        if isinstance(seq, VisitorShow):
+            if m.get("action") == "reset":
+                return seq.reset_sequence()
+            if m.get("action") == "resync":
+                return seq.resync()
+            if m.get("action") == "ack":
+                seq.ack(m.get("id"))
+                return None
+            return "The visitor flow runs by itself: the app calls each robot for its visitor"
+        if not isinstance(seq, Sequencer):
+            return "The five-robot sequence is not the show now (switch the show mode first)"
+        a = m.get("action")
+        if a == "start":
+            return seq.start()
+        if a == "pause":
+            return seq.pause()
+        if a == "resume":
+            return seq.resume()
+        if a == "stop":
+            return seq.stop()
+        if a == "reset":
+            return seq.reset_sequence()
+        if a == "gate":
+            return seq.visitors_moved()
+        if a == "trigger":
+            return seq.trigger("Run one cycle pressed (dashboard)")
+        if a == "ack":
+            seq.ack(whole(m.get("id")))
+            return None
+        if a == "maint":
+            return seq.maintenance(m.get("robot"), m.get("op"))
+        if a == "config":
+            cur = dict(self.cfg.get("sequence") or {})
+            inp = m.get("settings") if isinstance(m.get("settings"), dict) else {}
+            errors = []
+            if "cyclesPerDance" in inp:
+                n = whole(inp["cyclesPerDance"])
+                if n is None or not 1 <= n <= 20:
+                    errors.append("cycles per dance must be a whole number from 1 to 20")
+                cur["cyclesPerDance"] = n
+            if "startDance" in inp:
+                if inp["startDance"] not in DANCES:
+                    errors.append("the starting dance is nebula or effica")
+                cur["startDance"] = inp["startDance"]
+            if "visitorGate" in inp:
+                if inp["visitorGate"] not in ("timer", "operator"):
+                    errors.append("the visitor gate is timer or operator")
+                cur["visitorGate"] = inp["visitorGate"]
+            if "runMode" in inp:
+                if inp["runMode"] not in ("trigger", "continuous"):
+                    errors.append("the run mode is trigger or continuous")
+                cur["runMode"] = inp["runMode"]
+            if "faultPolicy" in inp:
+                if inp["faultPolicy"] not in ("skip", "pause"):
+                    errors.append("the fault policy is skip or pause")
+                cur["faultPolicy"] = inp["faultPolicy"]
+            for key, lo, hi in (("visitorMoveSeconds", 0, 600), ("phaseSeconds", 1, 1800),
+                                ("readyTimeoutSeconds", 5, 600)):
+                if key in inp:
+                    v = parse_float(inp[key])
+                    if not finite(v) or not lo <= v <= hi:
+                        errors.append("%s must be from %s to %s" % (key, lo, hi))
+                    cur[key] = v
+            if "autoStart" in inp:
+                cur["autoStart"] = bool(inp["autoStart"])
+            if isinstance(inp.get("media"), dict):
+                media = dict(cur.get("media") or {})
+                im = inp["media"]
+                if isinstance(im.get("phaseVideos"), dict):
+                    vids = dict(media.get("phaseVideos") or {})
+                    for k, v in im["phaseVideos"].items():
+                        if str(v or "").strip() and not media_path(v):
+                            errors.append("Phase %s video: an app path (/sequence/phase-1.mp4) or a web address" % k)
+                        vids[str(k)] = media_path(v)
+                    media["phaseVideos"] = vids
+                if isinstance(im.get("logos"), dict):
+                    logos = dict(media.get("logos") or {})
+                    for d in DANCES:
+                        if d in im["logos"]:
+                            v = im["logos"][d]
+                            if str(v or "").strip() and not media_path(v):
+                                errors.append("%s logo: an app path or a web address" % DANCE_NAME[d])
+                            logos[d] = media_path(v)
+                    media["logos"] = logos
+                if "deckSector" in im:
+                    sec = str(im["deckSector"] or "").strip()
+                    if not re.fullmatch(r"[a-z0-9-]{0,40}", sec):
+                        errors.append("deck sector: lower-case letters, digits and -")
+                    media["deckSector"] = sec
+                cur["media"] = media
+            if errors:
+                return " · ".join(errors)
+            self.cfg["sequence"] = cur
+            save_settings(self.settings_path, self.cfg)
+            seq.reload()
+            if seq.state == "idle" and seq.done_cycles == 0 and seq.step == 0:
+                seq.dance = seq.sc["startDance"]      # not started yet: the first cycle uses the new starting dance
+            log("Sequence settings saved: %s" % ", ".join(sorted(inp)))
+            return None
+        return "unknown action"
 
     # ------------------------------------------------------------------ robots
     def refresh_blocked(self):
@@ -2788,6 +4288,7 @@ class ShowController:
                 "log": list(link.log)[-30:] if is_as else [],
             }
         return {
+            "showMode": self.show_mode(),
             "stopped": self.stopped,
             "home": self.home,
             "phones": self.phones_state(),
@@ -2884,6 +4385,16 @@ class ShowController:
             log("Stop command: releasing the robots and stopping")
             self.stopping = True
             return self.json(200, {"stopping": True})
+        elif p == "sequence":
+            err = self.sequence_action(b())
+            if err:
+                return self.json(400, {"errors": [err]})
+        elif p == "showmode":
+            self.set_show_mode(b().get("mode"))
+        elif p == "pretend":
+            m = b()
+            if not self.pretend.tool(m.get("robot"), m.get("action")):
+                return self.json(400, {"errors": ["not a pretend robot, or unknown action"]})
         elif p == "phones":
             self.phones_on = bool(b().get("on"))
             log("Robot panel: phone server %s" % ("started" if self.phones_on else "stopped"))
@@ -3145,7 +4656,6 @@ class ShowController:
     async def ws_session(self, ws):
         c = NS(role=None, screens=[])
         self.clients[ws] = c
-        brain = self.brain
         try:
             async for text in ws.messages():
                 try:
@@ -3155,6 +4665,7 @@ class ShowController:
                 if not isinstance(m, dict):
                     continue
                 kind = m.get("type")
+                brain = self.brain              # (replaced when the show mode changes)
                 if kind == "hello":
                     role = m.get("role")
                     if role == "screen":
@@ -3178,11 +4689,18 @@ class ShowController:
                                       **brain.present(m.get("screen"))))
                 elif kind == "video-done":
                     brain.video_done(m.get("screen"))
+                elif kind == "visitor-done" and c.role == "backend":
+                    if isinstance(brain, VisitorShow):
+                        brain.visitor_done()
+                elif kind == "seq-video-done" and c.role == "screen" and m.get("screen") in c.screens:
+                    if isinstance(brain, Sequencer):
+                        brain.screen_video_done(m.get("screen"), m.get("play"))
                 elif kind == "pretend":
                     self.pretend.tool(m.get("robot"), m.get("action"))
         except (asyncio.IncompleteReadError, ConnectionError, OSError):
             pass
         finally:
+            brain = self.brain
             self.clients.pop(ws, None)
             ws.close()
             if c.role == "screen":

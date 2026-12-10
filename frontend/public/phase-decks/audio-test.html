@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phase deck audio test</title>
+<!--
+  Plays the phase decks one after another, in a loop, with their narration - driven exactly the way the display PCs
+  drive them (embedded, the page sends the clock). Nothing in the show or the robots is touched.
+
+    /phase-decks/audio-test.html                      all 54 decks, forever
+    /phase-decks/audio-test.html?sector=agri          one sector's six phases
+    /phase-decks/audio-test.html?phase=4              Phase 4 of every sector
+    /phase-decks/audio-test.html?sector=agri&phase=2  one deck, again and again
+    &gap=2   seconds between decks (default 1.5)      &loop=0   stop after one round
+
+  Keys: Space pause / play, N next deck, P previous deck.
+  The status bar shows whether the narration is really playing (and its time), and counts every error.
+  Start it with start\Test-Deck-Audio.bat (Chrome with sound allowed), or open it and click once.
+-->
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif}
+  iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}
+  #st{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;gap:18px;align-items:center;padding:7px 14px;
+    background:rgba(20,10,18,.82);color:#eee;font:13px/1.3 Consolas,monospace}
+  #st b{color:#fff}.ok{color:#7fd69a}.bad{color:#ff8a7a}.warn{color:#ffd27a}
+  #go{position:fixed;inset:0;z-index:9;display:none;place-items:center;background:rgba(0,0,0,.6);color:#fff;font:600 26px "Segoe UI",sans-serif;cursor:pointer}
+  #go.show{display:grid}
+</style>
+</head>
+<body>
+<iframe id="f" allow="autoplay"></iframe>
+<div id="st">
+  <span id="which">…</span><span id="clock"></span><span id="aud"></span><span id="round"></span><span id="errs" class="ok">errors 0</span>
+</div>
+<div id="go">Click once to allow sound, then the loop starts</div>
+<script>
+(function () {
+  'use strict';
+  var SECTORS = ['agri', 'education', 'it-saas', 'healthcare', 'hospitality', 'logistics', 'manufacturing', 'marketing', 'agencies'];
+  var qs = new URLSearchParams(location.search);
+  var gap = qs.has('gap') ? +qs.get('gap') : 1.5;
+  var loop = qs.get('loop') !== '0';
+  var sectors = qs.get('sector') ? [qs.get('sector')] : SECTORS;
+  var phases = qs.get('phase') ? [+qs.get('phase')] : [1, 2, 3, 4, 5, 6];
+  var list = [];
+  sectors.forEach(function (s) { phases.forEach(function (p) { list.push({ s: s, p: p }); }); });
+
+  var f = document.getElementById('f');
+  var el = function (id) { return document.getElementById(id); };
+  var i = -1, round = 1, errors = 0;
+  var dur = null, t0 = 0, pausedAt = null, ready = false, loadTimer = 0;
+  var stats = { played: 0, silent: 0 };
+
+  function err(msg) {
+    errors++;
+    el('errs').textContent = 'errors ' + errors + ' · last: ' + msg;
+    el('errs').className = 'bad';
+    console.warn('[audio-test]', msg);
+  }
+
+  function open(k) {
+    i = (k + list.length) % list.length;
+    if (k >= list.length) round++;
+    var d = list[i];
+    dur = null; ready = false; pausedAt = null;
+    el('which').innerHTML = '<b>' + d.s + ' · Phase ' + d.p + '</b> (' + (i + 1) + '/' + list.length + ')';
+    el('round').textContent = 'round ' + round;
+    f.src = d.s + '/phase-' + d.p + '.html?embed=1&company=' + encodeURIComponent('Audio test');
+    clearTimeout(loadTimer);
+    loadTimer = setTimeout(function () { if (!ready) { err(d.s + ' P' + d.p + ' did not load'); next(); } }, 8000);
+  }
+  function next() {
+    if (i + 1 >= list.length && !loop) { el('which').innerHTML += ' · <b>done</b>'; dur = null; return; }
+    open(i + 1);
+  }
+
+  addEventListener('message', function (e) {
+    if (e.source !== f.contentWindow || !e.data || e.data.type !== 'nebula-deck-ready') return;
+    ready = true;
+    dur = e.data.duration;
+    t0 = performance.now();
+    stats.heard = false;
+  });
+
+  function clockT() {
+    if (dur == null) return 0;
+    var now = pausedAt != null ? pausedAt : performance.now();
+    return (now - t0) / 1000;
+  }
+
+  setInterval(function () {
+    if (dur == null) return;
+    var t = clockT();
+    var w = f.contentWindow;
+    if (w) w.postMessage({ type: 'nebula-deck', t: Math.min(t, dur), playing: pausedAt == null && t < dur, company: 'Audio test' }, location.origin);
+    // what the narration is really doing
+    var a = null;
+    try { a = w && w.__deckAudio; } catch (x) { a = null; }
+    if (a) {
+      var on = !a.paused && !a.ended;
+      if (on && a.currentTime > 0.2) stats.heard = true;
+      if (a.error) err('media error ' + a.error.code + ' on ' + list[i].s + ' P' + list[i].p);
+      el('aud').innerHTML = 'audio ' + (on ? '<span class="ok">PLAYING</span>' : t > 0.6 && t < dur - 1.2 && pausedAt == null ? '<span class="bad">SILENT</span>' : '<span class="warn">idle</span>') +
+        ' ' + a.currentTime.toFixed(1) + ' / ' + (isFinite(a.duration) ? a.duration.toFixed(1) : '?') + ' s';
+      // the browser blocked sound (no click yet): ask for one
+      if (!on && t > 1.5 && t < dur - 1.5 && pausedAt == null && !stats.heard) el('go').classList.add('show');
+    }
+    el('clock').textContent = 'deck ' + Math.min(t, dur).toFixed(1) + ' / ' + dur.toFixed(2) + ' s' + (pausedAt != null ? ' (paused)' : '');
+    if (pausedAt == null && t >= dur + gap) {
+      stats.played++;
+      if (!stats.heard) { stats.silent++; err(list[i].s + ' P' + list[i].p + ' played without sound'); }
+      next();
+    }
+  }, 200);
+
+  el('go').addEventListener('click', function () {
+    el('go').classList.remove('show');
+    open(i < 0 ? 0 : i); // restart the current deck now that sound is allowed
+  });
+  addEventListener('keydown', function (e) {
+    if (e.key === ' ') {
+      e.preventDefault();
+      if (pausedAt == null) pausedAt = performance.now();
+      else { t0 += performance.now() - pausedAt; pausedAt = null; }
+    } else if (e.key === 'n' || e.key === 'N') open(i + 1);
+    else if (e.key === 'p' || e.key === 'P') open(i - 1);
+  });
+  open(0);
+})();
+</script>
+</body>
+</html>

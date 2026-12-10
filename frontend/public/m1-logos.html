@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M1 – effica / Nebula logos</title>
+<!--
+  The steady robot M1's logo loop: effica 5 s, white 2 s, Nebula 5 s, white 2 s, round and round (14 s).
+
+  In sync: the logo shown is worked out from the clock (time mod 14 s), not from when the page was opened,
+  so every window showing this page switches at the same moment. To keep windows on different PCs together
+  the page reads the serving PC's clock (the Date header of a request back to the server) and uses that,
+  falling back to this PC's own clock if the server cannot be reached.
+
+  Options (query string):
+    ?seconds=5       how long each logo stays (default 5)
+    ?gap=2           seconds of plain white between the logos (default 2; 0 = none)
+    ?offset=0        shift the loop by this many seconds (e.g. to line it up with another screen)
+    ?bg=ffffff       background colour (default white)
+-->
+<style>
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; cursor: none;
+    background: var(--bg, #ffffff);
+  }
+  .logo {
+    position: fixed; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; transition: opacity 600ms ease;
+  }
+  .logo.on { opacity: 1; }
+  .logo img { width: 72vw; max-height: 60vh; object-fit: contain; }
+</style>
+</head>
+<body>
+  <div class="logo" id="effica"><img src="/effica-logo.svg" alt="effica automation"></div>
+  <div class="logo" id="nebula"><img src="/nebula-logo.png" alt="Nebula KnowLab"></div>
+
+<script>
+(function () {
+  const q = new URLSearchParams(location.search);
+  const show = Math.max(1, parseFloat(q.get('seconds')) || 5) * 1000; // ms each logo stays
+  const gapQ = parseFloat(q.get('gap'));
+  const gap = Math.max(0, isNaN(gapQ) ? 2 : gapQ) * 1000;              // ms of white after each logo
+  const slot = show + gap;                                              // one logo + its white
+  const shift = (parseFloat(q.get('offset')) || 0) * 1000;
+  if (q.get('bg')) document.documentElement.style.setProperty('--bg', '#' + q.get('bg').replace(/^#/, ''));
+
+  const logos = [document.getElementById('effica'), document.getElementById('nebula')];
+  let clockOffset = 0; // server time - local time, in ms
+  let shown = -1;
+
+  const now = () => Date.now() + clockOffset + shift;
+
+  function tick() {
+    const t = now();
+    const inSlot = ((t % slot) + slot) % slot;
+    // which logo, or -2 for the white gap after it
+    const i = inSlot < show ? Math.floor(t / slot) % logos.length : -2;
+    if (i !== shown) {
+      logos.forEach((el, k) => el.classList.toggle('on', k === i));
+      shown = i;
+    }
+    // wake up right at the next switch, not on a fixed interval, so drift never builds up
+    const next = inSlot < show ? show - inSlot : slot - inSlot;
+    setTimeout(tick, Math.min(next + 5, 1000));
+  }
+
+  // Read the server's clock to sub-second precision: the Date header only has whole seconds, so poll
+  // until it ticks over; the moment it changes is the start of a server second.
+  async function syncToServer() {
+    const ask = async () => {
+      const sent = Date.now();
+      const r = await fetch(location.pathname + '?clock=' + sent, { method: 'HEAD', cache: 'no-store' });
+      const back = Date.now();
+      const d = r.headers.get('Date');
+      if (!d) throw new Error('no Date header');
+      return { server: Date.parse(d), mid: (sent + back) / 2, rtt: back - sent };
+    };
+    try {
+      let prev = await ask();
+      const until = Date.now() + 2500;
+      while (Date.now() < until) {
+        await new Promise(res => setTimeout(res, 50));
+        const cur = await ask();
+        if (cur.server !== prev.server && cur.rtt < 300) {
+          clockOffset = cur.server - cur.mid; // the server second began at about the middle of this request
+          return;
+        }
+        prev = cur;
+      }
+    } catch (e) { /* no server clock: keep this PC's clock */ }
+  }
+
+  tick();
+  syncToServer().then(() => { shown = -1; });
+  setInterval(syncToServer, 10 * 60 * 1000); // re-check every 10 minutes
+})();
+</script>
+</body>
+</html>

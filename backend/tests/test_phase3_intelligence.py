@@ -71,15 +71,28 @@ def test_company_lookup_exact_name():
 # -------------------------------------------------------------
 # 3. Ambiguous Identity Handling
 # -------------------------------------------------------------
-def test_ambiguous_identity_handling():
+def test_ambiguous_identity_handling(monkeypatch):
     """Verify query matching multiple distinct companies returns ambiguous status."""
-    # Query 'SIMTA' matches both 'SIMTA Astrix' and 'SIMTA Clear Coats' in DB
+    # Query 'SIMTA' matches both 'SIMTA Astrix' and 'SIMTA Clear Coats' in DB. The company directory's exact-name rule
+    # (a company listed as exactly "SIMTA" wins: test below) is set aside here, so the database's own check is tested.
+    monkeypatch.setattr(type(company_understanding_agent), "_listed_company", staticmethod(lambda name: None))
     res = company_understanding_agent.resolve_identity(company_name="SIMTA")
     assert res.resolved is False
     assert res.status == "ambiguous"
     assert res.ambiguous_candidates is not None
     assert len(res.ambiguous_candidates) >= 2
     assert "Ambiguous" in (res.message or "")
+
+
+def test_an_exactly_listed_name_wins_over_a_partial_match():
+    """A company listed under exactly the typed name is that company: it is never mistaken for an ambiguous prefix of
+    other companies' names (the company directory's exact-name rule)."""
+    listed = type(company_understanding_agent)._listed_company("SIMTA")
+    if not listed or listed.get("status") not in ("exact", "alias"):
+        pytest.skip("this stall's company list has no company named exactly SIMTA")
+    res = company_understanding_agent.resolve_identity(company_name="SIMTA")
+    assert res.resolved is True and res.status == "resolved"
+    assert res.company_id == str(listed["company"]["id"])
 
 
 # -------------------------------------------------------------

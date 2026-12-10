@@ -7,6 +7,7 @@ import { NEBULA, PHASES, ECI } from '../../content/nebulaContent';
 import { DeckPlayer, DeckChapter } from '../presentation/DeckPlayer';
 import { Arrow, Backdrop, Card, ChapterHead, Chip, Flow, Kicker, useCalm, useEnter } from '../presentation/primitives';
 import { COLOR, FONT, GRID, TYPE, tx } from '../presentation/system';
+import { useSectorDecks } from '../../services/showMode';
 
 /**
  * ABOUT NEBULA: a narrated, eight-chapter motion-design presentation (no photographs, no imagery).
@@ -352,6 +353,7 @@ const UseCases: React.FC<{ domains: DomainChoice[] }> = ({ domains }) => {
 
 const HelpYou: React.FC<{ companyName?: string; sector?: DomainChoice | null; onExploreOrganisation: () => void; onDiscoverEci: () => void }> = ({ companyName, sector, onExploreOrganisation, onDiscoverEci }) => {
   const enter = useEnter();
+  const sectorDecks = useSectorDecks();
   const sols = (sector?.solutions || []).slice(0, 3);
   const steps = [
     { name: 'Measure first', detail: `${NEBULA.roiMethod.steps.join(' → ')}.` },
@@ -372,7 +374,7 @@ const HelpYou: React.FC<{ companyName?: string; sector?: DomainChoice | null; on
       </div>
       <motion.div {...enter(2.8)} className="absolute flex items-center gap-5 whitespace-nowrap" style={{ left: GRID.margin, top: 720, width: W }}>
         <button onClick={onExploreOrganisation} className="inline-flex items-center gap-3 rounded-2xl font-semibold cursor-pointer" style={{ padding: '16px 28px', fontSize: 22, background: COLOR.rust, color: '#fff' }}>
-          Explore your organisation <ArrowRight className="w-6 h-6" />
+          {sectorDecks ? 'Explore your industry' : 'Explore your organisation'} <ArrowRight className="w-6 h-6" />
         </button>
         <button onClick={onDiscoverEci} className="rounded-2xl cursor-pointer" style={{ padding: '16px 28px', fontSize: 22, border: `1px solid ${COLOR.lineHi}` }}>
           Discover ECI

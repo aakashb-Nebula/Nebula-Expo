@@ -371,6 +371,27 @@ class BrainTests(unittest.TestCase):
         g.brain.set_logo("both")
         self.assertEqual(g.brain.status()["logo"], "both")
 
+    def test_a_robot_silent_while_coming_down_still_gets_its_film(self):
+        """the Kawasaki controllers often say nothing for several seconds while they move into the cabin: the robot
+        stays on the visitor's move, and its Start video still starts the film; only a long silence drops it"""
+        g = rig({"robots": SIX, "steadyRobot": "M1", "logoWhenAllUp": False, "visitorSilentSeconds": 30},
+                pretend_over={"lowerSeconds": 8})
+        g.brain.auto_video_end = False
+        self.assertTrue(g.until(lambda b: b.started, 20))
+        self.assertTrue(g.brain.present("M5")["ok"])
+        self.assertTrue(g.until(lambda b: b.robot("M5").mode == "lower", 20))
+        deliver, mute = g.pretend.deliver, {"on": True}
+        # the robot carries on moving but says nothing (its lines are lost), like a busy Kawasaki controller
+        g.pretend.deliver = lambda rid, line: None if (rid == "M5" and mute["on"]) else deliver(rid, line)
+        g.run(5)                                          # silent longer than heartbeatTimeoutSeconds (3)
+        self.assertFalse(g.R("M5").online)
+        self.assertEqual(g.R("M5").mode, "lower", "not dropped while coming down")
+        mute["on"] = False
+        self.assertTrue(g.until(lambda b: b.robot("M5").mode == "video", 30), "its Start video starts the film")
+        # a robot that stays silent much longer does leave the visitor's move
+        g.pretend.tool("M5", "unplug")
+        self.assertTrue(g.until(lambda b: b.robot("M5").mode == "out", 40), "gone for good: out")
+
     def test_a_logo_button_plays_that_logo_now_even_in_the_ball_game(self):
         """not every monitor is up (a visitor's film plays): a logo button still plays its logo now, once through, then
         the ball game goes on; each button plays its own logo"""
@@ -639,7 +660,10 @@ class OrchestrationTests(unittest.TestCase):
         self.assertEqual(sc.SIGNAL_DEFAULT, {"cabin": 1, "tiltRight": 11, "tiltLeft": 12, "lightRight": 15,
                                              "lightLeft": 16, "quick": 13, "home": 14, "throwRight": 31,
                                              "throwLeft": 32, "steady": 33, "atHome": 34, "atLightRight": 35,
-                                             "atLightLeft": 36, "video": 6},
+                                             "atLightLeft": 36, "video": 6,
+                                             # the five-robot sequence: not on the signal sheet yet (no number)
+                                             "nebulaDance": None, "efficaDance": None, "dancing": None, "estop": None,
+                                             "cycleStart": None},
                          "the numbers of the signal sheet")
         old = {"robots": {"M1": {}}, "asIo": {"signals": dict(sc.SIGNAL_DEFAULT, **{k: None for k in sc.OPTIONAL_KEYS})}}
         self.assertEqual(sc.map_missing(old, "M1"), [], "a map from before the light tilt still plays the game")
@@ -1296,6 +1320,7 @@ class WholeScriptTests(unittest.TestCase):
         cfg["requireScreens"] = False
         cfg["startWaitSeconds"] = 3
         cfg["logoWhenAllUp"] = False             # play the ball game even while every monitor is up
+        cfg["showMode"] = "ballgame"             # these tests are the ball game (the sequence: test_sequence.py)
         cfg["asIo"] = {"pollMs": 30, "signals": dict(sc.SIGNAL_DEFAULT)}
         cfg.pop("panelPin", None)
         cls.settings = os.path.join(cls.tmp, "settings.json")

@@ -8,6 +8,7 @@ import { CineStage, Kicker, CINE } from '../cinema-ui/CineKit';
 import { CompanyLogo } from '../cinema-ui/CompanyLogo';
 import { useSpeechRecognition } from '../../hooks/useSpeechRecognition';
 import type { IdentifiedBy } from '../../types/visitor';
+import { useSectorDecks } from '../../services/showMode';
 
 interface CompanyConfirmationScreenProps {
   company: {
@@ -40,6 +41,7 @@ export const CompanyConfirmationScreen: React.FC<CompanyConfirmationScreenProps>
   onBack,
   isLoading = false,
 }) => {
+  const sectorDecks = useSectorDecks();
   // Voice and camera matches are proposals: no countdown, the visitor confirms them. A company the visitor picked
   // themselves (typed search, a tapped choice) continues by itself after the countdown, as before.
   const autoAdvance = identifiedBy ? identifiedBy.certain : true;
@@ -213,7 +215,9 @@ export const CompanyConfirmationScreen: React.FC<CompanyConfirmationScreenProps>
 
         {/* Context description */}
         <p className="text-xs sm:text-sm text-nebula-warmgrey max-w-md mx-auto leading-relaxed mb-8">
-          {isVerified
+          {sectorDecks
+            ? 'We use this to find your industry: you then see how ECI fits organisations in your sector, phase by phase.'
+            : isVerified
             ? 'Your film is built from public information about this organisation. Anything inferred or illustrative is labelled on screen.'
             : 'We couldn’t verify this organisation yet, so your film will use industry context, clearly labelled as illustrative.'}
         </p>
@@ -338,7 +342,7 @@ export const CompanyConfirmationScreen: React.FC<CompanyConfirmationScreenProps>
             disabled={isLoading}
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3 rounded-xl bg-[#a63826] hover:bg-[#7a232e] text-white text-sm font-semibold active:scale-95 transition-all shadow-[0_12px_40px_-14px_rgba(199,166,153,0.8)] disabled:opacity-50"
           >
-            <span>{isLoading ? 'Confirming...' : 'Confirm & play your film'}</span>
+            <span>{isLoading ? 'Confirming...' : sectorDecks ? 'Confirm & see your industry' : 'Confirm & play your film'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>

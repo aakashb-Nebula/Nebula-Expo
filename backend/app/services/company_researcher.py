@@ -185,6 +185,7 @@ Rules:
 }}
 """
         extracted = None
+        failure = None
         try:
             resp = self.gemini_client.models.generate_content(
                 model=settings.GEMINI_MODEL,
@@ -200,6 +201,16 @@ Rules:
             extracted = json.loads(raw_text)
         except Exception as exc:
             logger.warning("Dynamic search research failed for '%s': %s", target_name, exc)
+            failure = exc
+
+        if failure is not None:
+            # the research service failed (quota, network, bad answer): that says nothing about the company, so it is
+            # not reported as "no sources" and not cached - the next visitor of this company tries again
+            text = str(failure)
+            why = ("quota exhausted" if ("429" in text or "RESOURCE_EXHAUSTED" in text)
+                   else failure.__class__.__name__)
+            return {"verifiable": False, "unavailable": True, "display_name": target_name,
+                    "reason": f"Live company research is unavailable right now ({why})"}
 
         if extracted and extracted.get("verifiable") and not identity_matches(raw_name, extracted, domain_hint or website_hint):
             logger.warning("Research for '%s' returned a different organisation (%s, %s); treating as unverified.",

@@ -8,11 +8,15 @@
   -Install    also start it by itself when this laptop is switched on (Windows sign-in)
   -Uninstall  stop starting it by itself
   -DryRun     only show what it would do
+  -SectorDecks  every phase, Phase 0 included, plays the visitor's sector deck (the default; kept for Start-Sector-Decks.bat)
+  -Film         Phase 0 is the personalised film's Welcome + Phase 0 again, not the sector deck
 #>
 param(
   [switch]$Install,
   [switch]$Uninstall,
   [switch]$DryRun,
+  [switch]$SectorDecks,
+  [switch]$Film,
   [string]$Launcher = '',
   [string]$Python = ''
 )
@@ -59,13 +63,26 @@ $parts = @(
   @{ Name = 'Robot brain'; Port = 8787; Dir = 'show-controller'
      Cmd = "& '$Python' show_controller.py" },
   @{ Name = 'App backend'; Port = 8000; Dir = 'backend'
-     Cmd = "`$env:TUNNEL_CONTROLLER_URL = 'ws://127.0.0.1:8787/tunnel/ws'; & '$Python' -m uvicorn app.main:app --host 0.0.0.0 --port 8000" },
+     Cmd = "`$env:SECTOR_DECKS = '$(if ($Film) { '0' } else { '1' })'; `$env:TUNNEL_CONTROLLER_URL = 'ws://127.0.0.1:8787/tunnel/ws'; & '$Python' -m uvicorn app.main:app --host 0.0.0.0 --port 8000" },
   @{ Name = 'App screens'; Port = 5173; Dir = 'frontend'
      Cmd = "if (-not (Test-Path node_modules)) { npm.cmd ci }; npm.cmd run dev" }
 )
 
 foreach ($p in $parts) {
-  if (Test-Listening $p.Port) { Say "$($p.Name): already running." Yellow; continue }
+  if (Test-Listening $p.Port) {
+    Say "$($p.Name): already running." Yellow
+    if ($p.Port -eq 8000) {
+      # a backend started by another script keeps its own mode: say so when it is not the one asked for
+      try {
+        $on = [bool](Invoke-RestMethod -Uri 'http://127.0.0.1:8000/api/v1/show/state' -TimeoutSec 5).decks.sector
+        if ($on -eq [bool]$Film) {
+          $was = if ($on) { 'sector decks for every phase' } else { 'the film for Welcome + Phase 0' }
+          Say "  It is running with $was. To change that: Stop-All.bat, then start again with the script you want." Red
+        }
+      } catch { Say '  (could not ask the backend which mode it runs in)' Yellow }
+    }
+    continue
+  }
   $title = "Nebula - $($p.Name) (keep this window open)"
   $command = "`$Host.UI.RawUI.WindowTitle = '$title'; $($p.Cmd)"
   if ($DryRun) { Say "$($p.Name): would run in $($p.Dir): $($p.Cmd)" Cyan; continue }
@@ -74,6 +91,7 @@ foreach ($p in $parts) {
   Say "$($p.Name): starting..." Green
 }
 if ($DryRun) { return }
+if ($Film) { Say 'Mode: film - Phase 0 is the personalised film; Phases 1-6 the sector decks.' Cyan } else { Say 'Mode: sector decks - Phases 0-6 all play the visitor''s sector deck.' Cyan }
 
 # --- wait until the screens can connect, then show the addresses ----------------------------------------------------
 Say ''

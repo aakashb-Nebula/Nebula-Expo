@@ -92,6 +92,9 @@ for ($i = 0; $i -lt $list.Count; $i++) {
     '--kiosk',
     "--window-position=$($b.X + 40),$($b.Y + 40)",
     '--autoplay-policy=no-user-gesture-required',
+    # the speaker names (audio routing, /audio): Chrome shows them only to a page that may use a microphone; this
+    # grants that without a dialog (nothing is recorded: the page closes the stream at once)
+    '--use-fake-ui-for-media-stream',
     '--no-first-run', '--no-default-browser-check', '--disable-session-crashed-bubble', '--noerrdialogs',
     '--disable-infobars', '--disable-features=Translate',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',

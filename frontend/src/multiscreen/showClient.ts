@@ -142,6 +142,12 @@ export interface ShowSnapshot {
   employees: Employee[];
   /** the tunnel show controller: connected, and where each monitor is (by station: up, lowering, down, raising, out) */
   tunnel?: { enabled: boolean; connected: boolean; positions: Record<string, string> };
+  /** sector-deck mode (start/Start-Sector-Decks.bat): Phase 0 is the sector's deck too, on the laptop and TV 1 */
+  decks?: { sector: boolean };
+  /** Phase 6 plays on the laptop page (no TV 2): the laptop page shows it over everything while a visitor is in it */
+  phase6_on_laptop?: boolean;
+  /** which speaker each display plays through (the /audio page; audioRouting.ts) */
+  audio?: import('./audioRouting').AudioRouting;
 }
 
 export const LIVE: SessionState[] = ['INTRO_PLAYING', 'PRESENTING', 'PAUSED'];
@@ -273,7 +279,9 @@ export class ShowClient {
   /** a snapshot from the socket or from a REST answer; older or repeated ones are ignored */
   apply(s: ShowSnapshot, force = false) {
     if (!s || typeof s.seq !== 'number' || !Array.isArray(s.sessions)) return;
-    if (!force && s.seq <= this.lastSeq) return;
+    // a new audio setting changes no visitor, so it comes with the same seq: taken when its audio version is newer
+    const newerAudio = s.seq === this.lastSeq && (s.audio?.version ?? 0) > (this.snap?.audio?.version ?? 0);
+    if (!force && s.seq <= this.lastSeq && !newerAudio) return;
     this.lastSeq = s.seq;
     this.snap = s;
     this.notify();

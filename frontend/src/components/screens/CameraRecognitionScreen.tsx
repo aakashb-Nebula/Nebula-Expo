@@ -22,6 +22,7 @@ import { LogoCandidateItem, CompanySearchItem, IdentifiedBy, SPOKEN_MATCH } from
 import { voiceService } from '../../services/voiceService';
 import { assistantBus } from '../../assistant/assistantBus';
 import { useSpeechRecognition } from '../../hooks/useSpeechRecognition';
+import { useSectorDecks } from '../../services/showMode';
 
 interface CameraRecognitionScreenProps {
   onCompanySelected: (company: { id: string; name: string }, by?: IdentifiedBy) => void;
@@ -47,6 +48,7 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
   onExploreIndustries,
   onStartVoice,
 }) => {
+  const sectorDecks = useSectorDecks();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -535,7 +537,7 @@ export const CameraRecognitionScreen: React.FC<CameraRecognitionScreenProps> = (
           </span>
           <div>
             <p className="text-[11px] tracking-[0.32em] uppercase text-nebula-blush" style={{ fontFamily: "'DM Mono', monospace" }}>
-              Explore your organisation
+              {sectorDecks ? 'Explore your industry' : 'Explore your organisation'}
             </p>
             <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-ink">
               Show your badge, say or search your company<span className="text-nebula-blush">.</span>
