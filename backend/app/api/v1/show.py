@@ -44,16 +44,63 @@ def _is_local_laptop_origin(origin: str) -> bool:
     return False
 
 
-def actor_of(request: Request) -> sm.Actor:
+def _origin_of(request: Request) -> str:
+    """The address of the device the request really comes from."""
     host = request.client.host if request.client else ""
     fwd = request.headers.get("x-forwarded-for")
     # Final round: the forwarded address is believed only from the laptop's own proxy (Vite on this machine appends the
     # device's real address last). Since LAN pages may call the backend directly (backendUrl.ts, backend on 0.0.0.0),
     # a device could otherwise send "X-Forwarded-For: 127.0.0.1" itself and be taken for the laptop (admin).
     via_local_proxy = host.split("%")[0] in LOOPBACK
-    origin = fwd.split(",")[-1].strip() if fwd and via_local_proxy else host
+    return fwd.split(",")[-1].strip() if fwd and via_local_proxy else host
+
+
+def actor_of(request: Request) -> sm.Actor:
+    origin = _origin_of(request)
     emp = sm.show_manager.find_employee(request.headers.get("x-nebula-employee"))
     return {"id": emp, "admin": _is_local_laptop_origin(origin) or sm.show_manager.is_admin_id(emp)}
+
+
+def _phase0_device(origin: str) -> bool:
+    """True when this device may run the Phase Zero page (settings PHASE0_REMOTE: empty = this PC only, "lan" = any
+    device on the private network, or a list of addresses)."""
+    import ipaddress
+
+    from app.core.config import settings
+
+    allow = (settings.PHASE0_REMOTE or "").strip().lower()
+    if allow in ("", "0", "off", "false", "no"):
+        return False
+    clean = origin.split("%")[0].strip().lower()
+    if clean.startswith("::ffff:"):
+        clean = clean[7:]
+    if allow in ("lan", "1", "on", "true", "yes"):
+        try:
+            return ipaddress.ip_address(clean).is_private
+        except ValueError:
+            return False
+    return clean in {x.strip() for x in allow.split(",") if x.strip()}
+
+
+def phase0_actor(request: Request) -> sm.Actor:
+    """Who is asking, for the Phase Zero page's own commands only (start, pause, resume and remove a visitor's
+    introduction): the page may run on a TV that is not this PC (PHASE0_REMOTE). Everything else (the admin page,
+    the stations, the settings) still needs this PC or an admin employee."""
+    a = actor_of(request)
+    if not a["admin"] and _phase0_device(_origin_of(request)):
+        return {"id": a["id"], "admin": True, "phase0": True}
+    return a
+
+
+def _intro_actor(request: Request, session_id: str) -> sm.Actor:
+    """Pause, resume and remove from a Phase Zero device (PHASE0_REMOTE): only for a visitor that is still queued or at
+    its introduction. A visitor on the robot monitors is never touched from there."""
+    a = actor_of(request)
+    if a["admin"]:
+        return a
+    s = sm.show_manager.sessions.get(session_id)
+    at_intro = bool(s) and (s["state"] in (sm.QUEUED, sm.INTRO_PLAYING) or (s["state"] == sm.PAUSED and s.get("segment") == "intro"))
+    return phase0_actor(request) if at_intro else a
 
 
 async def _run(coro):
@@ -249,12 +296,12 @@ async def show_state():
 @router.post("/register", summary="Visitor application (laptop): queue the visitor it just identified and prepared")
 async def register(req: SessionRef, request: Request):
     info = _visitor_info(req.session_id)
-    return await _run(sm.show_manager.register(req.session_id, info, actor_of(request), source="laptop"))
+    return await _run(sm.show_manager.register(req.session_id, info, phase0_actor(request), source="laptop"))
 
 
 @router.post("/intro", summary="Laptop: start this visitor's Welcome and Phase 0 (needs the laptop free)")
 async def intro(req: IntroStart, request: Request):
-    return await _run(sm.show_manager.intro_start(req.session_id, req.durations, actor_of(request)))
+    return await _run(sm.show_manager.intro_start(req.session_id, req.durations, phase0_actor(request)))
 
 
 @router.post("/bring-down", summary="Tunnel: the team member's button - the robot passes the ball on and brings the visitor's monitor down; the film starts when it is down")
@@ -269,12 +316,12 @@ async def play(req: PlayReq, request: Request):
 
 @router.post("/pause", summary="Pause one visitor (explain=true: Explain Mode)")
 async def pause(req: PauseReq, request: Request):
-    return await _run(sm.show_manager.pause(req.session_id, actor_of(request), req.explain))
+    return await _run(sm.show_manager.pause(req.session_id, _intro_actor(request, req.session_id), req.explain))
 
 
 @router.post("/resume", summary="Resume one visitor from exactly where it paused")
 async def resume(req: SessionRef, request: Request):
-    return await _run(sm.show_manager.resume(req.session_id, actor_of(request)))
+    return await _run(sm.show_manager.resume(req.session_id, _intro_actor(request, req.session_id)))
 
 
 @router.post("/goto", summary="Previous / Next phase for one visitor")
@@ -320,7 +367,7 @@ async def skip(req: SessionRef, request: Request):
 
 @router.post("/cancel", summary="Admin: remove a visitor (releases what it holds)")
 async def cancel(req: CancelReq, request: Request):
-    return await _run(sm.show_manager.cancel(req.session_id, actor_of(request), req.reason))
+    return await _run(sm.show_manager.cancel(req.session_id, _intro_actor(request, req.session_id), req.reason))
 
 
 @router.post("/recover", summary="Admin: return an interrupted visitor to its waiting line")

@@ -54,6 +54,10 @@ class Settings(BaseSettings):
     TUNNEL_AUTO_CALL: bool = Field(default=True, description="Call the robot as soon as a visitor reaches its station (no Bring down button)")
     PHASE6_ON_LAPTOP: bool = Field(default=True, description="Phase 6 plays on the laptop page (where Phase 0 plays): no TV 2 needed")
     FEEDBACK_TIMEOUT_SECONDS: float = Field(default=60.0, description="An unanswered contact form after Phase 6 closes by itself after this many seconds (0: never)")
+    # Phase Zero on a screen that is NOT this PC (a TV or tablet that opens http://<this PC>:5173/): normally only this PC
+    # itself may start a visitor's Phase 0. "lan": any device on the private network may; or the device addresses,
+    # comma-separated ("192.168.10.55"); empty (default): only this PC, as before. Set by start/Master.bat.
+    PHASE0_REMOTE: str = Field(default="", description="Devices that may run the Phase Zero page: empty (this PC only), lan, or addresses")
 
     # Supabase Credentials
     SUPABASE_URL: Optional[str] = Field(default=None, description="Supabase Project URL")

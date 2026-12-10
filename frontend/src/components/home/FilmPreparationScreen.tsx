@@ -11,6 +11,7 @@ import { assistantBus } from '../../assistant/assistantBus';
 import { globalAudioManager } from '../../services/globalAudioManager';
 import { warmFilmImages } from '../film/cinema/brand';
 import { soundEngine } from '../film/core/soundEngine';
+import { phaseDeckUrl } from '../../multiscreen/PhaseDeck';
 
 interface FilmPreparationScreenProps {
   sessionId: string;
@@ -18,13 +19,17 @@ interface FilmPreparationScreenProps {
   /** Called once with the generated presentation, or null if it did not arrive in time. */
   onReady: (content: CustomerPresentationContent | null) => void;
   maxWaitMs?: number;
+  /** Sector-deck mode (the exhibition's default): Phase 0 is the sector's narrated deck, not the film's opening. */
+  sectorDecks?: boolean;
 }
 
 /**
  * Bridges company confirmation and the company film. Polls the existing presentation status
  * endpoint (the same one the domain-film screen used) instead of making visitors watch domain videos.
  */
-export const FilmPreparationScreen: React.FC<FilmPreparationScreenProps> = ({ sessionId, companyName, onReady, maxWaitMs = 10000 }) => {
+export const FilmPreparationScreen: React.FC<FilmPreparationScreenProps> = ({ sessionId, companyName, onReady, maxWaitMs = 10000, sectorDecks = false }) => {
+  const sectorDecksRef = useRef(sectorDecks);
+  sectorDecksRef.current = sectorDecks;
   const [progress, setProgress] = useState(4);
   const [message, setMessage] = useState('Reading public information about your organisation');
   const done = useRef(false);
@@ -52,6 +57,15 @@ export const FilmPreparationScreen: React.FC<FilmPreparationScreenProps> = ({ se
         if (st.is_ready || st.status === 'READY' || st.status === 'PARTIAL') {
           try {
             const content = await visitorApi.getPresentationContent(sessionId);
+            // Sector-deck mode: Phase 0 is the sector's own deck, which carries its narration. The film's opening
+            // narration is never played, so nothing waits for it to be recorded (that wait was up to 60 s).
+            const dom = (content as unknown as { selected_domain?: { sector_id?: string } | string }).selected_domain;
+            const sectorId = dom && typeof dom === 'object' ? dom.sector_id : undefined;
+            if (sectorDecksRef.current && phaseDeckUrl(sectorId, 0)) {
+              setProgress(100);
+              finish(content);
+              return;
+            }
             // Give the first scenes' narration a moment to finish (it is recorded in scene order in the background);
             // the film itself never starts a scene's narration before it exists.
             const t1 = Date.now();

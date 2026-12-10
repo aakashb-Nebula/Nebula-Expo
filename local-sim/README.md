@@ -30,6 +30,32 @@ the backend; you don't need them with Test-Nebula.bat, where the real backend ru
 
 Run `Nebula.bat stop` first if a normal session is running (ports 8787 / 8000 / 5173).
 
+## Test-Master.bat: the real Master.bat, five virtual robots
+
+`Test-Master.bat` (start) / `Test-Master.bat stop` / `Test-Master.bat auto`.
+
+The same idea for `start\Master.bat` (five robots, no M1, Phase Zero on a separate TV). Test visitors are kept out
+of the exhibition's real records (their own folder in `%TEMP%`, no copy to Supabase).
+
+`Test-Master.bat auto` runs the whole show by itself (`master_e2e.cjs`) and prints PASSED or FAILED:
+
+- **5 virtual robots** with real travel times: Cabin call on → Steady off, the monitor travels down for 6 s, only
+  then Start video on; Cabin call off → Start video off, 5 s up, only then Steady on (`--lower`, `--raise`).
+- **5 virtual monitors**: the real display pages, each in its own (hidden) browser window, looked at several times
+  a second.
+- **1 visitor** on the Phase Zero page at this PC's network address (as the TV opens it): picks a sector, types a
+  company name, starts.
+
+It checks, for the whole visit: a monitor shows its deck only while its robot is down; the only signal the PC switches
+on is Cabin call; the phases run 1 to 5 in order; a monitor whose robot is not down shows the two logos in turn; M1 is
+never contacted; and it prints the timings. Screenshots and `report.json` go to `%TEMP%\nebula-master-e2e`.
+
+```
+Test-Master.bat auto                                   quick: 5 s per slide
+Test-Master.bat auto --slide 30 --lower 10 --raise 8   the show's slide timing, slower robots
+node master_e2e.cjs --sector healthcare --company "Sunrise Hospital"     (the show already started by Test-Master.bat)
+```
+
 ## Start-Sim.bat: robots only
 
 Dummy robots + the real robot brain (real settings, through the translation layer) + the panel, without the app.

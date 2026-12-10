@@ -601,6 +601,7 @@ export const App: React.FC<{ multiScreen?: boolean }> = ({ multiScreen = false }
         {currentStep === 'FILM_PREP' && (
           <FilmPreparationScreen
             sessionId={sessionId}
+            sectorDecks={!!show?.snap?.decks?.sector}
             companyName={identifiedCompany?.display_name || 'your organisation'}
             onReady={(content) => {
               if (!content) {

@@ -1,7 +1,12 @@
 # Tunnel show controller
 
-> **Two show modes** (`settings.json` `"showMode"`): `"ballgame"` (this page) or `"sequence"`, the five-robot sequence
-> (Robo 1 + Robo 4 → Robo 2 + Robo 5 → Robo 3, Nebula / EFFICA dances and logos): see [SEQUENCE.md](SEQUENCE.md).
+> **Show modes** (`settings.json` `"showMode"`): `"ballgame"` (this page), `"sequence"`, the five-robot sequence
+> (Robo 1 + Robo 4 → Robo 2 + Robo 5 → Robo 3, Nebula / EFFICA dances and logos): see [SEQUENCE.md](SEQUENCE.md),
+> `"visitor"` (set by `start/Nebula.bat`: every robot dances and comes down for its visitor) and `"master"` (set by
+> `start/Master.bat`: five robots M2 to M6 for Phases 1 to 5, no steady M1; a phase switches on nothing but Cabin
+> call, its deck appears only on the robot's Start video, and a monitor that is up shows the Nebula and EFFICA logos
+> in turn; `settings.json` `"master": {"idle": "logo" | "dance", "logoSeconds": 8, "startLogo": "nebula"}`; see
+> `start/README.md`).
 
 The brain of the tunnel ball game. It owns the ball, tells the six robots (M1–M6) which move to make, and tells the
 six tunnel screens what to show. Plan: `TUNNEL-BALL-GAME-PLAN.md` (nebula-expo folder of the ECI repo).

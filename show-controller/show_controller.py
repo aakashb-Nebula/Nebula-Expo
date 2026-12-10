@@ -1155,13 +1155,18 @@ class AsRobotLink:
         self._journal("out", n, bool(on), key, self._cur["key"] if self._cur else None)
         return True
 
+    def _master(self):
+        """the master flow (showMode "master"): Cabin call is the only signal this PC switches on"""
+        return self.cfg.get("showMode") == "master"
+
     def _commands_off(self, c, also_home=False):
         """both Tilts, both dances and Quick speed off (and Go home): the robot waits at steady. Cabin call is never
-        touched here"""
+        touched here. In the master flow a signal that already reads off is left alone, so that a phase sends the robot
+        nothing but Cabin call (everything is still switched off once when the robot connects)"""
         for key in ("tiltRight", "tiltLeft", "lightRight", "lightLeft", "quick") + DANCE_KEYS + (
                 ("home",) if also_home else ()):
             try:
-                self._set(c, key, False, force=key not in OPTIONAL_KEYS)
+                self._set(c, key, False, force=key not in OPTIONAL_KEYS and not self._master())
             except SignalError as e:
                 self._logln("%s cannot be switched: %s" % (SIGNAL_NAME[key], e))
 
@@ -1260,6 +1265,18 @@ class AsRobotLink:
                 if not [k for k in need if m[k] is None]:
                     self._commands_off(c)
                     done, why = (lambda: sig("steady")), "no Steady signal (%d)" % m["steady"]
+                    if self._master():
+                        # the robot must really stand at Steady before Cabin call may follow: Steady on without a
+                        # break for a moment, not one reading taken while it was still moving
+                        seen = {"at": None}
+
+                        def done():
+                            if not sig("steady"):
+                                seen["at"] = None
+                                return False
+                            if seen["at"] is None:
+                                seen["at"] = time.time()
+                            return time.time() - seen["at"] >= 0.3
             elif name == "WINDUP":
                 done = lambda: True                                    # noqa: E731
             elif name == "DANCE":
@@ -1290,9 +1307,21 @@ class AsRobotLink:
                 need = ["cabin", "video"]
                 if m["cabin"] is not None and m["video"] is not None:
                     self._commands_off(c)
+                    stale = sig("video")           # Start video still on from before this Cabin call
                     self._set(c, "cabin", True)
                     done, timeout = (lambda: sig("video")), float(a["cabinTimeoutSeconds"])
                     why = "no Start video signal (%d)" % m["video"]
+                    if self._master() and stale:
+                        # the deck may start only on a Start video the robot switches on AFTER this Cabin call: one
+                        # that was already on (left from the visit before) must go off first
+                        armed = {"ok": False}
+                        self._logln("Start video (%d) is already on: waiting for it to go off and come on again" % m["video"])
+
+                        def done():
+                            if not armed["ok"]:
+                                armed["ok"] = not sig("video")
+                                return False
+                            return sig("video")
             elif name == "RAISE":
                 need = ["cabin"]
                 if m["cabin"] is not None:
@@ -2496,7 +2525,7 @@ class Brain:
 # ======================================================================
 DANCES = ("nebula", "effica")
 DANCE_NAME = {"nebula": "Nebula", "effica": "EFFICA"}
-SHOW_MODES = ("ballgame", "sequence", "visitor")
+SHOW_MODES = ("ballgame", "sequence", "visitor", "master")
 SEQ_STATES = ("idle", "running", "paused", "stopping", "fault-hold", "estop")
 
 SEQ_DEFAULTS = {
@@ -3778,6 +3807,170 @@ class VisitorShow(Sequencer):
 
 
 # ======================================================================
+# The master flow (settings.json "showMode": "master"; started by start/Master.bat)
+# ======================================================================
+MASTER_DEFAULTS = {
+    "idle": "logo",             # what a robot does while it is not presenting: "logo" (it waits at Steady, no dance
+                                # signal is ever switched on; its monitor shows the two logos in turn) or "dance"
+                                # (the visitor flow's company dances, the logo of the dance on the monitor)
+    "logoSeconds": 8.0,         # idle "logo": each logo stays this long, then the other one (all monitors together)
+    "startLogo": "nebula",      # the logo shown first
+}
+
+
+def master_settings(cfg):
+    """settings.json "master": the master flow's own options, checked and completed with the defaults"""
+    src = dict(cfg.get("master")) if isinstance(cfg.get("master"), dict) else {}
+    # start/Master.bat's own switches (-Dance, -LogoSeconds) come in the environment of the robot brain it starts, so
+    # settings.json is not rewritten for them
+    if os.environ.get("NEBULA_MASTER_IDLE"):
+        src["idle"] = os.environ["NEBULA_MASTER_IDLE"].strip().lower()
+    if os.environ.get("NEBULA_MASTER_LOGO_SECONDS"):
+        v = parse_float(os.environ["NEBULA_MASTER_LOGO_SECONDS"])
+        if finite(v):
+            src["logoSeconds"] = v
+    out = dict(MASTER_DEFAULTS)
+    if src.get("idle") in ("logo", "dance"):
+        out["idle"] = src["idle"]
+    v = src.get("logoSeconds")
+    if isinstance(v, (int, float)) and not isinstance(v, bool) and 2 <= v <= 600:
+        out["logoSeconds"] = float(v)
+    if src.get("startLogo") in DANCE_KEYS_SHORT:
+        out["startLogo"] = src["startLogo"]
+    return out
+
+
+def master_robots(cfg):
+    """the robots of the master flow: settings "sequence.robots" (Robot 1..5 = Phase 1..5). No other robot is used"""
+    return seq_settings(cfg)["robots"]
+
+
+class MasterShow(VisitorShow):
+    """
+    The master flow (settings.json "showMode": "master"): the visitor flow for five robots and nothing else.
+
+    Robot k (settings "sequence.robots", in order) holds the monitor of Phase k. There is no steady robot: a robot that
+    is not one of the five is not connected and nothing is sent to it.
+
+    One phase, strictly in this order (each step waits for the robot's own signal, nothing runs on a timer):
+        1. the visitor's previous phase is over (Phase 0 on the TV, or Phase k-1 on the robot before): the app's
+           backend asks for robot k (present)
+        2. Cabin call (IO 1) ON                         - the only signal switched on
+        3. the robot switches Start video ON            - the monitor is down in the cabin
+        4. only now the phase's slide deck appears and plays (until then the monitor shows the logos, never the deck)
+        5. the deck is over: Cabin call OFF, the robot is back when Steady is on
+    While a robot is not presenting it waits at Steady and its monitor shows the Nebula logo and the EFFICA logo in
+    turn (settings "master.logoSeconds"). With "master.idle": "dance" it performs the company dances instead, as in
+    the visitor flow; the deck still appears only once the monitor is down.
+    """
+
+    def __init__(self, cfg, send, log=None, event=None):
+        super().__init__(cfg, send, log=log, event=event)
+        self.ms = master_settings(cfg)
+        if self.ms["idle"] == "logo":
+            self.dance = self.ms["startLogo"]
+
+    def reload(self):
+        super().reload()
+        self.ms = master_settings(self.cfg)
+
+    def role(self, r):
+        return "robo" if r.id in self.sc["robots"] else None      # no steady robot, no extra dancers
+
+    def logo_now(self):
+        """the logo every idle monitor shows now: the two companies in turn, all monitors together"""
+        if self.ms["idle"] != "logo":
+            return self.dance
+        first = self.ms["startLogo"]
+        return first if int(self.time // self.ms["logoSeconds"]) % 2 == 0 else other_dance(first)
+
+    def targets(self):
+        if self.ms["idle"] == "dance":
+            return super().targets()
+        for r in self.robots:
+            # no dance signal is ever switched on; a robot found dancing (the mode was changed) is brought to Steady
+            if r.req or self.role(r) is None or r.maint or self.busy(r) or r.mode != "dance":
+                continue
+            self.set_dance(r, None)
+
+    def tick(self, dt):
+        super().tick(dt)
+        if self.stopped or self.state == "estop":
+            return
+        for r in self.robots:
+            if r.mode != "video":
+                r.left_early = False
+                continue
+            # this PC holds Cabin call on for the whole deck. If it reads off, the robot switched it off itself: its
+            # own program went back up before the deck was over. Said once, so it can be put right in the robot
+            # program (the robot must stay down while Cabin call is on) or with a shorter slide timing
+            if r.sigDown is False and r.videoT > 2.0 and not getattr(r, "left_early", False):
+                r.left_early = True
+                self.fault(self.label(r), "Cabin call went off by itself %s s after the monitor came down, while the "
+                           "Phase %s deck still plays: the robot's own program leaves the cabin before the deck is over"
+                           % (num_text(round(r.videoT)), self.robo(r)), level="warning")
+
+    def visitor_done(self):
+        if self.ms["idle"] == "dance":
+            return super().visitor_done()
+        if self.state != "estop":
+            self.done_cycles += 1
+            self.note("A visitor finished all phases (%d so far)" % self.done_cycles)
+
+    def screen_state(self, r):
+        k = self.robo(r)
+        if not k or r.mode == "out":
+            return Sequencer.screen_state(self, r)
+        if r.mode == "video":
+            # the monitor is down in the cabin: the visitor's own phase, played by the app's display page
+            return {"mode": "VIDEO", "app": True, "balls": [], "glow": None, "word": None, "robo": k, "phase": k,
+                    "video": "play"}
+        if self.ms["idle"] == "dance" and not (r.mode == "dance" and r.dance):
+            # changing dance, going down, coming back: the logo of the dance that runs for everybody
+            company = self.dance
+        else:
+            company = r.dance if (self.ms["idle"] == "dance") else self.logo_now()
+        # up, going down or coming back: a logo, never the deck (it appears only once the monitor is down)
+        return {"mode": "LOGO", "balls": [], "glow": None, "word": None, "robo": k, "phase": k, "company": company,
+                "logo": self.sc["media"]["logos"].get(company) or "",
+                "moving": r.mode if r.mode in ("lower", "raise") else None}
+
+    def monitors(self):
+        """what a monitor shows goes into the log when it changes (the two logos in turn count as one thing)"""
+        for r in self.robots:
+            if self.role(r) is None:
+                continue
+            s = self.screen_state(r)
+            turn = self.ms["idle"] == "logo"
+            key = (s["mode"], s.get("video"), None if turn else s.get("company"),
+                   s.get("phase") if s["mode"] == "VIDEO" else None)
+            if key != r.shown:
+                r.shown = key
+                text = {"VIDEO": "Phase %s deck plays (monitor down)" % s.get("phase"),
+                        "LOGO": "Nebula / EFFICA logos in turn" if turn
+                        else "%s logo" % DANCE_NAME.get(s.get("company"), "?")}.get(s["mode"], s.get("state", "idle"))
+                to_file("%s.000 monitor %s: %s" % (time.strftime("%H:%M:%S"), r.id, text))
+
+    def frame(self):
+        f = super().frame()
+        f["dance"] = self.logo_now()
+        return f
+
+    def operation(self, r):
+        k = self.robo(r)
+        if k and r.mode == "lower":
+            return 1, "Cabin call on: coming down for Phase %d (the deck starts on Start video)" % k
+        if k and r.mode == "hold" and self.ms["idle"] == "logo":
+            return None, "At Steady, logos on its monitor"
+        return super().operation(r)
+
+    def status(self):
+        out = super().status()
+        out["master"] = dict(self.ms, robots=list(self.sc["robots"]), logo=self.logo_now())
+        return out
+
+
+# ======================================================================
 # WebSocket (the screens, the control panel and the app's backend) -- standard library only
 # ======================================================================
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
@@ -3978,7 +4171,7 @@ class ShowController:
 
     def make_brain(self):
         """settings.json "showMode": "ballgame" (the tunnel ball game, Brain) or "sequence" (the five-robot sequence)"""
-        cls = {"sequence": Sequencer, "visitor": VisitorShow}.get(self.show_mode(), Brain)
+        cls = {"sequence": Sequencer, "visitor": VisitorShow, "master": MasterShow}.get(self.show_mode(), Brain)
         b = cls(self.cfg, send=self._to_robot, log=log,
                 # a monitor's position changed: the app's backend starts the visitor's film once it is down
                 event=lambda rid, pos: self.to_backends({"type": "robot", "screen": rid, "pos": pos}))
@@ -4012,7 +4205,8 @@ class ShowController:
         self.brain.stopped = self.stopped
         self.refresh_blocked()
         self.backends_changed()
-        log("Show mode: %s" % {"sequence": "five-robot sequence", "visitor": "visitor flow (robots dance, come down per visitor)"}.get(mode, "tunnel ball game"))
+        log("Show mode: %s" % {"sequence": "five-robot sequence", "visitor": "visitor flow (robots dance, come down per visitor)",
+                               "master": "master flow (five robots, Cabin call only, logos while up)"}.get(mode, "tunnel ball game"))
         self.to_backends({"type": "robots", "positions": self.brain.positions()})
         for rid in list(self.cfg["robots"]):
             self.disconnect(rid)
@@ -4206,6 +4400,10 @@ class ShowController:
 
     def connect(self, rid):
         r = self.cfg["robots"][rid]
+        if self.show_mode() == "master" and rid not in master_robots(self.cfg):
+            # the master flow uses the five phase robots only: nothing is connected or sent to any other robot
+            log("%s: not one of the master flow's robots (%s): not connected" % (rid, ", ".join(master_robots(self.cfg))))
+            return
         if r.get("pretend"):
             self.pretend.add(rid)
             log("%s: pretend robot" % rid)
