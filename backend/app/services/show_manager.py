@@ -119,6 +119,11 @@ TERMINAL = (COMPLETED, CANCELLED)
 RUNNING = (INTRO_PLAYING, PRESENTING)
 LIVE = (INTRO_PLAYING, PRESENTING, PAUSED)
 DEFAULT_ENTRY_PHASE = 4  # the visitor ahead must reach this phase before the next one starts Phase 1 (3 phases apart)
+# the robot phases (1-5): every slide of the phase deck stays this long, so the robot stays in its cabin until the whole
+# deck is over (admin page /controller; 0 = off: the deck's own pace and TUNNEL_PHASE_SECONDS, as before)
+DEFAULT_SLIDE_SECONDS = 30.0
+SLIDE_SECONDS_MIN, SLIDE_SECONDS_MAX = 5.0, 90.0
+SLIDE_STAGES = (1, 2, 3, 4, 5)
 KEEP_TERMINAL = 60  # completed / cancelled visitors kept in the snapshot (all stay on disk)
 KEEP_HISTORY = 60   # events kept on each visitor's own record (all are in events.jsonl)
 
@@ -205,6 +210,7 @@ class ShowManager:
         self.feedback_timeout = 0.0  # >0: an unanswered contact form closes by itself after this many seconds
         # the next visitor starts Phase 1 only when the visitor ahead has reached this phase (1: no waiting)
         self.entry_phase = DEFAULT_ENTRY_PHASE
+        self.slide_seconds = DEFAULT_SLIDE_SECONDS
         self.audio = audio_routing.default()
         self.audio_reports: Dict[str, Dict[str, Any]] = {}
         if load:
@@ -241,9 +247,14 @@ class ShowManager:
             opt_path = self._path("settings.json")
             if os.path.exists(opt_path):
                 with open(opt_path, "r", encoding="utf-8") as fh:
-                    n = (json.load(fh) or {}).get("entry_phase")
+                    opts = json.load(fh) or {}
+                n = opts.get("entry_phase")
                 if isinstance(n, int) and STATIONS[0] <= n <= LAST:
                     self.entry_phase = n
+                v = opts.get("slide_seconds")
+                if isinstance(v, (int, float)) and not isinstance(v, bool) and (
+                        v == 0 or SLIDE_SECONDS_MIN <= v <= SLIDE_SECONDS_MAX):
+                    self.slide_seconds = float(v)
             path = self._path("state.json")
             if not os.path.exists(path):
                 return
@@ -504,6 +515,7 @@ class ShowManager:
             stations=[self.station_view(k, screens, now) for k in STATIONS],
             feedback_screen=FEEDBACK_SCREEN, next_eligible=self.next_eligible(), next_intro=self.next_intro(),
             entry_phase=self.entry_phase,
+            slide_seconds=self.slide_seconds,
             phase6_on_laptop=self.phase6_on_laptop,
             decks=dict(sector=_sector_decks()),
             audio=self.audio,
@@ -651,13 +663,44 @@ class ShowManager:
         if not (isinstance(n, int) and STATIONS[0] <= n <= LAST):
             raise ShowError(f"The phase must be {STATIONS[0]} to {LAST}.")
         self.entry_phase = n
+        self._save_options()
+        return await self._emit_all([("ENTRY_PHASE_SET", None, actor, dict(station=None, entry_phase=n))] + self._schedule())
+
+    async def set_slide_seconds(self, v: float, actor: Actor) -> Dict[str, Any]:
+        """Admin: how long each slide of a robot phase's deck stays (0 = off). Visitors already started keep theirs."""
+        self._admin(actor)
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not (
+                v == 0 or SLIDE_SECONDS_MIN <= v <= SLIDE_SECONDS_MAX):
+            raise ShowError(f"Seconds per slide must be {SLIDE_SECONDS_MIN:g} to {SLIDE_SECONDS_MAX:g} (0 = off).")
+        self.slide_seconds = float(v)
+        self._save_options()
+        logger.info("exhibition: %g s per slide on the robot phases (0 = off)", self.slide_seconds)
+        return await self._emit_all([("SLIDE_SECONDS_SET", None, actor, dict(station=None, slide_seconds=self.slide_seconds))])
+
+    def _save_options(self) -> None:
+        """the admin's options (entry phase, seconds per slide) in <show storage>/settings.json"""
         try:
             os.makedirs(self.dir, exist_ok=True)
             with open(self._path("settings.json"), "w", encoding="utf-8") as fh:
-                json.dump({"entry_phase": n}, fh)
+                json.dump({"entry_phase": self.entry_phase, "slide_seconds": self.slide_seconds}, fh)
         except Exception as exc:  # noqa: BLE001
             logger.error("exhibition settings could not be saved: %s", exc)
-        return await self._emit_all([("ENTRY_PHASE_SET", None, actor, dict(station=None, entry_phase=n))] + self._schedule())
+
+    def slide_durations(self, durations: List[float], sector_id: Optional[str]) -> Tuple[List[float], List[int]]:
+        """The robot phases (1-5) with every deck slide held for slide_seconds: (durations, the phases changed). A phase
+        whose sector has no deck keeps its length."""
+        from app.services import phase_decks
+
+        out = list(durations)
+        changed: List[int] = []
+        if self.slide_seconds <= 0:
+            return out, changed
+        for k in SLIDE_STAGES:
+            total = phase_decks.stretched(sector_id, k, self.slide_seconds)
+            if total:
+                out[k] = total
+                changed.append(k)
+        return out, changed
 
     def _order_ok(self, s: Dict[str, Any], k: int) -> Optional[str]:
         """Why visitor s may not start station k now (None: it may). Phase k only after phase k-1 is complete."""
@@ -791,6 +834,11 @@ class ShowManager:
             durations = list(durations)
             for k in TUNNEL_STATIONS:
                 durations[k] = self.tunnel_phase_seconds
+        # the robot phases' decks with every slide held for slide_seconds (the admin's setting): the phase, and so the
+        # robot's time in its cabin, lasts until the whole deck is over. Kept on the visitor, so a later change of the
+        # setting never changes a visit already under way (the display pages read it from here too)
+        durations, slide_stages = self.slide_durations(durations, (s.get("template") or {}).get("sector_id"))
+        s.update(slide_seconds=self.slide_seconds if slide_stages else 0.0, slide_stages=slide_stages)
         owner = self.laptop["owner"]
         if owner and owner != session_id:
             raise ShowConflict(f"The laptop is introducing {self.sessions[owner]['company_name']}.")
@@ -1268,7 +1316,8 @@ class ShowManager:
         if s.get("robot") != "up":
             return self.snapshot()  # already coming down, or down and playing
         gen = self.stations[k]["generation"]
-        res = await self.tunnel.present(k)
+        durs = s.get("durations") or []
+        res = await self.tunnel.present(k, float(durs[k]) if k < len(durs) else None)
         if not res.get("ok"):
             reason = res.get("reason") or "the robot is not ready"
             self._tx(s, "ROBOT_REFUSED", actor, k, k, k, k, result="refused", reason=reason)

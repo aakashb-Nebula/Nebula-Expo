@@ -8,7 +8,7 @@ virtual_robots.py -- test the tunnel with fewer than six real robots.
 
 A virtual robot lives inside the robot brain (the "pretend" robot): it tilts, goes into its cabin and comes back like
 a real one, so its screen plays the game and the films. Real robots are not touched. The robot brain must be running
-(Start-Laptop.bat); nothing is restarted. The choice is saved in settings.json, so run "off" before the exhibition.
+(Nebula.bat); nothing is restarted. The choice is saved in settings.json, so run "off" before the exhibition.
 """
 
 import json
@@ -40,7 +40,7 @@ def main():
         except urllib.error.HTTPError as exc:
             print("The robot brain said no: %s" % exc.read().decode("utf-8", "replace"))
         except OSError as exc:
-            print("The robot brain is not running (start Start-Laptop.bat first): %s" % exc)
+            print("The robot brain is not running (start Nebula.bat first): %s" % exc)
         sys.exit(1)
 
     robots = call("state")["robots"]

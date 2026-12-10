@@ -9,7 +9,7 @@ monitor is down. When the film ends (or the visitor leaves the station any other
 
 Messages (JSON over WebSocket):
     backend -> controller   {"type": "hello", "role": "backend"}
-                            {"type": "present", "id": n, "screen": "M3"}      the team member's button
+                            {"type": "present", "id": n, "screen": "M3", "seconds": s}  the team member's button (s: phase length)
                             {"type": "video-done", "screen": "M3"}            the film is over: take the monitor up
                             {"type": "visitor-done"}                          a visitor finished Phase 6: next dance
     controller -> backend   {"type": "robots", "positions": {"M1": "up", ...}} on connect
@@ -117,8 +117,9 @@ class TunnelLink:
             if fut and not fut.done():
                 fut.set_result({"ok": bool(m.get("ok")), "reason": m.get("reason")})
 
-    async def present(self, k: int, timeout: float = 3.0) -> Dict[str, Any]:
-        """The team member's button: ask the controller to pass the ball on and lower the monitor of phase k."""
+    async def present(self, k: int, seconds: Optional[float] = None, timeout: float = 3.0) -> Dict[str, Any]:
+        """The team member's button: ask the controller to pass the ball on and lower the monitor of phase k. `seconds`:
+        how long the visitor's phase will play, so the controller's own safety limit never ends it early."""
         if not self.connected or self.ws is None:
             return {"ok": False, "reason": "the robot controller is not connected"}
         self._n += 1
@@ -126,7 +127,10 @@ class TunnelLink:
         fut: asyncio.Future = asyncio.get_running_loop().create_future()
         self._pending[n] = fut
         try:
-            await self.ws.send(json.dumps({"type": "present", "id": n, "screen": robot_of(k)}))
+            msg: Dict[str, Any] = {"type": "present", "id": n, "screen": robot_of(k)}
+            if seconds and seconds > 0:
+                msg["seconds"] = round(float(seconds), 3)
+            await self.ws.send(json.dumps(msg))
             return await asyncio.wait_for(fut, timeout)
         except asyncio.TimeoutError:
             return {"ok": False, "reason": "the robot controller did not answer"}

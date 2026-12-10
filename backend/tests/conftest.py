@@ -52,3 +52,15 @@ def _films_not_phase_decks(request, monkeypatch):
 
     monkeypatch.setattr(phase_decks, "seconds", lambda sector_id: None)
     monkeypatch.setattr(phase_decks, "intro_seconds", lambda sector_id: None)
+
+
+@pytest.fixture(autouse=True)
+def _decks_at_their_own_pace(request, monkeypatch):
+    """The older tests were written before the robot phases' slide timing (every deck slide held 30-45 s, set on the
+    admin page): there a robot phase lasts its deck's or TUNNEL_PHASE_SECONDS' length. They keep testing that path
+    (slide timing off); the slide timing has its own tests (test_slide_timing.py, marked `slide_timing`)."""
+    if request.node.get_closest_marker("slide_timing"):
+        return
+    from app.services import show_manager
+
+    monkeypatch.setattr(show_manager, "DEFAULT_SLIDE_SECONDS", 0.0)

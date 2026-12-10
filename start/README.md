@@ -1,60 +1,62 @@
 # Starting the exhibition
 
-One file to double-click on each machine.
-
-| Machine | File | What it does |
+| File | Where | What it does |
 |---|---|---|
-| This PC (Nebula3) | `Start-Visitor-Flow.bat` | **The visitor flow in one file:** stops anything running, sets the robot brain to the visitor flow, starts the brain, backend and screens, and opens the six robot monitors (M1, Phases 1-5). TV 1 / TV 2: `Start-TV-1.bat` / `Start-TV-2.bat` on their PCs |
-| Laptop | `Start-Laptop.bat` | Starts the robot brain, the app backend and the app screens (three windows: keep them open) |
-| Laptop | `Start-Sector-Decks.bat` | The same as `Start-Laptop.bat` (both run every phase, 0-6, on the visitor's sector deck). For the personalised film's Welcome + Phase 0 instead: `Start-Laptop.bat -Film`. Run `Stop-All.bat` first to change the mode of a running app |
-| Tunnel PC A | `Start-PC-A.bat` | Opens Phase 1 on the left monitor and Phase 2 on the right, full screen |
-| Tunnel PC B | `Start-PC-B.bat` | Opens Phase 3 (left) and Phase 4 (right) |
-| Tunnel PC C | `Start-PC-C.bat` | Opens Phase 5 |
-| Tunnel PC D | `Start-PC-D.bat` | Opens Phase 6 (M6, then the contact form) |
+| `Nebula.bat` | Main PC | **Start and Stop everything.** Double-click for a menu (1 Start, 2 Stop), or run `Nebula.bat start` / `Nebula.bat stop` |
+| `Start-Phase-Zero.bat` | Main PC | **Phase Zero**, kept separate: the visitor app (`localhost:5173`, where the company name is entered) full screen on the small TV |
+| `Start-TV-2.bat` | TV 2's own PC | Phase 6 (takeoff and contact form) full screen |
+| `Start-Nebula-Dance-Loop.bat` | Main PC | Test: every robot does the Nebula Dance until Ctrl+C |
+| `Test-Deck-Audio.bat` | Main PC | Test: plays the phase decks one after another, with sound |
 
-Start the laptop first. If a tunnel PC is started first, it waits for the laptop by itself.
+## Nebula.bat
 
-## Setting up (once)
+**Start** is always a clean start. Anything still running is stopped first, the safe way (robots released). Then:
 
-**Laptop**
-- The app must already work as described in `docs/CONNECTIVITY_AND_NETWORKING.md` (backend `.venv`, certificate, firewall).
-- Double-click `Start-Laptop.bat`. When it says OK, open `https://<laptop>:5173/tunnel/` and enter the robots' IP
-  addresses (untick **Pretend**, press **Save and connect**).
+1. The robot brain is set to the visitor flow (`show-controller\settings.json` `"showMode": "visitor"`).
+2. The robot brain (port 8787), the app backend (8000) and the app screens (5173) start, each in its own minimised
+   window called "Nebula - …". Keep those windows open.
+3. The **phone controller** is switched on: the staff phone page `/employee` works on the phones. This is the robot
+   panel's Phones > Start phone server.
+4. The **six robot monitors** open full screen, left to right: steady (M1), Phase 1-5 (M2-M6). The main display is
+   kept free for the panels.
+5. **Every panel** opens in one Chrome window on the main display: robot brain `:8787`, `/sequence`, `/audio`,
+   `/robots`, `/tunnel/signals`, `/controller` (admin), `/employee`.
 
-**Each tunnel PC**
-- Install Google Chrome.
-- Copy two files from this folder to the PC (for example to the Desktop): `tunnel-pc.ps1` and its own
-  `Start-PC-A.bat` / `B` / `C` / `D`.
-- Open the `.bat` file in Notepad and check the laptop's name on the line `set LAPTOP=EDITH`
-  (its name or IP address). If the laptop uses plain http, change `set SCHEME=https` to `http`.
-- Trust the laptop's certificate once (`docs/CONNECTIVITY_AND_NETWORKING.md`, step 3b).
-- Windows display settings: **Extend these displays**, and Power > **Turn off my screen: Never**.
-- Double-click the `.bat` file. If the two screens come up the wrong way round, swap the numbers on the line
-  `set PHASES=1,2` (so `2,1`).
+**Stop** releases the robots (every signal the brain switched on goes off), stops the three parts and closes every
+window that Start or Start-Phase-Zero opened. Never just close the windows: a robot could keep a signal on.
 
-## Start by itself when switched on
+Options: `Nebula.bat start -Film` (Phase 0 plays the personalised film instead of the sector deck),
+`Nebula.bat start -DryRun` (only shows what it would do), `Nebula.bat install` / `uninstall` (start by itself at
+Windows sign-in).
 
-Open a command window in the folder with the file and run it once with `-Install`:
-```
-Start-PC-A.bat -Install
-Start-Laptop.bat -Install
-```
-From then on it starts every time Windows signs in. (Set Windows to sign in by itself, or someone has to sign in.)
-`-Uninstall` stops it. `-DryRun` only shows what it would do.
+**Which monitor shows what:** the lines at the top of `nebula.ps1`. If two robot monitors come up swapped, swap them
+in `$RobotScreens`. Windows decides which monitor is "left" (Settings > System > Display: drag them into the order
+they hang in, and choose "Extend these displays").
+
+## Start-Phase-Zero.bat
+
+Opens `http(s)://localhost:5173/` full screen. That is the visitor app: identification (company name), Welcome,
+Phase 0. Set the monitor in the file (`MONITOR=main`, or a number counted from the left); `Start-Phase-Zero.bat
+-DryRun` lists the monitors. It waits for the app, so it can be started before or after `Nebula.bat`. `Nebula.bat
+start` and `stop` close it too, so open it again after a Start.
+
+## Slide timing (robot phases 1-5)
+
+On the admin page (`/controller`), under the stations: **Robot phases 1-5: each slide stays … s**. Every slide of the
+robot phases' deck stays on screen that long, 30 s by default (30-45 s recommended; 5-90 s; 0 = off, the deck's own
+pace). A slide plays its narration from the start of its slot and then holds until the time is up. The robot stays in
+its cabin until the whole deck is over (3 slides × 30 s = 90 s), and only then is it raised. The new value applies to
+visitors who start after you save it. Phase 0 and Phase 6 keep their usual length.
 
 ## Good to know
-- Double-clicking a file again is safe: the laptop skips what is already running, and a tunnel PC closes its old
-  screens and opens them again.
-- To close a screen: Alt+F4.
-- Phase 0 (laptop) is started as before.
-- Staff phones: on the laptop open `http://localhost:5173/robots`, type the PIN (shown in the Robot brain window),
-  go to **Phones** and press **Start phone server**. The addresses for the phones are shown there.
+- To close one screen: click it and press Alt+F4. `Nebula.bat start` opens them all again.
+- The robot panel's PIN is printed at the end of Start (and in the Robot brain window).
 
 ## Audio routing (which speaker each monitor uses)
 
-Open `http://localhost:5173/audio` on the laptop (`Start-Panels.bat` opens it too). Choose the device for Speaker A,
-Speaker B and the TV, and which of them each display uses (default: Monitors 1-3 Speaker A, 4-5 Speaker B, 6 the TV).
-Save: every display window moves its sound at once, no restart. "Test" plays a display's own test sound on its own
-speaker (Monitor k beeps k times); "Test all displays at once" plays them all together. The display windows must be
-opened by the start scripts (they allow Chrome to see the speakers' names without a dialog). The setting is saved in
+Open `http://localhost:5173/audio` (Start opens it too). Choose the device for Speaker A, Speaker B and the TV, and
+which of them each display uses (default: Monitors 1-3 Speaker A, 4-5 Speaker B, 6 the TV). Save: every display
+window moves its sound at once, no restart. "Test" plays a display's own test sound on its own speaker (Monitor k beeps
+k times); "Test all displays at once" plays them all together. The display windows must be opened by `Nebula.bat`
+(it lets Chrome see the speakers' names without a dialog). The setting is saved in
 `backend/storage/processed/exhibition/audio_routing.json`.

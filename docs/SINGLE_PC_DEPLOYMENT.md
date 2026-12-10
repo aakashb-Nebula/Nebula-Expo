@@ -1,5 +1,9 @@
 # Single-PC deployment: one machine runs the app and drives all six monitors
 
+> **2026-12-10: the start scripts named below were merged.** `start/Nebula.bat` now does Start-Laptop.bat,
+> Start-All-Screens.bat, Start-Panels.bat and Stop-All.bat (`Nebula.bat start` / `Nebula.bat stop`); Phase Zero is
+> `start/Start-Phase-Zero.bat`. See `start/README.md`. The rest of this hand-off is kept as it was written.
+
 Written 2026-12-06 as a hand-off. A new session (or a person) can carry this out from top to bottom without other
 context. Read section 1 and 2 first; they say what is being built and what must not be touched.
 

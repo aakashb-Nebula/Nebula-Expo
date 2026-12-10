@@ -142,7 +142,7 @@ export interface ShowSnapshot {
   employees: Employee[];
   /** the tunnel show controller: connected, and where each monitor is (by station: up, lowering, down, raising, out) */
   tunnel?: { enabled: boolean; connected: boolean; positions: Record<string, string> };
-  /** sector-deck mode (start/Start-Sector-Decks.bat): Phase 0 is the sector's deck too, on the laptop and TV 1 */
+  /** sector-deck mode (the default of start/Nebula.bat): Phase 0 is the sector's deck too, on the laptop and TV 1 */
   decks?: { sector: boolean };
   /** Phase 6 plays on the laptop page (no TV 2): the laptop page shows it over everything while a visitor is in it */
   phase6_on_laptop?: boolean;
@@ -369,6 +369,10 @@ export class ShowClient {
   /** the next visitor starts Phase 1 only when the visitor ahead has reached this phase (1: no waiting) */
   setEntryPhase(entry_phase: number) {
     return this.post('settings/entry-phase', { entry_phase });
+  }
+  /** robot phases 1-5: seconds each deck slide stays (5-90; 0 = off); applies to visitors who start after this */
+  setSlideSeconds(slide_seconds: number) {
+    return this.post('settings/slide-seconds', { slide_seconds });
   }
   reloadDisplay(screen: string) {
     return this.post('displays/reload', { screen });

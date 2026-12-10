@@ -1,9 +1,10 @@
 /* Phase deck player. Each deck page sets window.DECK (written by backend/scripts/build_phase_decks.py) and loads this.
  *
  * Standalone (open the .html in a browser): plays by itself with its narration. Space pause / play, R restart,
- * Left / Right previous / next slide, C captions on / off. ?at=8 shows a still of second 8.
+ * Left / Right previous / next slide, C captions on / off. ?at=8 shows a still of second 8. ?slide=30 holds every
+ * slide 30 s (the robot phases' slide timing).
  * Embedded (?embed=1, inside the display PC's page): the page drives it. It posts
- *     {type: 'nebula-deck', t: <seconds into the phase>, playing: <bool>, company?: <name>}
+ *     {type: 'nebula-deck', t: <seconds into the phase>, playing: <bool>, company?: <name>, slide?: <s per slide>}
  * and the deck shows that moment and keeps its narration in step (a reload or a pause continues where the show is).
  * The deck answers {type: 'nebula-deck-ready', duration} once loaded.
  */
@@ -213,7 +214,50 @@
 
   // ------------------------------------------------------------------ clock
   var T = D.timing;
-  var DUR = T.duration;
+  var DECK_DUR = T.duration;
+  // Slide timing (robot phases): each slide stays on screen SLIDE seconds. A slide plays its own part of the deck (its
+  // narration and animations) from the start of its slot, then holds, silent, until the slot is over; a slide whose
+  // narration is longer keeps all of it. Same rule as the backend (app/services/phase_decks.py slots()).
+  // 0 = the deck's own pace. Embedded: the page sends it with the clock; standalone: ?slide=30.
+  var SLIDE = 0;
+  var SLOTS = null; // [{start, len, from, to}] on the phase clock -> the deck's own time
+  var DUR = DECK_DUR;
+  function setSlide(s) {
+    s = +s || 0;
+    if (s === SLIDE) return;
+    SLIDE = s > 0 ? s : 0;
+    if (!SLIDE) {
+      SLOTS = null;
+      DUR = DECK_DUR;
+      return;
+    }
+    SLOTS = [];
+    var at = 0;
+    for (var i = 0; i < T.cues.length; i++) {
+      var from = T.cues[i];
+      var to = i + 1 < T.cues.length ? T.cues[i + 1] : DECK_DUR;
+      var len = Math.max(SLIDE, to - from);
+      SLOTS.push({ start: at, len: len, from: from, to: to });
+      at += len;
+    }
+    DUR = at;
+  }
+  // phase clock -> {d: the deck's own time, held: this slide's part is over and it is only shown}
+  function deckAt(t) {
+    if (!SLOTS) return { d: t, held: false };
+    for (var i = SLOTS.length - 1; i >= 0; i--) {
+      var s = SLOTS[i];
+      if (t >= s.start) {
+        var into = t - s.start;
+        var part = s.to - s.from;
+        // held slides rest just before the next cue, so slideAt() still picks this slide
+        if (into < part) return { d: s.from + into, held: false };
+        return { d: Math.max(s.from, s.to - 0.3), held: true };
+      }
+    }
+    return { d: 0, held: false };
+  }
+  setSlide(qs.get('slide'));
   var audio = new Audio(D.audio);
   // in the page (not shown), so the display window that embeds the deck can route it to its speaker
   audio.hidden = true;
@@ -256,12 +300,15 @@
       playBtn.querySelector('.btn').textContent = 'Replay';
       playBtn.classList.add('show');
     }
-    var k = slideAt(t);
+    // the deck's own time (slide timing: a slide past its narration holds, silent)
+    var at = deckAt(t);
+    var d = at.d;
+    var k = slideAt(d);
     if (k !== shown) {
       for (var i = 0; i < slides.length; i++) slides[i].classList.toggle('on', i === k);
       shown = k;
     }
-    var cap = captionAt(t);
+    var cap = at.held ? '' : captionAt(d);
     if (cap !== lastCap) {
       caption.innerHTML = cap ? '<span>' + esc(cap) + '</span>' : '';
       lastCap = cap;
@@ -271,9 +318,9 @@
     document.body.classList.toggle('paused', started && !base.playing);
     // narration in step with the clock
     var len = isFinite(audio.duration) ? audio.duration : T.speech;
-    if (base.playing && t < len - 0.05) {
+    if (base.playing && !at.held && d < len - 0.05) {
       if (audio.paused) {
-        try { audio.currentTime = t; } catch (e) { /* not seekable yet */ }
+        try { audio.currentTime = d; } catch (e) { /* not seekable yet */ }
         var pr = audio.play();
         if (pr && pr.catch) pr.catch(function () {
           if (!embed) {
@@ -282,8 +329,8 @@
             playBtn.classList.add('show');
           }
         });
-      } else if (Math.abs(audio.currentTime - t) > 0.35) {
-        audio.currentTime = t;
+      } else if (Math.abs(audio.currentTime - d) > 0.35) {
+        audio.currentTime = d;
       }
     } else if (!audio.paused) {
       audio.pause();
@@ -296,6 +343,7 @@
     var m = ev.data;
     if (!m || m.type !== 'nebula-deck') return;
     if (typeof m.company === 'string') setCompany(m.company);
+    setSlide(m.slide); // before the clock: it sets the phase's length
     var t = +m.t || 0;
     // small jitter from the page's own clock is ignored; a real jump (seek, pause, resume) is applied
     if (m.playing !== base.playing || Math.abs(now() - t) > 0.25) set(t, m.playing);
@@ -329,11 +377,11 @@
       } else if (e.key === 'r' || e.key === 'R' || e.key === 'Home') restart();
       else if (e.key === 'c' || e.key === 'C') document.body.classList.toggle('nocaptions');
       else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-        var k = slideAt(now()) + (e.key === 'ArrowRight' ? 1 : -1);
+        var k = slideAt(deckAt(now()).d) + (e.key === 'ArrowRight' ? 1 : -1);
         k = Math.max(0, Math.min(T.cues.length - 1, k));
         for (var i = 0; i < slides.length; i++) slides[i].classList.remove('on');
         shown = -1;
-        set(T.cues[k] + (k ? 0.05 : 0), base.playing);
+        set((SLOTS ? SLOTS[k].start : T.cues[k]) + (k ? 0.05 : 0), base.playing);
       }
     });
     if (qs.get('at') != null) { document.body.classList.add('still'); set(+qs.get('at') || 0, false); } // ?at=8: a still of that moment (previews)

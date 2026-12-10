@@ -5,7 +5,7 @@
  * the PC's page, reset the station (its visitor becomes Interrupted, recoverable), start the next visitor anyway when
  * the station is offline; and reset all stations.
  */
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { RefreshCw, RotateCcw, Play, Wifi, WifiOff } from 'lucide-react';
 import { ShowClient, StationInfo, fmtTime, useTick } from './showClient';
 import { phaseLeft, useAction } from './ui';
@@ -56,7 +56,50 @@ export const ScreenMonitor: React.FC<{ client: ShowClient; admin?: boolean }> = 
           <RotateCcw className="w-3.5 h-3.5" /> Reset all stations
         </button>
       </div>
+      <SlideTiming client={client} admin={admin} />
       {error && <p className="text-[11px] text-nebula-blush">{error}</p>}
+    </div>
+  );
+};
+
+/** robot phases 1-5: how long each slide of the phase deck stays; the robot stays in its cabin until the deck is over */
+const SlideTiming: React.FC<{ client: ShowClient; admin?: boolean }> = ({ client, admin }) => {
+  const { busy, error, run } = useAction();
+  const saved = (client.snap as { slide_seconds?: number } | null)?.slide_seconds ?? 30;
+  const [value, setValue] = useState(String(saved));
+  useEffect(() => setValue(String(saved)), [saved]);
+  const n = Number(value);
+  const valid = value.trim() !== '' && Number.isFinite(n) && (n === 0 || (n >= 5 && n <= 90));
+  const changed = valid && n !== saved;
+  const save = () => changed && run(() => client.setSlideSeconds(n));
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-nebula-coolgrey" data-testid="monitor-slide-timing" data-saved={saved}>
+      <label className="inline-flex items-center gap-1.5">
+        Robot phases 1-5: each slide stays
+        <input
+          type="number" min={0} max={90} step={1}
+          disabled={busy || !admin}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && save()}
+          className={`w-16 bg-nebula-plum/50 border rounded px-1.5 py-1 text-white ${valid ? 'border-nebula-crimson/40' : 'border-red-500'}`}
+          data-testid="monitor-slide-seconds"
+        />
+        s
+      </label>
+      <button
+        disabled={busy || !admin || !changed}
+        onClick={save}
+        className="px-2.5 py-1 rounded-lg bg-nebula-plum/50 hover:bg-nebula-plum border border-nebula-crimson/40 text-white cursor-pointer disabled:opacity-40"
+        data-testid="monitor-slide-save"
+      >
+        Save
+      </button>
+      <span>
+        {saved > 0 ? `now ${saved} s per slide (3 slides: about ${Math.round(saved * 3)} s in the cabin)` : 'off: the decks play at their own pace'}
+        {' · '}30-45 s recommended · 5-90 s, 0 = off · applies to visitors who start after saving
+      </span>
+      {error && <span className="text-nebula-blush">{error}</span>}
     </div>
   );
 };

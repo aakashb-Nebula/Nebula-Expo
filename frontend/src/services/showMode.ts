@@ -1,5 +1,5 @@
 /**
- * Whether the show runs on the sector decks (start/Start-Sector-Decks.bat): every phase is the visitor's sector deck,
+ * Whether the show runs on the sector decks (the default of start/Nebula.bat): every phase is the visitor's sector deck,
  * not a film made for the visitor's organisation, so the visitor-facing text speaks of the industry. Asked once per page
  * load (the mode only changes when the backend is restarted); false until known or when the backend is unreachable.
  */

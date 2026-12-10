@@ -36,8 +36,9 @@ class FakeTunnel:
     def ensure_running(self):
         pass
 
-    async def present(self, k):
+    async def present(self, k, seconds=None):
         self.presents.append(k)
+        self.seconds = getattr(self, "seconds", []) + [seconds]
         return dict(self.answer)
 
     async def video_done(self, k):

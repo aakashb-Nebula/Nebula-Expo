@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot Sim Panel</title>
+<style>
+  :root { --bg:#0e1116; --card:#171b22; --line:#2a313c; --text:#e6e9ee; --dim:#8b95a5; --on:#2fbf71; --pc:#3b82f6;
+          --warn:#f59e0b; --bad:#ef4444; --tilt:#a78bfa; }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--text); font:13px/1.4 system-ui, Segoe UI, sans-serif }
+  header { position:sticky; top:0; z-index:5; background:#0b0e12; border-bottom:1px solid var(--line); padding:8px 16px;
+           display:flex; gap:16px; align-items:center; flex-wrap:wrap }
+  header h1 { font-size:15px; margin:0 } .tag { background:#3a2410; color:#fbbf24; padding:2px 8px; border-radius:10px; font-size:11px }
+  .dim { color:var(--dim) } a { color:#7cb3ff }
+  main { padding:12px 16px 40px }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:18px 0 8px }
+  .strip { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap:10px }
+  .mon { position:relative; width:100%; aspect-ratio:16/9; background:#000; border-radius:4px; overflow:hidden }
+  .mon canvas.scr { position:absolute; inset:0; height:100% }
+  .mon iframe { position:absolute; left:0; top:0; width:1920px; height:1080px; border:0; transform-origin:0 0; background:#000 }
+  .scrbar select { background:#0b0e12; color:var(--text); border:1px solid var(--line); border-radius:4px; padding:1px 2px; font-size:11px }
+  .unit { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px }
+  .unit .hd { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px }
+  .unit .hd b { font-size:14px }
+  canvas.scr { width:100%; aspect-ratio:531/299; background:#000; border-radius:4px; display:block }
+  .scrbar { display:flex; gap:6px; align-items:center; margin:4px 0; font-size:11px; flex-wrap:wrap }
+  svg.bot { width:100%; height:120px; display:block }
+  .badge { font-size:11px; padding:1px 6px; border-radius:8px; background:#2a313c; color:var(--dim) }
+  .badge.ok { background:#123d27; color:#6ee7a5 } .badge.bad { background:#451616; color:#fca5a5 } .badge.warn { background:#3a2a0b; color:#fcd34d }
+  button { background:#232a35; color:var(--text); border:1px solid var(--line); border-radius:5px; padding:3px 8px; cursor:pointer; font:inherit; font-size:12px }
+  button:hover { border-color:#4b5563 } button:disabled { opacity:.4; cursor:default }
+  button.on { background:var(--on); color:#04130b; border-color:var(--on) }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 520px), 1fr)); gap:12px }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px }
+  .card .top { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px }
+  .card .top b { font-size:15px }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:10px }
+  @media (max-width:600px) { .cols { grid-template-columns:1fr } }
+  table { width:100%; border-collapse:collapse; font-size:12px }
+  th { text-align:left; color:var(--dim); font-weight:500; padding:2px 4px; border-bottom:1px solid var(--line) }
+  td { padding:2px 4px; border-bottom:1px solid #1f252e }
+  tr.none td { color:#566070 }
+  .led { display:inline-block; width:10px; height:10px; border-radius:50%; background:#2a313c; vertical-align:middle }
+  .led.on { background:var(--on); box-shadow:0 0 6px var(--on) } .led.pc.on { background:var(--pc); box-shadow:0 0 6px var(--pc) }
+  .grid { display:grid; grid-template-columns:repeat(16, 1fr); gap:2px; margin-top:4px }
+  .grid div { font-size:9px; text-align:center; padding:2px 0; background:#1f252e; border-radius:3px; cursor:pointer; color:var(--dim) }
+  .grid div.on { background:var(--on); color:#04130b } .grid div.pc.on { background:var(--pc); color:#fff }
+  .grid div.mapped { outline:1px solid #3b4452 }
+  .raw { display:flex; gap:6px; align-items:center; margin-top:8px; flex-wrap:wrap }
+  .raw input { width:70px; background:#0b0e12; color:var(--text); border:1px solid var(--line); border-radius:4px; padding:3px 5px }
+  .chips span { display:inline-block; background:#1f252e; border-radius:8px; padding:1px 7px; margin:2px; font-size:11px; cursor:pointer }
+  pre.log { background:#0b0e12; border:1px solid var(--line); border-radius:4px; height:130px; overflow:auto; margin:8px 0 0;
+            padding:4px 6px; font:11px/1.35 Consolas, monospace; color:#b7c0cd; white-space:pre-wrap }
+  .bk { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 10px; display:flex; gap:8px; align-items:center; flex-wrap:wrap }
+  .bk select { background:#0b0e12; color:var(--text); border:1px solid var(--line); border-radius:4px; padding:2px }
+  @keyframes dance { 0%,100% { transform:rotate(-8deg) } 50% { transform:rotate(8deg) } }
+  .dancing { animation:dance .8s ease-in-out infinite; transform-box:fill-box; transform-origin:50% 0 }
+</style>
+</head>
+<body>
+<header>
+  <h1>Robot simulation</h1><span class="tag">LOCAL TEST ONLY</span>
+  <span>Robot brain: <span id="brain" class="badge">…</span></span>
+  <span>Show: <b id="show">…</b></span>
+  <label class="dim">auto robot: Start video <input type="number" id="vdelay" min="0" max="120" step="0.5" style="width:52px;background:#0b0e12;color:var(--text);border:1px solid var(--line);border-radius:4px;padding:1px 4px"> s after Cabin call</label>
+  <span class="dim" id="links"></span>
+</header>
+<main>
+  <h2>Tunnel: virtual monitors (the real display pages, or the brain's frames) and robots (what each robot's signals say)</h2>
+  <div class="dim" id="appline" style="margin:-4px 0 8px">…</div>
+  <div class="strip" id="strip"></div>
+
+  <h2>App backend messages (optional: only when the real backend is not running)</h2>
+  <div class="bk">
+    <label><input type="checkbox" id="bkOn"> connect as the app backend</label>
+    <select id="bkRobot"></select>
+    <button id="bkPresent" disabled>present</button>
+    <button id="bkDone" disabled>video-done</button>
+    <button id="bkVisitor" disabled>visitor-done</button>
+    <span class="dim" id="bkLast"></span>
+  </div>
+
+  <h2>Robot signals (dummy Kawasaki AS controllers)</h2>
+  <div class="cards" id="cards"></div>
+</main>
+<script>
+'use strict';
+const $ = (s, e = document) => e.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let CFG = null, ST = null;
+let APP_UP = false;
+let BRAIN_UP = false;
+const views = {};         // screen id -> 'page' | 'frames' | 'off'
+const touched = {};       // the tester chose a view for this screen: it is not changed for them
+const seen = {};          // robot id -> last seq drawn
+const frames = {};        // screen id -> { s, at, geo, show }
+const socks = {};         // screen id -> { ws, want, live, retry, reported }
+const MIRRORED = true;    // as the real display pages (?mirror=0 there draws it unmirrored)
+
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+  return r.json();
+}
+
+// ------------------------------------------------------------------ screens: the same WebSocket the display pages use
+function openScreen(id) {
+  const o = socks[id];
+  if (!o.want || o.ws) return;
+  const ws = new WebSocket(`ws://127.0.0.1:${CFG.brainPort}/tunnel/ws`);
+  o.ws = ws;
+  ws.onopen = () => { o.retry = 500; ws.send(JSON.stringify({ type: 'hello', role: 'screen', screens: [id] })); };
+  ws.onmessage = (e) => {
+    let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (m.type === 'welcome') o.live = Array.isArray(m.screens) && m.screens.includes(id);
+    else if (m.type === 'frame' && m.screens && m.screens[id]) {
+      let s = m.screens[id];
+      if (MIRRORED) s = { ...s, balls: (s.balls || []).map((b) => ({ x: -b.x, y: b.y, spin: -b.spin })),
+                          glow: s.glow === 'LEFT' ? 'RIGHT' : s.glow === 'RIGHT' ? 'LEFT' : s.glow };
+      frames[id] = { s, at: performance.now(), geo: m.geo, show: m.show };
+    }
+  };
+  ws.onclose = () => {
+    o.ws = null; o.live = false; delete frames[id];
+    if (o.want) setTimeout(() => openScreen(id), o.retry = Math.min(4000, (o.retry || 500) * 2));
+  };
+  ws.onerror = () => ws.close();
+}
+
+function setScreen(id, want) {
+  const o = socks[id];
+  o.want = want;
+  if (want) openScreen(id); else if (o.ws) o.ws.close();
+}
+
+function videoDone(id) {
+  const f = frames[id], o = socks[id];
+  if (!f || !o.ws || f.s.mode !== 'VIDEO' || typeof f.s.play !== 'number' || o.reported === f.s.play) return;
+  o.reported = f.s.play;    // once per presentation, as the real page
+  o.ws.send(JSON.stringify({ type: 'seq-video-done', screen: id, play: f.s.play }));
+}
+
+// the real display page each screen is (as start/nebula.ps1 and the TV PCs open them)
+function pageOf(id) {
+  if (id === CFG.steady) return 'steady';
+  const tv = Object.entries(CFG.tvPages || {}).find(([, s]) => s === id);
+  if (tv) return 'phase-' + tv[0];
+  const n = Number(String(id).replace(/^M/, ''));
+  return n >= 2 ? 'phase-' + (n - 1) : null;
+}
+
+function setView(id, v) {
+  views[id] = v;
+  const mon = document.getElementById('mon-' + id);
+  let fr = mon.querySelector('iframe');
+  if (v === 'page') {
+    setScreen(id, false);           // the real page is this screen now: no second screen from the panel
+    if (!fr) {
+      fr = document.createElement('iframe');
+      fr.allow = 'autoplay';
+      fr.src = `${CFG.app}/display/${pageOf(id)}`;
+      mon.appendChild(fr);
+      fitFrames();
+    }
+  } else {
+    if (fr) fr.remove();
+    setScreen(id, v === 'frames');
+  }
+  const sel = document.querySelector(`[data-view="${id}"]`);
+  if (sel) sel.value = v;
+}
+
+function fitFrames() {
+  document.querySelectorAll('.mon iframe').forEach((fr) => { fr.style.transform = `scale(${fr.parentElement.clientWidth / 1920})`; });
+}
+
+async function probeBrain() {
+  // a plain request to the robot brain's public page (any answer = it is running)
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 1500);
+  try { await fetch(`http://127.0.0.1:${CFG.brainPort}/api/phones`, { mode: 'no-cors', cache: 'no-store', signal: ctl.signal }); BRAIN_UP = true; }
+  catch { BRAIN_UP = false; }
+  clearTimeout(timer);
+}
+
+async function probeApp() {
+  probeBrain();
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 1500);
+  let up = false;
+  try { await fetch(CFG.app + '/', { mode: 'no-cors', cache: 'no-store', signal: ctl.signal }); up = true; } catch { up = false; }
+  clearTimeout(timer);
+  if (up !== APP_UP) {
+    APP_UP = up;
+    for (const id in socks) if (!touched[id] && pageOf(id)) setView(id, up ? 'page' : 'frames');
+  }
+  $('#appline').textContent = up
+    ? `App running at ${CFG.app}: each monitor shows its real display page (connected to the real backend and robot brain, exactly as a kiosk window).`
+    : `App not reachable at ${CFG.app}: the monitors show the robot brain's frames (start the app with Test-Nebula.bat for the real pages).`;
+}
+
+function drawScreen(id) {
+  const cv = document.getElementById('cv-' + id);
+  if (!cv) return;
+  if (views[id] === 'page') { $('#si-' + id).textContent = `${CFG.app}/display/${pageOf(id)}`; $('#vd-' + id).disabled = true; return; }
+  const w = cv.clientWidth * devicePixelRatio, h = cv.clientHeight * devicePixelRatio;
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const g = cv.getContext('2d'), f = frames[id], o = socks[id];
+  g.clearRect(0, 0, w, h);
+  const text = (t, y, size, color) => { g.fillStyle = color || '#e6e9ee'; g.font = `600 ${size * h}px system-ui`; g.textAlign = 'center'; g.fillText(t, w / 2, y * h); };
+  const info = $('#si-' + id);
+  if (!f) {
+    g.fillStyle = '#05070a'; g.fillRect(0, 0, w, h);
+    text(!o.want ? 'monitor off' : o.ws && o.ws.readyState === 1 ? (o.live ? 'waiting for frames' : 'not a screen of this show') : 'brain not reachable', .55, .09, '#6b7280');
+    info.textContent = ''; return;
+  }
+  const s = f.s, geo = f.geo || { w: 0.531, h: 0.299, r: 0.028 };
+  const k = w / geo.w;
+  const bg = { GAME: '#0a1a2e', VIDEO: '#0b1416', LOGO: '#101018', IDLE: '#111' }[s.mode] || '#000';
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  if (s.glow) { const gx = s.glow === 'LEFT' ? 0 : w; const gr = g.createLinearGradient(gx, 0, s.glow === 'LEFT' ? w * .15 : w * .85, 0);
+    gr.addColorStop(0, 'rgba(56,189,248,.55)'); gr.addColorStop(1, 'rgba(56,189,248,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
+  if (s.word) text(s.word, .5, .16, 'rgba(255,255,255,.35)');
+  let line = s.mode;
+  if (s.mode === 'VIDEO') {
+    const play = s.video !== 'hold';
+    const t = play ? (s.vt || 0) + (performance.now() - f.at) / 1000 : 0;
+    text('Phase ' + (s.phase ?? s.robo ?? '?'), .42, .16, '#5eead4');
+    text(play ? `▶ ${t.toFixed(1)} s${s.len ? ' / ' + s.len + ' s' : ''}` : '❚❚ hold: first frame', .66, .1);
+    if (s.len && play) { g.fillStyle = '#5eead4'; g.fillRect(0, h - 4 * devicePixelRatio, w * Math.min(1, t / s.len), 4 * devicePixelRatio); }
+    line = `VIDEO ${s.video || ''} · play #${s.play ?? '-'} · ${s.src || '(no file)'}`;
+  } else if (s.mode === 'LOGO') {
+    const c = s.company || (s.word === 'effica' ? 'effica' : 'nebula');
+    text(c === 'effica' ? 'EFFICA' : 'Nebula', .6, .2, c === 'effica' ? '#f8fafc' : '#60a5fa');
+    line = `LOGO ${s.company || ''}${s.logo ? ' · ' + s.logo : ''}`;
+  } else if (s.mode === 'IDLE') {
+    const st = s.state || 'standby';
+    text(['fault', 'estop', 'offline'].includes(st) ? 'One moment please' : st, .55, .1, '#9ca3af');
+    line = 'IDLE ' + st;
+  }
+  for (const b of s.balls || []) {
+    const x = w / 2 + b.x * k, y = h - b.y * k, r = Math.max(2, geo.r * k);
+    g.fillStyle = '#fbbf24'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    g.strokeStyle = '#7c2d12'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(b.spin) * r, y + Math.sin(b.spin) * r); g.stroke();
+  }
+  info.textContent = `${line} · show ${f.show}`;
+  const btn = $('#vd-' + id);
+  btn.disabled = !(s.mode === 'VIDEO' && s.video !== 'hold' && o.reported !== s.play);
+}
+
+function loop() { for (const id in socks) drawScreen(id); requestAnimationFrame(loop); }
+
+// ------------------------------------------------------------------ robots: pose from the robot's own signals
+function sigOn(r, key) { const n = r.map[key]; return n != null && r.on.includes(n); }
+
+function pose(r) {
+  if (sigOn(r, 'video')) return { y: 92, a: 0, label: 'in the cabin (Start video on)' };
+  if (sigOn(r, 'cabin') && !sigOn(r, 'steady')) return { y: 67, a: 0, label: 'going down to the cabin', unknown: true };
+  if (sigOn(r, 'throwRight')) return { y: 42, a: 17, label: 'full tilt right (Throw right)' };
+  if (sigOn(r, 'throwLeft')) return { y: 42, a: -17, label: 'full tilt left (Throw left)' };
+  if (sigOn(r, 'atLightRight')) return { y: 42, a: 5, label: 'light tilt right' };
+  if (sigOn(r, 'atLightLeft')) return { y: 42, a: -5, label: 'light tilt left' };
+  if (sigOn(r, 'atHome')) return { y: 26, a: 0, label: 'at home', home: true };
+  if (sigOn(r, 'dancing')) return { y: 42, a: 0, label: 'dancing', dance: true };
+  if (sigOn(r, 'steady')) return { y: 42, a: 0, label: 'steady' };
+  // asked to dance, no position signal: a dancing robot leaves Steady, and Dancing has no signal number to confirm it
+  if ((sigOn(r, 'nebulaDance') || sigOn(r, 'efficaDance')) && r.map.dancing == null)
+    return { y: 42, a: 0, label: 'dancing (assumed)', dance: true, unknown: true };
+  return { y: 42, a: 0, label: 'no position signal on', unknown: true };
+}
+
+function commanded(r) {
+  const on = ['cabin', 'tiltRight', 'tiltLeft', 'lightRight', 'lightLeft', 'home', 'nebulaDance', 'efficaDance', 'quick']
+    .filter((k) => sigOn(r, k)).map((k) => CFG.names[k]);
+  return on.length ? on.join(' + ') : 'nothing (wait at steady)';
+}
+
+function robotSvg(r) {
+  const p = pose(r);
+  const stroke = p.unknown ? 'stroke-dasharray="4 3"' : '';
+  const fill = p.home ? '#374151' : '#1e3a5f';
+  return `<svg class="bot" viewBox="0 0 160 120">
+    <rect x="62" y="0" width="36" height="8" fill="#4b5563"/>
+    <line x1="80" y1="8" x2="80" y2="${p.y - 6}" stroke="#9ca3af" stroke-width="5"/>
+    <line x1="0" y1="72" x2="56" y2="72" stroke="#6b7280" stroke-width="3"/><line x1="104" y1="72" x2="160" y2="72" stroke="#6b7280" stroke-width="3"/>
+    <text x="4" y="84" font-size="8" fill="#6b7280">roof</text><text x="4" y="116" font-size="8" fill="#6b7280">cabin</text>
+    <g class="${p.dance ? 'dancing' : ''}"><g transform="rotate(${p.a} 80 ${p.y + 10})">
+      <rect x="40" y="${p.y - 6}" width="80" height="34" rx="3" fill="${fill}" stroke="#93c5fd" stroke-width="1.5" ${stroke}/>
+    </g></g>
+    <text x="80" y="${p.y + 15}" text-anchor="middle" font-size="9" fill="#e5e7eb">${esc(p.label)}</text>
+  </svg>`;
+}
+
+// ------------------------------------------------------------------ building the page
+function buildStrip() {
+  const ids = [...CFG.robots, ...CFG.tvScreens];
+  $('#strip').innerHTML = ids.map((id) => {
+    const robot = CFG.robots.includes(id);
+    return `<div class="unit" id="u-${id}">
+      <div class="hd"><b>${id}</b><span class="dim">${pageOf(id) ? '/display/' + pageOf(id) + ' · ' : ''}${robot ? (id === CFG.steady ? 'steady robot' : 'robot') : 'TV (no robot)'}</span></div>
+      <div class="mon" id="mon-${id}"><canvas class="scr" id="cv-${id}"></canvas></div>
+      <div class="scrbar"><select data-view="${id}">${pageOf(id) ? '<option value="page">real display page</option>' : ''}<option value="frames">brain frames</option><option value="off">off</option></select>
+        <button id="vd-${id}" data-vd="${id}" disabled title="brain frames only: the real page sends this when its video ends">video ended</button></div>
+      <div class="dim" id="si-${id}" style="font-size:11px;min-height:15px"></div>
+      ${robot ? `<div id="bot-${id}"></div><div class="dim" style="font-size:11px">PC asks: <span id="cmd-${id}"></span></div>` : ''}
+    </div>`;
+  }).join('');
+  for (const id of ids) { socks[id] = { ws: null, want: false, live: false, retry: 500, reported: null }; setView(id, 'frames'); }
+  $('#strip').addEventListener('change', (e) => { const id = e.target.dataset.view; if (id) { touched[id] = true; setView(id, e.target.value); } });
+  addEventListener('resize', fitFrames);
+  $('#strip').addEventListener('click', (e) => { const id = e.target.dataset.vd; if (id) videoDone(id); });
+}
+
+function card(r) {
+  const rows = CFG.signals.map((s) => {
+    const n = r.map[s.key], on = n != null && r.on.includes(n), pc = s.who === 'set';
+    const ctl = n == null ? '<span class="dim">no number</span>'
+      : pc ? `<span class="led pc ${on ? 'on' : ''}"></span> <span class="dim">${on ? 'ON' : 'off'}${on && r.by[n] === 'you' ? ' (by you)' : ''}</span>`
+      : `<button class="${on ? 'on' : ''}" data-set="${n}" data-v="${on ? 0 : 1}">${on ? 'ON' : 'off'}</button>${on && r.by[n] === 'auto' ? ' <span class="dim">auto</span>' : ''}`;
+    return `<tr class="${n == null ? 'none' : ''}"><td>${esc(s.name)}</td><td>${n ?? '–'}</td><td>${ctl}</td></tr>`;
+  });
+  const half = (who) => CFG.signals.map((s, i) => (s.who === who ? rows[i] : '')).join('');
+  const mapped = new Set(Object.values(r.map).filter((n) => n != null));
+  const pcNums = new Set(CFG.signals.filter((s) => s.who === 'set').map((s) => r.map[s.key]).filter((n) => n != null));
+  let grid = '';
+  for (let n = 1; n <= 64; n++) grid += `<div class="${r.on.includes(n) ? 'on' : ''} ${pcNums.has(n) ? 'pc' : ''} ${mapped.has(n) ? 'mapped' : ''}" data-set="${n}" data-v="${r.on.includes(n) ? 0 : 1}" title="output ${n}">${n}</div>`;
+  const extra = r.on.filter((n) => n > 64);
+  const conn = r.error ? `<span class="badge bad">${esc(r.error)}</span>`
+    : r.connected ? `<span class="badge ok">brain connected ${esc(r.peer)}</span>` : '<span class="badge warn">no terminal connected</span>';
+  return `<div class="top"><b>${r.id}</b><span class="dim">${r.host}:${r.port}${r.realIp ? ' (real: ' + r.realIp + ')' : ''}</span>${conn}
+      <span class="dim" id="rd-${r.id}"></span>
+      <label style="margin-left:auto" title="answer the signal sheet at once, no timers"><input type="checkbox" data-auto ${r.auto ? 'checked' : ''}> auto robot</label>
+      <button data-drop ${r.connected ? '' : 'disabled'} title="close the telnet session (like a cable pull)">drop link</button></div>
+    <div class="cols">
+      <div><table><tr><th>PC → robot</th><th>#</th><th>state</th></tr>${half('set')}</table></div>
+      <div><table><tr><th>Robot → PC (you switch these)</th><th>#</th><th></th></tr>${half('read')}</table></div>
+    </div>
+    <div class="dim" style="margin-top:8px">Outputs 1–64 (blue = PC's command signals, framed = on the IO map; click = the robot switches it)</div>
+    <div class="grid">${grid}</div>
+    <div class="raw">Any signal: <input type="number" min="1" max="2960" placeholder="e.g. 1001" data-num>
+      <button data-raw="1">ON</button><button data-raw="0">OFF</button>
+      <span class="dim">inputs 1001–1960 = wiring / pendant; internals 2001–2960</span></div>
+    <div class="chips">${extra.length ? 'Also on: ' + extra.map((n) => `<span data-set="${n}" data-v="0" title="click: off">${n} ✕</span>`).join('') : ''}</div>
+    <pre class="log">${esc(r.log.slice().reverse().join('\n'))}</pre>`;
+}
+
+function render() {
+  if (!ST) return;
+  $('#show').textContent = Object.values(frames)[0]?.show ? `${ST.showMode} (frames: ${Object.values(frames)[0].show})` : ST.showMode;
+  const anyBrain = BRAIN_UP || Object.values(socks).some((o) => o.ws && o.ws.readyState === 1);
+  $('#brain').className = 'badge ' + (anyBrain ? 'ok' : 'bad');
+  $('#brain').textContent = anyBrain ? `running on :${CFG.brainPort}` : `not reachable on :${CFG.brainPort}`;
+  for (const id of CFG.robots) {
+    const r = ST.robots[id];
+    let el = document.getElementById('c-' + id);
+    if (!el) { el = document.createElement('div'); el.className = 'card'; el.id = 'c-' + id; el.dataset.robot = id; $('#cards').appendChild(el); }
+    if (seen[id] !== r.seq + ':' + r.connected + ':' + r.auto) {
+      seen[id] = r.seq + ':' + r.connected + ':' + r.auto;
+      const num = el.querySelector('[data-num]')?.value || '';
+      el.innerHTML = card(r);
+      el.querySelector('[data-num]').value = num;
+      $('#bot-' + id).innerHTML = robotSvg(r);
+      $('#cmd-' + id).textContent = commanded(r);
+    }
+    $('#rd-' + id).textContent = r.connected ? `${r.reads} reads` : '';
+  }
+}
+
+$('#cards').addEventListener('click', async (e) => {
+  const c = e.target.closest('.card'); if (!c) return;
+  const robot = c.dataset.robot, t = e.target;
+  if (t.dataset.set) await api('/api/set', { robot, n: +t.dataset.set, on: t.dataset.v === '1' });
+  else if (t.dataset.raw) { const n = +c.querySelector('[data-num]').value; if (n) await api('/api/set', { robot, n, on: t.dataset.raw === '1' }); }
+  else if ('drop' in t.dataset) await api('/api/drop', { robot });
+  else return;
+  poll();
+});
+$('#cards').addEventListener('change', async (e) => {
+  const c = e.target.closest('.card');
+  if (c && 'auto' in e.target.dataset) { await api('/api/auto', { robot: c.dataset.robot, on: e.target.checked }); poll(); }
+});
+
+// ------------------------------------------------------------------ optional: stand in for the app backend
+let bk = null, bkId = 0;
+function bkLog(t) { $('#bkLast').textContent = t; }
+$('#bkOn').addEventListener('change', (e) => {
+  if (!e.target.checked) { if (bk) bk.close(); return; }
+  bk = new WebSocket(`ws://127.0.0.1:${CFG.brainPort}/tunnel/ws`);
+  bk.onopen = () => { bk.send(JSON.stringify({ type: 'hello', role: 'backend' })); ['#bkPresent', '#bkDone', '#bkVisitor'].forEach((s) => ($(s).disabled = false)); bkLog('connected as backend'); };
+  bk.onmessage = (m) => bkLog('brain → backend: ' + m.data);
+  bk.onclose = () => { bk = null; ['#bkPresent', '#bkDone', '#bkVisitor'].forEach((s) => ($(s).disabled = true)); $('#bkOn').checked = false; bkLog('backend link closed'); };
+});
+const bkSend = (m) => { if (bk && bk.readyState === 1) { bk.send(JSON.stringify(m)); bkLog('backend → brain: ' + JSON.stringify(m)); } };
+$('#bkPresent').onclick = () => bkSend({ type: 'present', id: ++bkId, screen: $('#bkRobot').value });
+$('#bkDone').onclick = () => bkSend({ type: 'video-done', screen: $('#bkRobot').value });
+$('#bkVisitor').onclick = () => bkSend({ type: 'visitor-done' });
+
+async function poll() { try { ST = await api('/api/state'); render(); } catch { /* the sim is restarting */ } }
+
+(async () => {
+  CFG = await api('/api/config');
+  CFG.names = Object.fromEntries(CFG.signals.map((s) => [s.key, s.name]));
+  $('#links').innerHTML = `brain panels: <a href="http://127.0.0.1:${CFG.brainPort}/" target="_blank">status</a> · <a href="http://127.0.0.1:${CFG.brainPort}/tunnel/signals" target="_blank">signals</a>`;
+  $('#bkRobot').innerHTML = CFG.robots.filter((id) => id !== CFG.steady).map((id) => `<option>${id}</option>`).join('');
+  $('#vdelay').value = CFG.videoDelay;
+  $('#vdelay').addEventListener('change', (e) => api('/api/video-delay', { seconds: +e.target.value }));
+  buildStrip();
+  await probeApp();
+  setInterval(probeApp, 3000);
+  await poll();
+  setInterval(poll, 150);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

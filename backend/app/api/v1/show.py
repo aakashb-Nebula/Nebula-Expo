@@ -119,6 +119,10 @@ class EntryPhaseReq(BaseModel):
     entry_phase: int = Field(..., ge=1, le=6, description="the visitor ahead must reach this phase before the next one starts Phase 1 (1: no waiting)")
 
 
+class SlideSecondsReq(BaseModel):
+    slide_seconds: float = Field(..., ge=0, le=90, description="robot phases 1-5: seconds each deck slide stays (5-90; 0 = off)")
+
+
 class StationReq(BaseModel):
     station: int = Field(..., ge=1, le=6, description="1 = PC1 (Phase 1) ... 6 = PC6 (Phase 6)")
 
@@ -327,6 +331,11 @@ async def recover(req: SessionRef, request: Request):
 @router.post("/settings/entry-phase", summary="Admin: the next visitor starts Phase 1 only when the visitor ahead has reached this phase")
 async def set_entry_phase(req: EntryPhaseReq, request: Request):
     return await _run(sm.show_manager.set_entry_phase(req.entry_phase, actor_of(request)))
+
+
+@router.post("/settings/slide-seconds", summary="Admin: robot phases 1-5, how long each deck slide stays (the robot stays in its cabin until the whole deck is over)")
+async def set_slide_seconds(req: SlideSecondsReq, request: Request):
+    return await _run(sm.show_manager.set_slide_seconds(req.slide_seconds, actor_of(request)))
 
 
 @router.post("/stations/reset", summary="Admin: free one station (the visitor on it becomes INTERRUPTED, recoverable)")

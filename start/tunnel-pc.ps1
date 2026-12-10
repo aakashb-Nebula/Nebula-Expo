@@ -1,7 +1,7 @@
 <#
   Opens the tunnel screens on this PC: one full-screen Chrome window per monitor, left monitor first.
   Waits for the laptop if it is not on yet. Windows left over from an earlier start are closed first.
-  Use the Start-PC-A/B/C.bat files to run it (double-click).
+  Used by Start-TV-2.bat (TV 2's own PC) and nebula-dance-loop.ps1. This PC's robot monitors: Nebula.bat.
 
   -Laptop     the laptop's name (for example EDITH) or IP address
   -Phases     the phases this PC shows, left monitor first, for example "1,2" (0 = TV 1, 6 = TV 2). "steady" = the steady robot M1's screen

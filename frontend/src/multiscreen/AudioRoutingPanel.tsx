@@ -7,7 +7,7 @@
  * 4. Save: every display window moves its sound at once (no restart); each one reports the device it plays through,
  *    and "Test" plays that display's own test sound on its own speaker (Monitor k beeps k times).
  *
- * Every display window runs on this same PC (Start-All-Screens.bat), so the devices listed here are the ones they see.
+ * Every display window runs on this same PC (start/Nebula.bat), so the devices listed here are the ones they see.
  * A device is saved by its name and its place among equal names, never by Chrome's id (other in every window's profile).
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';

@@ -128,7 +128,7 @@ game on the screens that are up, with no letters.
 
 | Screen | URL (`<laptop>` = its name, e.g. EDITH, or its IP on that network) | Shows | Robot |
 |---|---|---|---|
-| **TV 1** (own PC, `Start-TV-1.bat`) | `https://<laptop>:5173/display/phase-0` | Welcome + Phase 0, in step with the laptop (muted; `?sound=1` for sound) | none |
+| **TV 1** (own PC; no start script any more, see `start/README.md`) | `https://<laptop>:5173/display/phase-0` | Welcome + Phase 0, in step with the laptop (muted; `?sound=1` for sound) | none |
 | **Steady** | `https://<laptop>:5173/display/steady` | ball game / effica · nebula letters only | M1 (never comes down) |
 | **PC 1** | `https://<laptop>:5173/display/phase-1` | Phase 1 · Digital Foundation | M2 |
 | **PC 2** | `https://<laptop>:5173/display/phase-2` | Phase 2 · Enterprise Knowledge Layer | M3 |

@@ -32,21 +32,28 @@ interface Props {
   /** where the visitor's clock is now (read several times a second, never re-renders) */
   clock: () => DeckClock;
   muted?: boolean;
+  /** robot phases: every slide stays this many seconds (0 / undefined: the deck's own pace) */
+  slideSeconds?: number;
 }
 
-export const PhaseDeck: React.FC<Props> = ({ src, company, clock, muted }) => {
+export const PhaseDeck: React.FC<Props> = ({ src, company, clock, muted, slideSeconds }) => {
   const frame = useRef<HTMLIFrameElement>(null);
   const clockRef = useRef(clock);
   clockRef.current = clock;
   const companyRef = useRef(company);
   companyRef.current = company;
+  const slideRef = useRef(slideSeconds);
+  slideRef.current = slideSeconds;
 
   useEffect(() => {
     const send = () => {
       const w = frame.current?.contentWindow;
       if (!w) return;
       const c = clockRef.current();
-      w.postMessage({ type: 'nebula-deck', t: Math.max(0, c.t), playing: c.playing, company: companyRef.current ?? '' }, window.location.origin);
+      w.postMessage(
+        { type: 'nebula-deck', t: Math.max(0, c.t), playing: c.playing, company: companyRef.current ?? '', slide: slideRef.current || 0 },
+        window.location.origin,
+      );
     };
     const id = window.setInterval(send, 200);
     // the deck asks for its first position as soon as it has loaded

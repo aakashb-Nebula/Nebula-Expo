@@ -3,7 +3,7 @@
   monitor, until you press Ctrl+C in this window. No visitors, no app backend: only the robot brain, the screen
   server and this PC's six monitors.
 
-  - Everything running is stopped first (Stop-All.bat), then the robot brain and the screen server start.
+  - Everything running is stopped first (Nebula.bat stop), then the robot brain and the screen server start.
   - When the robots are dancing, a resync makes them all stop at Steady and start the dance together; it is
     repeated every -ResyncSeconds (default 60) so they stay in step.
   - Ctrl+C (or closing this window): the robots are released (every signal off) and everything stops.
@@ -27,7 +27,7 @@ if (-not $python) { Say 'The backend''s Python (backend\.venv) is missing.' Red;
 function Stop-Everything {
   Say ''
   Say 'Stopping: releasing the robots...' Yellow
-  cmd /c "echo.| `"$here\Stop-All.bat`"" | Out-Host
+  & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'nebula.ps1') -Action stop | Out-Host
   Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" -ErrorAction SilentlyContinue |
     Where-Object { $_.CommandLine -match 'NebulaTunnel' } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
@@ -36,7 +36,7 @@ function Stop-Everything {
 
 try {
   # 1. a clean start
-  cmd /c "echo.| `"$here\Stop-All.bat`"" | Out-Host
+  & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'nebula.ps1') -Action stop | Out-Host
 
   # 2. the robot brain in the visitor flow (the robots dance; without the app nobody is called into a cabin), Nebula
   $raw = Get-Content -Raw $settingsPath

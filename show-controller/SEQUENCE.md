@@ -39,8 +39,8 @@ moves at once: each robot's moves run one after the other, each waiting for the 
 
 ## Operating it (laptop)
 
-1. Start everything as usual (`start/Start-Laptop.bat`, the display PCs). `Start-Panels.bat` now also opens
-   `http://localhost:5173/sequence`.
+1. Start everything as usual (`start/Nebula.bat`): it also opens `http://localhost:5173/sequence` with the other
+   panels.
 2. Open `/sequence` and enter the panel PIN (the same as `/robots`, printed in the robot brain's window).
 3. The robots connect and wait at Steady. Monitors show a neutral standby screen.
 4. **Trigger mode:** the *Start cycle* signal, or **Run one cycle**, starts the sequence (from idle too) and runs one

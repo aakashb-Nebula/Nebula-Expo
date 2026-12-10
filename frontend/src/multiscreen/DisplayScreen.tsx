@@ -78,6 +78,9 @@ const PhaseScreen: React.FC<{ screen: string; overlay?: boolean }> = ({ screen, 
   const scene = me ? sceneOfStage(me.stage) : -1;
   // the visitor's sector has a phase deck for this phase: it plays here instead of the film's scene
   const deckSrc = me ? phaseDeckUrl(target?.template?.sector_id, me.stage) : null;
+  // robot phases: the slide timing this visitor started with (the backend made the phase exactly that long)
+  const tgt = target as { slide_seconds?: number; slide_stages?: number[] } | null | undefined;
+  const slideSeconds = me && tgt?.slide_stages?.includes(me.stage) ? tgt.slide_seconds || 0 : 0;
   const deckClock = (): DeckClock => {
     const p = targetRef.current.live ? clientRef.current.position(targetRef.current.id) : null;
     return p && p.idx === scene ? { t: p.t, playing: !p.paused } : { t: 0, playing: false };
@@ -241,7 +244,7 @@ const PhaseScreen: React.FC<{ screen: string; overlay?: boolean }> = ({ screen, 
       {mounted && (
         <div className={`absolute inset-0 ${mine || holdFrame ? '' : 'invisible'}`} data-testid="display-film">
           {deckSrc ? (
-            <PhaseDeck key={target!.session_id} src={deckSrc} company={target!.company_name} clock={deckClock} />
+            <PhaseDeck key={target!.session_id} src={deckSrc} company={target!.company_name} clock={deckClock} slideSeconds={slideSeconds} />
           ) : (
             <ECIShowreelEngine
               key={target!.session_id}

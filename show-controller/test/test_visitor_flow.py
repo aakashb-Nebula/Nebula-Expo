@@ -63,6 +63,27 @@ def rig(dance_seconds=30):
 
 
 class VisitorFlowTests(unittest.TestCase):
+    def test_a_long_phase_from_the_backend_is_not_cut_by_the_safety_limit(self):
+        # slide timing: the backend says the phase plays 150 s (3 slides x 50 s), longer than videoTimeoutSeconds (120)
+        b, run, until, sent, _ = rig(dance_seconds=0)
+        m3 = b.robot("M3")
+        self.assertTrue(until(lambda: m3.mode == "dance"))
+        self.assertTrue(b.present("M3", 150)["ok"])
+        self.assertTrue(until(lambda: m3.mode == "video"))
+        self.assertEqual(b.video_limit(m3), 180.0, "the phase length plus 30 s")
+        run(130)
+        self.assertEqual(m3.mode, "video", "still in the cabin after the old 120 s limit")
+        b.video_done("M3")
+        self.assertTrue(until(lambda: m3.mode in ("raise", "hold", "dance")))
+
+    def test_without_a_phase_length_the_safety_limit_stays_as_it_was(self):
+        b, run, until, sent, _ = rig(dance_seconds=0)
+        m3 = b.robot("M3")
+        self.assertTrue(until(lambda: m3.mode == "dance"))
+        self.assertTrue(b.present("M3")["ok"])
+        self.assertTrue(until(lambda: m3.mode == "video"))
+        self.assertEqual(b.video_limit(m3), 120.0)
+
     def test_every_robot_dances_with_its_logo_and_the_dance_changes_over(self):
         b, run, until, sent, _ = rig(dance_seconds=20)
         self.assertTrue(until(lambda: all(r.mode == "dance" and r.dance == "nebula" for r in b.robots)))

@@ -18,7 +18,7 @@ python show_controller.py --settings other.json
 python -m unittest discover -s test -p "test_*.py"     # game rules, Kawasaki link, the whole script
 ```
 
-`start/Start-Laptop.bat` starts it as the "Robot brain" window.
+`start/Nebula.bat` (Start) starts it as the "Robot brain" window; `Nebula.bat stop` releases the robots and stops it.
 
 The script contains the logic of `kawasaki_io_app.py`: its `KawasakiAS`, `IoController` and phone-remote code are copied
 in unchanged (a test checks they stay identical), and `kawasaki_io_app.py` itself is not used or changed. Close

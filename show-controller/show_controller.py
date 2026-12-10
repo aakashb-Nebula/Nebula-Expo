@@ -3541,6 +3541,7 @@ class VisitorShow(Sequencer):
         for r in self.robots:
             r.req = False                   # the backend asked for this robot; it goes down once its move is done
             r.up_req = False                # the backend said the phase is over; it comes up once it is down
+            r.phase_len = None              # how long the backend said the visitor's phase plays (seconds)
 
     def reload(self):
         super().reload()
@@ -3564,12 +3565,14 @@ class VisitorShow(Sequencer):
                 self.reported[r.id] = pos
                 self.event_out(r.id, pos)
 
-    def present(self, rid):
+    def present(self, rid, seconds=None):
         r = self.robot(rid) if isinstance(rid, str) else None
         if not r:
             return {"ok": False, "reason": "unknown cabinet"}
         if self.role(r) != "robo":
             return {"ok": False, "reason": "%s never comes down (it only dances)" % rid}
+        if isinstance(seconds, (int, float)) and not isinstance(seconds, bool) and 0 < seconds <= 3600:
+            r.phase_len = float(seconds)    # the phase may be longer than videoTimeoutSeconds (slide timing)
         if self.stopped:
             return {"ok": False, "reason": "the robots are stopped"}
         if self.state == "estop":
@@ -3611,6 +3614,11 @@ class VisitorShow(Sequencer):
             self.raise_when_down(r)
             return True
         return False
+
+    def video_limit(self, r):
+        """the safety limit in the cabin: videoTimeoutSeconds, or the phase length the backend gave plus 30 s when
+        that is longer (the app normally ends the phase itself; this only covers an app that never does)"""
+        return max(self.vs["videoTimeoutSeconds"], (getattr(r, "phase_len", None) or 0.0) + 30.0)
 
     def raise_when_down(self, r):
         if r.mode == "video" and r.up_req and not self.busy(r):
@@ -3694,9 +3702,9 @@ class VisitorShow(Sequencer):
             if r.mode == "video":
                 r.videoT += dt
                 self.raise_when_down(r)
-                if r.mode == "video" and r.videoT >= self.vs["videoTimeoutSeconds"]:
+                if r.mode == "video" and r.videoT >= self.video_limit(r):
                     self.fault(self.label(r), "the app never ended Phase %s (limit %s s): coming back up"
-                               % (self.robo(r), num_text(self.vs["videoTimeoutSeconds"])), level="warning")
+                               % (self.robo(r), num_text(self.video_limit(r))), level="warning")
                     r.up_req = True
                     self.raise_when_down(r)
         self.targets()
@@ -3940,7 +3948,7 @@ class SignalJournal:
 class ShowController:
     def __init__(self, settings_path):
         self.settings_path = settings_path
-        self.stopping = False               # the stop command (robot panel / Stop-All.bat): release the robots and end
+        self.stopping = False               # the stop command (robot panel / Nebula.bat stop): release the robots and end
         self.cfg = load_settings(settings_path)
         self.loop = None
         self.links = {}                     # id -> AsRobotLink | LineLink (real robots only)
@@ -4685,8 +4693,9 @@ class ShowController:
                         c.role = "status"
                         ws.send_json({"type": "status", "status": brain.status(), "robots": self.robot_settings()})
                 elif kind == "present":
-                    ws.send_json(dict({"type": "present-result", "id": m.get("id"), "screen": m.get("screen")},
-                                      **brain.present(m.get("screen"))))
+                    res = (brain.present(m.get("screen"), m.get("seconds")) if isinstance(brain, VisitorShow)
+                           else brain.present(m.get("screen")))
+                    ws.send_json(dict({"type": "present-result", "id": m.get("id"), "screen": m.get("screen")}, **res))
                 elif kind == "video-done":
                     brain.video_done(m.get("screen"))
                 elif kind == "visitor-done" and c.role == "backend":

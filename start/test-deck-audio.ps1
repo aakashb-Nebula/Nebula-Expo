@@ -29,7 +29,7 @@ if (-not $chrome) { Write-Host 'Google Chrome is not installed on this PC.' -For
 
 $c = New-Object System.Net.Sockets.TcpClient
 try { $up = $c.ConnectAsync($Laptop, $Port).Wait(2000) -and $c.Connected } catch { $up = $false } finally { $c.Close() }
-if (-not $up) { Write-Host "The app is not running on $($Laptop):$Port - start it with Start-Laptop.bat first." -ForegroundColor Red; exit 1 }
+if (-not $up) { Write-Host "The app is not running on $($Laptop):$Port - start it with Nebula.bat first." -ForegroundColor Red; exit 1 }
 
 Add-Type -AssemblyName System.Windows.Forms
 $all = @([System.Windows.Forms.Screen]::AllScreens | Sort-Object { $_.Bounds.X }, { $_.Bounds.Y })
