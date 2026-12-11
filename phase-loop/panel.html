@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase loop</title>
+<!--
+  The phase loop's control panel (phase_loop.py serves it):
+    /panel  the operator panel of the real run (start\Phase-Loop.bat opens it on the main PC's own display): the real
+            screens are the monitors; the tiles here are muted previews of them.
+    /sim    the simulation (start\Phase-Loop-Sim.bat): the tiles are the screens, with sound.
+  Buttons (and keys): Slide back / forward (Left / Right), Next phase (N), Restart (R), Sound on / off (S).
+-->
+<style>
+  @font-face{font-family:"Nebula Sans";src:url(/phase-decks/nebula-sans.woff2) format("woff2");font-weight:300 800;font-display:block}
+  :root{
+    --bg:#16141a;--panel:#201d24;--panel-2:#2a2630;--line:#38333f;--text:#efeaf0;--muted:#a39ca8;--dim:#6f6877;
+    --live:#e0583f;--ok:#7fb7a9;--snd:#6fa8dc;
+    --font:"Nebula Sans","Segoe UI",system-ui,sans-serif;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--text);font-family:var(--font);display:flex;flex-direction:column;overflow:hidden}
+  button{font:inherit;cursor:pointer}
+  kbd{font:11px ui-monospace,Consolas,monospace;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:6px}
+
+  header{display:flex;align-items:center;gap:22px;padding:12px 22px;border-bottom:1px solid var(--line);background:var(--panel)}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:13px;color:var(--muted);white-space:nowrap}
+  .brand img{width:26px;height:26px}
+  .brand b{color:var(--text)}
+  #now{flex:1;min-width:0}
+  #now .l1{font-size:20px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #now .l2{font-size:13px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-right:8px;vertical-align:2px}
+  .pill.live{background:var(--live);color:#fff}
+  .pill.wait{background:var(--panel-2);color:var(--muted);border:1px solid var(--line)}
+  .pill.off{background:#5a2a2a;color:#fff}
+
+  .ctrls{display:flex;gap:8px;align-items:stretch}
+  .ctrls .grp{display:flex;gap:0;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .ctrls .grp button{border:0;border-radius:0}
+  .ctrls .grp button+button{border-left:1px solid var(--line)}
+  .ctrls button{background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:9px 14px;font-size:14px;white-space:nowrap}
+  .ctrls button:hover:not(:disabled){background:#353040}
+  .ctrls button:disabled{opacity:.4;cursor:default}
+  .ctrls .slide-ind{display:flex;align-items:center;padding:0 12px;font-size:13px;color:var(--muted);background:var(--panel);min-width:86px;justify-content:center}
+  #bSound{min-width:128px}
+  #bSound.on{background:var(--snd);border-color:var(--snd);color:#0d1a26;font-weight:600}
+
+  /* the order of play */
+  #rail{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:12px 22px 0}
+  .step{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 10px 9px;overflow:hidden;min-width:0}
+  .step .k{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+  .step .t{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+  .step .w{font-size:11px;color:var(--dim)}
+  .step .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--live);width:0}
+  .step.done .k{color:var(--ok)}
+  .step.now{border-color:var(--live)}
+  .step.now .k{color:var(--live)}
+  .step.now .t{color:var(--text)}
+  .step.next{border-style:dashed;border-color:var(--muted)}
+
+  /* the cabin: TV 1's PC | the main PC's six monitors | TV 2's PC */
+  main{flex:1;min-height:0;display:grid;grid-template-columns:1fr 3.2fr 1fr;gap:14px;padding:14px 22px}
+  .pc{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px 12px}
+  .pc>h2{margin:0 0 8px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+  .pc .grid{flex:1;min-height:0;display:grid;gap:10px;align-content:center}
+  .pc.main .grid{grid-template-columns:repeat(3,1fr)}
+  .scr{min-width:0}
+  .scr .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;margin-bottom:5px}
+  .scr .hd b{font-size:13px}
+  .scr .hd span{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bezel{position:relative;aspect-ratio:16/9;background:#000;border-radius:6px;padding:3px;box-shadow:0 0 0 1px var(--line);transition:box-shadow .3s}
+  .bezel iframe{width:100%;height:100%;border:0;border-radius:3px;display:block;background:#f7f5f3;pointer-events:none}
+  .scr.live .bezel{box-shadow:0 0 0 2px var(--live),0 0 26px rgba(224,88,63,.35)}
+  .scr .st{margin-top:5px;font-size:12px;color:var(--dim);display:flex;justify-content:space-between;gap:8px}
+  .scr.live .st .what{color:var(--live);font-weight:600}
+  .scr .conn.ok{color:var(--ok)}
+  .scr .conn.no{color:#e08a7a}
+  .scr .prog{height:3px;background:var(--panel-2);border-radius:2px;margin-top:4px;overflow:hidden}
+  .scr .prog i{display:block;height:100%;width:0;background:var(--live)}
+
+  footer{height:110px;border-top:1px solid var(--line);background:var(--panel);padding:8px 22px;overflow:auto;font:12px/1.6 ui-monospace,Consolas,monospace;color:var(--muted)}
+  footer .e b{color:var(--text);font-weight:600}
+  footer .e.live b{color:var(--live)}
+
+  #sound{position:fixed;inset:0;background:rgba(10,9,12,.72);display:none;place-items:center;z-index:5}
+  #sound.show{display:grid}
+  #sound button{background:var(--live);color:#fff;border:0;border-radius:10px;padding:16px 26px;font-size:18px;font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="/phase-decks/nebula-emblem.png" alt=""><span><b>Phase loop</b> · <span id="kind">operator</span></span></div>
+  <div id="now"><div class="l1">Connecting to the loop…</div><div class="l2">&nbsp;</div></div>
+  <div class="ctrls">
+    <div class="grp">
+      <button id="bPrev" title="The previous slide of the phase that is playing (Left arrow)">◀ Slide</button>
+      <div class="slide-ind" id="slideInd">–</div>
+      <button id="bNextSlide" title="The next slide of the phase that is playing (Right arrow)">Slide ▶</button>
+    </div>
+    <button id="bNext" title="End this phase (or this pause) now (N)">Next phase ⏭</button>
+    <button id="bRestart" title="Back to Phase 0 (R)">Restart ⟲</button>
+    <button id="bSound" title="Narration on / off on every screen (S)">🔇 Sound off</button>
+  </div>
+</header>
+<div id="rail"></div>
+<main>
+  <section class="pc"><h2>TV 1's PC</h2><div class="grid" id="g-tv1"></div></section>
+  <section class="pc main"><h2>Main PC · robot monitors (in the cabin)</h2><div class="grid" id="g-main"></div></section>
+  <section class="pc"><h2>TV 2's PC</h2><div class="grid" id="g-tv2"></div></section>
+</main>
+<footer id="log"></footer>
+<div id="sound"><button id="bAllow">Click to allow sound</button></div>
+
+<script>
+(function () {
+  'use strict';
+  var LIVE = location.pathname !== '/sim';   // the operator panel of the real run (the tiles are previews)
+  var SCREENS = [
+    { id: '0', name: 'TV 1', box: 'g-tv1' },
+    { id: 'steady', name: 'M1 (steady)', box: 'g-main' },
+    { id: '1', name: 'Monitor 1', box: 'g-main' },
+    { id: '2', name: 'Monitor 2', box: 'g-main' },
+    { id: '3', name: 'Monitor 3', box: 'g-main' },
+    { id: '4', name: 'Monitor 4', box: 'g-main' },
+    { id: '5', name: 'Monitor 5', box: 'g-main' },
+    { id: '6', name: 'TV 2', box: 'g-tv2' }
+  ];
+  var WHERE = { 0: 'TV 1', 1: 'Monitor 1', 2: 'Monitor 2', 3: 'Monitor 3', 4: 'Monitor 4', 5: 'Monitor 5', 6: 'TV 2' };
+  var $ = function (id) { return document.getElementById(id); };
+  var state = null, offset = 0, rtt = Infinity, fails = 0, lastKey = '', built = false, lastSound = null;
+  $('kind').textContent = LIVE ? 'operator' : 'simulation';
+  document.title = LIVE ? 'Phase loop · operator' : 'Phase loop · simulation';
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function speakerOf(id, s) {
+    if (id === '0' || id === '6') return 'own PC speaker';
+    if (id === 'steady') return 'no sound';
+    return 'Speaker ' + ((s.speakerOf || {})[id] || '?');
+  }
+  function ver(s, n) { return s.phases[n][s.sound ? 'sound' : 'silent']; }
+
+  // ------------------------------------------------------------------ the screens: the real screen page, each
+  function build(s) {
+    SCREENS.forEach(function (sc) {
+      var ph = /^\d$/.test(sc.id) ? s.phases[sc.id] : null;
+      var el = document.createElement('div');
+      el.className = 'scr';
+      el.id = 'scr-' + sc.id;
+      el.innerHTML = '<div class="hd"><b>' + esc(sc.name) + '</b><span>' + (ph ? 'Phase ' + sc.id + ' · ' + esc(ph.title) : 'Nebula title') + '</span></div>' +
+        '<div class="bezel"><iframe allow="autoplay" src="/?p=' + sc.id + '&view=' + (LIVE ? 'preview' : 'sim') + '"></iframe></div>' +
+        '<div class="prog"><i></i></div>' +
+        '<div class="st"><span class="what">title</span>' + (LIVE ? '<span class="conn">…</span>' : '') +
+        '<span>' + speakerOf(sc.id, s) + '</span></div>';
+      $(sc.box).appendChild(el);
+    });
+    var rail = '';
+    (s.order || []).forEach(function (n, i) {
+      rail += '<div class="step" id="step-' + i + '"><div class="k">' + (i + 1) + ' · Phase ' + n + '</div><div class="t">' + esc(s.phases[n].title) +
+        '</div><div class="w"></div><div class="bar"></div></div>';
+    });
+    $('rail').innerHTML = rail;
+    built = true;
+  }
+
+  // ------------------------------------------------------------------ the loop's state
+  function poll() {
+    var t0 = Date.now();
+    fetch('/state', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
+      var t1 = Date.now();
+      rtt = Math.min(rtt * 1.05 + 1, 5000);
+      if (t1 - t0 <= rtt) { rtt = t1 - t0; offset = s.serverNow - (t0 + t1) / 2; }
+      state = s;
+      fails = 0;
+      if (!built) build(s);
+      logChange(s);
+    }).catch(function () {
+      if (++fails >= 5 && state) { state = Object.assign({}, state, { stopped: true, playing: null }); logChange(state); }
+    }).then(function () { setTimeout(poll, 200); });
+  }
+
+  function clock(t) { return new Date(t).toTimeString().slice(0, 8); }
+  function log(html, cls) {
+    var d = document.createElement('div');
+    d.className = 'e ' + (cls || '');
+    d.innerHTML = clock(Date.now()) + '  ' + html;
+    var f = $('log');
+    f.insertBefore(d, f.firstChild);
+    while (f.children.length > 200) f.removeChild(f.lastChild);
+  }
+  function logChange(s) {
+    if (lastSound !== null && lastSound !== s.sound) log('Sound <b>' + (s.sound ? 'on: narrated videos' : 'off: silent videos, reading time') + '</b>');
+    lastSound = s.sound;
+    var key = s.stopped ? 'stopped' : s.playing != null ? 'p' + s.seq : 'w' + s.next;
+    if (key === lastKey) return;
+    lastKey = key;
+    if (s.stopped) log('<b>The loop stopped</b> (Ctrl+C in its window): every screen shows its title', 'live');
+    else if (s.playing != null) log('<b>▶ Phase ' + s.playing + ' · ' + esc(s.phases[s.playing].title) + '</b> on ' + WHERE[s.playing] +
+      ' (round ' + s.round + ', ' + (s.sound ? 'narrated' : 'silent') + ', ' + (+ver(s, s.playing).seconds).toFixed(1) + ' s)', 'live');
+    else if (s.next != null && s.round) log('pause · next: Phase ' + s.next + ' on ' + WHERE[s.next]);
+  }
+
+  // ------------------------------------------------------------------ drawing
+  function setText(el, v) { if (el.textContent !== v) el.textContent = v; }
+  function slideOf(s, t) {
+    var k = 0;
+    (s.slides || []).forEach(function (st, i) { if (t >= st - 0.05) k = i; });
+    return k;
+  }
+  function draw() {
+    requestAnimationFrame(draw);
+    if (!state || !built) return;
+    var s = state, now = Date.now() + offset;
+    var l1, l2, playIdx = -1, nextIdx = -1, playing = !s.stopped && s.playing != null;
+    (s.order || []).forEach(function (n, i) {
+      if (s.playing === n) playIdx = i;
+      if (s.playing == null && s.next === n) nextIdx = i;
+    });
+    var mode = s.sound ? 'narrated' : 'silent · reading time per slide';
+    if (s.stopped) {
+      l1 = '<span class="pill off">Stopped</span>The loop is not running';
+      l2 = 'Start it again: start\\' + (LIVE ? 'Phase-Loop.bat' : 'Phase-Loop-Sim.bat');
+    } else if (playing) {
+      var v = ver(s, s.playing), t = Math.max(0, (now - s.start) / 1000);
+      l1 = '<span class="pill live">Playing</span>Phase ' + s.playing + ' · ' + esc(s.phases[s.playing].title) + ' <span style="color:var(--muted);font-weight:400">on ' + WHERE[s.playing] + '</span>';
+      l2 = 'Slide ' + (slideOf(s, t) + 1) + ' of ' + v.slides.length + ' · ' + Math.min(t, v.seconds).toFixed(1) + ' / ' + (+v.seconds).toFixed(1) + ' s · ' + mode + ' · round ' + s.round;
+    } else {
+      var left = Math.max(0, (s.nextAt - now) / 1000);
+      l1 = '<span class="pill wait">' + (s.round ? 'Pause' : 'Starting') + '</span>Next: Phase ' + s.next + ' · ' + esc(s.phases[s.next].title) +
+        ' <span style="color:var(--muted);font-weight:400">on ' + WHERE[s.next] + '</span>';
+      l2 = 'in ' + left.toFixed(1) + ' s' + (s.round ? ' · ' + s.pauseSeconds + ' s between phases · round ' + s.round : ' · the screens are loading') + ' · ' + mode;
+    }
+    if ($('now').dataset.k !== l1) { $('now').querySelector('.l1').innerHTML = l1; $('now').dataset.k = l1; }
+    setText($('now').querySelector('.l2'), l2);
+
+    // controls
+    $('bPrev').disabled = $('bNextSlide').disabled = !playing;
+    setText($('slideInd'), playing ? 'Slide ' + (slideOf(s, (now - s.start) / 1000) + 1) + ' / ' + ver(s, s.playing).slides.length : 'no phase');
+    setText($('bSound'), s.sound ? '🔊 Sound on' : '🔇 Sound off');
+    $('bSound').classList.toggle('on', !!s.sound);
+
+    (s.order || []).forEach(function (n, i) {
+      var el = $('step-' + i);
+      if (!el) return;
+      var cls = 'step' + (i === playIdx ? ' now' : i === nextIdx ? ' next' : (playIdx >= 0 ? i < playIdx : nextIdx >= 0 && i < nextIdx) ? ' done' : '');
+      if (el.className !== cls) el.className = cls;
+      var vv = ver(s, n);
+      setText(el.querySelector('.w'), WHERE[n] + ' · ' + (+vv.seconds).toFixed(1) + ' s · ' + vv.slides.length + ' slides');
+      el.querySelector('.bar').style.width = i === playIdx ? (100 * Math.min(1, (now - s.start) / 1000 / vv.seconds)).toFixed(1) + '%' : '0';
+    });
+    SCREENS.forEach(function (sc) {
+      var el = $('scr-' + sc.id);
+      var live = playing && String(s.playing) === sc.id;
+      el.classList.toggle('live', live);
+      setText(el.querySelector('.what'), live ? '▶ playing' : sc.id === 'steady' ? 'Nebula title' : 'title only');
+      el.querySelector('.prog i').style.width = live ? (100 * Math.min(1, (now - s.start) / 1000 / ver(s, sc.id).seconds)).toFixed(1) + '%' : '0';
+      if (LIVE) {
+        var c = el.querySelector('.conn'), ok = s.connected && s.connected[sc.id];
+        setText(c, ok ? '● on screen' : '○ not connected');
+        c.className = 'conn ' + (ok ? 'ok' : 'no');
+      }
+    });
+  }
+
+  // ------------------------------------------------------------------ controls
+  function control(what, label) {
+    fetch('/control?do=' + what, { method: 'POST' }).catch(function () {});
+    if (label) log(label);
+  }
+  $('bPrev').onclick = function () { control('slide-prev', 'Slide back'); };
+  $('bNextSlide').onclick = function () { control('slide-next', 'Slide forward'); };
+  $('bNext').onclick = function () { control('next', 'Next phase pressed'); };
+  $('bRestart').onclick = function () { control('restart', 'Restart pressed'); };
+  $('bSound').onclick = function () { control('sound'); };
+  addEventListener('keydown', function (e) {
+    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.key === 'ArrowLeft') $('bPrev').click();
+    else if (e.key === 'ArrowRight') $('bNextSlide').click();
+    else if (e.key === 'n' || e.key === 'N') $('bNext').click();
+    else if (e.key === 'r' || e.key === 'R') $('bRestart').click();
+    else if (e.key === 's' || e.key === 'S') $('bSound').click();
+    else return;
+    e.preventDefault();
+  });
+
+  // the simulation plays the sound here: a browser that needs a click first (opened without the .bat file)
+  if (!LIVE) {
+    var probe = document.createElement('audio');
+    probe.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+    var pr = probe.play();
+    if (pr && pr.catch) pr.catch(function () { $('sound').classList.add('show'); });
+    $('bAllow').onclick = function () { $('sound').classList.remove('show'); };
+  }
+
+  poll();
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>

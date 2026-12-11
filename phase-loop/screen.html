@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase loop</title>
+<!--
+  One screen of the phase loop (phase-loop/phase_loop.py serves it): ?p=0 ... ?p=6, or ?p=steady (M1).
+  It shows its phase title; when the loop says it is this screen's turn, it plays its phase video on the loop's clock
+  (silent: /sequence/phase-<n>-silent.mp4; sound on: /sequence/phase-<n>.mp4), then shows the title again.
+  The slide buttons move the loop's clock: the video follows it.
+  &view=sim      a tile of the simulation: it is the screen (sound when the loop's sound is on)
+  &view=preview  a tile of the operator panel: always muted, not counted as the real screen
+-->
+<style>
+  @font-face{font-family:"Nebula Sans";src:url(/phase-decks/nebula-sans.woff2) format("woff2");font-weight:300 800;font-display:block}
+  :root{
+    --petrol:#335a64;--plum:#3f1932;--aubergine:#592d58;--oxblood:#7a232e;--terracotta:#a63826;
+    --ink:#3f1932;--ink-soft:#686779;--paper:#f7f5f3;--line:rgba(201,193,190,.55);
+    --accent:var(--petrol);
+    --font:"Nebula Sans","Open Sans","Segoe UI",system-ui,sans-serif;
+  }
+  [data-accent="petrol"]{--accent:var(--petrol)}
+  [data-accent="aubergine"]{--accent:var(--aubergine)}
+  [data-accent="oxblood"]{--accent:var(--oxblood)}
+  [data-accent="terracotta"]{--accent:var(--terracotta)}
+  [data-accent="plum"]{--accent:var(--plum)}
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;cursor:none}
+  body{background:var(--paper);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased}
+
+  /* the title card: fixed 1280x720 canvas scaled to the screen, like the decks */
+  #title{position:fixed;inset:0;overflow:hidden;transition:opacity .6s ease}
+  /* centred on any screen size (also smaller than the canvas: the simulation's tiles, a small TV) */
+  #card{width:1280px;height:720px;position:absolute;left:50%;top:50%;margin:-360px 0 0 -640px;transform:scale(var(--s,1));transform-origin:center;
+    display:flex;flex-direction:column;justify-content:center;padding:0 110px}
+  .brand{position:absolute;left:68px;top:50px;display:flex;align-items:center;gap:12px;color:var(--petrol);
+    font-size:15px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+  .brand img{width:34px;height:34px}
+  .big{position:absolute;right:70px;bottom:-60px;font-size:520px;font-weight:200;line-height:1;color:var(--accent);opacity:.09}
+  .eyebrow{font-size:22px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--accent);margin:0 0 22px}
+  .eyebrow::after{content:"";display:block;width:64px;height:4px;background:var(--accent);margin-top:22px;border-radius:2px}
+  h1{font-size:84px;font-weight:300;line-height:1.05;margin:0;max-width:900px;letter-spacing:-.01em}
+  .sub{margin-top:26px;font-size:22px;color:var(--ink-soft)}
+  .steady h1{font-size:72px}
+  .steady .brand{display:none}
+  .steady .logo{width:120px;height:120px;margin-bottom:34px}
+
+  /* the video */
+  video{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;opacity:0;transition:opacity .6s ease}
+  body.playing video.on{opacity:1}
+  body.playing #title{opacity:0}
+</style>
+</head>
+<body>
+<div id="title"><div id="card"></div></div>
+<script>
+(function () {
+  'use strict';
+  var qs = new URLSearchParams(location.search);
+  var SCREEN = String(qs.get('p') || 'steady');
+  var N = /^[0-6]$/.test(SCREEN) ? +SCREEN : null;   // null: M1, no phase of its own
+  var VIEW = qs.get('view') || '';                  // '' the real screen, 'sim' a simulation tile, 'preview' a panel tile
+  var PREVIEW = VIEW === 'preview';
+  if (VIEW) document.documentElement.style.cursor = document.body.style.cursor = 'auto';
+  var card = document.getElementById('card');
+  var state = null, offset = 0, rtt = Infinity, fails = 0, showing = false, sinkId = '';
+  var videos = null, video = null;                    // {silent, sound}; the one that plays now
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fit() { card.style.setProperty('--s', String(Math.min(innerWidth / 1280, innerHeight / 720))); }
+  addEventListener('resize', fit);
+  fit();
+
+  var drawn = '';
+  function drawTitle() {
+    var html;
+    if (N === null) {
+      document.body.removeAttribute('data-accent');
+      card.className = 'steady';
+      html = '<img class="logo" src="/phase-decks/nebula-emblem.png" alt="">' +
+        '<p class="eyebrow">Nebula KnowLab</p><h1>' + esc((state && state.name) || 'The AI transformation path') + '</h1>' +
+        '<p class="sub">Seven phases, from clear goals to a self-optimising organisation</p>';
+    } else {
+      var ph = state && state.phases && state.phases[N];
+      document.body.setAttribute('data-accent', (ph && ph.accent) || 'petrol');
+      card.className = '';
+      html = '<div class="brand"><img src="/phase-decks/nebula-emblem.png" alt=""><span>Nebula KnowLab</span></div>' +
+        '<div class="big">' + N + '</div>' +
+        '<p class="eyebrow">Phase ' + N + '</p><h1>' + esc(ph ? ph.title : '') + '</h1>';
+    }
+    if (html !== drawn) { card.innerHTML = html; drawn = html; }
+  }
+  drawTitle();
+
+  function report(text) {
+    try {
+      fetch('/report', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ screen: SCREEN, text: text }) }).catch(function () {});
+    } catch (e) { /* the loop is gone */ }
+  }
+
+  // ------------------------------------------------------------------ the loop's clock
+  function serverNow() { return Date.now() + offset; }
+  function poll() {
+    var t0 = Date.now();
+    fetch(PREVIEW ? '/state' : '/state?screen=' + encodeURIComponent(SCREEN), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
+      var t1 = Date.now();
+      var r = t1 - t0;
+      rtt = Math.min(rtt * 1.05 + 1, 5000);        // let a better sample in now and then
+      if (r <= rtt) { rtt = r; offset = s.serverNow - (t0 + t1) / 2; }
+      state = s;
+      fails = 0;
+      drawTitle();
+    }).catch(function () {
+      if (++fails >= 5) state = null;                // the loop stopped (or the network is down): titles only
+    }).then(function () { setTimeout(poll, 400); });
+  }
+  poll();
+
+  // ------------------------------------------------------------------ the videos (silent and narrated)
+  function makeVideo(src) {
+    var v = document.createElement('video');
+    v.src = src;
+    v.preload = 'auto';
+    v.playsInline = true;
+    if (PREVIEW) v.muted = true;
+    document.body.appendChild(v);
+    return v;
+  }
+  if (N !== null) {
+    videos = { silent: makeVideo('/sequence/phase-' + N + '-silent.mp4'), sound: makeVideo('/sequence/phase-' + N + '.mp4') };
+  }
+
+  var blocked = false;
+  function start(v) {
+    var p = v.play();
+    if (p && p.catch) p.catch(function (e) {
+      // Chrome opened without the start file's autoplay setting: the picture plays, without sound
+      if (e && e.name === 'NotAllowedError' && !v.muted) {
+        v.muted = true;
+        if (!blocked) report('Chrome blocked the sound (open this screen with the Phase-Loop .bat file); playing muted');
+        blocked = true;
+        v.play().catch(function () {});
+      }
+    });
+  }
+  function rest(v) {
+    v.classList.remove('on');
+    setTimeout(function () {
+      if (v === video && showing) return;
+      v.pause();
+      try { v.currentTime = 0; } catch (e) { /* fine */ }   // ready on its first frame for the next time
+    }, 700);
+  }
+
+  function tick() {
+    if (!videos) return;
+    var mine = state && !state.stopped && state.playing === N;
+    if (mine) {
+      var want = state.sound ? videos.sound : videos.silent;
+      var t = Math.max(0, (serverNow() - state.start) / 1000);
+      if (want !== video) {                       // the first frame of this phase, or sound switched on / off
+        if (video) rest(video);
+        video = want;
+        try { video.currentTime = t; } catch (e) { /* not loaded yet */ }
+        applySink();
+      }
+      if (!showing) { showing = true; document.body.classList.add('playing'); }
+      video.classList.add('on');
+      var end = isFinite(video.duration) ? video.duration : Infinity;
+      if (t < end - 0.05) {
+        if (video.paused) start(video);
+        else if (Math.abs(video.currentTime - t) > 0.5) video.currentTime = t;   // a slide button, or a real slip
+      } else if (!video.paused) video.pause();   // its last frame stays until the loop moves on
+    } else if (showing) {
+      showing = false;
+      document.body.classList.remove('playing');
+      if (video) rest(video);
+      video = null;
+    }
+  }
+  setInterval(tick, 100);
+
+  // ------------------------------------------------------------------ the speaker (Monitors 1-3: Speaker A, 4-5: B)
+  function applySink() {
+    if (!sinkId || !videos) return;
+    [videos.silent, videos.sound].forEach(function (v) {
+      if (v.setSinkId && v.sinkId !== sinkId) v.setSinkId(sinkId).catch(function (e) { report('speaker refused: ' + (e && e.name)); });
+    });
+  }
+  function findSpeaker() {
+    if (N === null || VIEW) return;   // the simulation's and the panel's tiles: this PC's default speaker
+    fetch('/speaker?screen=' + SCREEN, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (want) {
+      if (!want.label) {
+        report(want.missing ? want.output + ' not chosen: default speaker' : 'default speaker');
+        return;
+      }
+      var md = navigator.mediaDevices;
+      if (!md || !md.enumerateDevices || !('setSinkId' in HTMLMediaElement.prototype)) { report('this browser cannot choose a speaker'); return; }
+      var outs = function () {
+        return md.enumerateDevices().then(function (d) { return d.filter(function (x) { return x.kind === 'audiooutput'; }); });
+      };
+      outs().then(function (d) {
+        if (d.some(function (x) { return !x.label; }) && md.getUserMedia) {
+          // speaker names are shown only to a page that may use a microphone (granted by the start script; closed at once)
+          return md.getUserMedia({ audio: true }).then(function (s) { s.getTracks().forEach(function (t) { t.stop(); }); return outs(); },
+            function () { return d; });
+        }
+        return d;
+      }).then(function (d) {
+        var seen = {}, list = [];
+        d.forEach(function (x) {
+          if (x.deviceId === 'default' || x.deviceId === 'communications') return;
+          seen[x.label] = (seen[x.label] || 0);
+          list.push({ dev: x, n: seen[x.label]++ });
+        });
+        var hit = null;
+        var w = String(want.label).toLowerCase();
+        list.forEach(function (x) {
+          if (hit) return;
+          if (want.match === 'exact' ? (x.dev.label === want.label && x.n === want.n) : x.dev.label.toLowerCase().indexOf(w) >= 0) hit = x.dev;
+        });
+        if (!hit) {
+          report(want.output + ' "' + want.label + '" not found, default speaker. Speakers here: ' +
+            list.map(function (x) { return x.dev.label || '?'; }).join(' | '));
+          return;
+        }
+        sinkId = hit.deviceId;
+        report(want.output + ': ' + hit.label);
+        applySink();
+      });
+    }).catch(function () { setTimeout(findSpeaker, 3000); });
+  }
+  findSpeaker();
+})();
+</script>
+</body>
+</html>

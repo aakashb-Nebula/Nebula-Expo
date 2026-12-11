@@ -1,0 +1,159 @@
+{
+ "name": "The AI transformation path",
+ "phases": {
+  "0": {
+   "title": "Define AI Goals",
+   "accent": "terracotta",
+   "silent": {
+    "file": "phase-0-silent.mp4",
+    "seconds": 36.5,
+    "slides": [
+     0,
+     10.5,
+     25.5
+    ]
+   },
+   "sound": {
+    "file": "phase-0.mp4",
+    "seconds": 18.83,
+    "slides": [
+     0,
+     3.99,
+     12.25
+    ]
+   }
+  },
+  "1": {
+   "title": "Digital Foundation",
+   "accent": "petrol",
+   "silent": {
+    "file": "phase-1-silent.mp4",
+    "seconds": 29,
+    "slides": [
+     0,
+     9,
+     20
+    ]
+   },
+   "sound": {
+    "file": "phase-1.mp4",
+    "seconds": 19.67,
+    "slides": [
+     0,
+     4.67,
+     14.92
+    ]
+   }
+  },
+  "2": {
+   "title": "Enterprise Knowledge Layer",
+   "accent": "aubergine",
+   "silent": {
+    "file": "phase-2-silent.mp4",
+    "seconds": 24.5,
+    "slides": [
+     0,
+     8.5,
+     16
+    ]
+   },
+   "sound": {
+    "file": "phase-2.mp4",
+    "seconds": 17.4,
+    "slides": [
+     0,
+     3.42,
+     11.53
+    ]
+   }
+  },
+  "3": {
+   "title": "Internal AI Assistants",
+   "accent": "terracotta",
+   "silent": {
+    "file": "phase-3-silent.mp4",
+    "seconds": 34,
+    "slides": [
+     0,
+     8,
+     23
+    ]
+   },
+   "sound": {
+    "file": "phase-3.mp4",
+    "seconds": 18.4,
+    "slides": [
+     0,
+     5.68,
+     13.87
+    ]
+   }
+  },
+  "4": {
+   "title": "Agentic Workflows",
+   "accent": "oxblood",
+   "silent": {
+    "file": "phase-4-silent.mp4",
+    "seconds": 29.5,
+    "slides": [
+     0,
+     8,
+     19
+    ]
+   },
+   "sound": {
+    "file": "phase-4.mp4",
+    "seconds": 18.4,
+    "slides": [
+     0,
+     4.95,
+     14.98
+    ]
+   }
+  },
+  "5": {
+   "title": "Multi-Agent Centre",
+   "accent": "plum",
+   "silent": {
+    "file": "phase-5-silent.mp4",
+    "seconds": 29.5,
+    "slides": [
+     0,
+     8.5,
+     20
+    ]
+   },
+   "sound": {
+    "file": "phase-5.mp4",
+    "seconds": 18.33,
+    "slides": [
+     0,
+     4.8,
+     14.36
+    ]
+   }
+  },
+  "6": {
+   "title": "Simulation & Optimisation",
+   "accent": "petrol",
+   "silent": {
+    "file": "phase-6-silent.mp4",
+    "seconds": 35.5,
+    "slides": [
+     0,
+     9,
+     24
+    ]
+   },
+   "sound": {
+    "file": "phase-6.mp4",
+    "seconds": 19.37,
+    "slides": [
+     0,
+     5.51,
+     15.62
+    ]
+   }
+  }
+ }
+}

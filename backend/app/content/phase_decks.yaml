@@ -729,3 +729,83 @@ sectors:
         - "Phase six adds the simulation layer: a digital twin of your sales business."
         - Before committing, AI tests a new principal, a discount policy change or a new region against your real customers, stock and margins.
         - The cheapest mistake is the one made in the model.
+
+# ----------------------------------------------------------------------------------------------------------------------
+# The common decks: the same seven decks for everyone, no sector (the cabin loop, start\Phase-Loop.bat).
+# Built with the sector decks into frontend/public/phase-decks/common/ (only:  build_phase_decks.py common).
+common:
+  name: The AI transformation path
+  0:
+    headline: "Start with the <em>outcome you want</em>."
+    lead: "Before any technology, map how one real process flows today, and agree what success means for your organisation."
+    today: ["Data spread across many systems", "Processes that vary by team", "Know-how held by a few experts", "Reports rebuilt by hand"]
+    goals: [["Faster processes", "Time from request to result"], ["Fewer errors", "Rework and exceptions per month"], ["Better decisions", "Answers in minutes, not days"]]
+    outcomes: ["One real process mapped end to end", "Measurable goals agreed with your team", "A clear starting point for Phase one"]
+    say:
+      - "Phase zero defines your goals before any technology."
+      - "Together we map one real process, with the people, systems, records and approvals involved, and see where time and money really go."
+      - "Then we agree the measurable outcome, because the objective is business value, not AI adoption."
+  1:
+    headline: "AI hates <em>process chaos</em>."
+    lead: "Unify the data from every system first, then standardise the way the work is done."
+    sources: ["ERP & finance", "CRM & sales", "Operations", "HR & people", "Documents & files", "Excel & email"]
+    hub: "Unified data platform"
+    outcomes: ["Every system's data in one place", "One standard way of working", "Reliable data for every decision"]
+    say:
+      - "Phase one builds the digital foundation for your organisation."
+      - "Data from finance, sales, operations, customers and people flows into one unified platform, and every team follows the same standard process."
+      - "Without that foundation, no agent has anything to reason over."
+  2:
+    headline: "Free the knowledge <em>trapped in documents</em>."
+    lead: "Policies, procedures, contracts and expert know-how become one connected, searchable layer."
+    docs: ["Policies & SOPs", "Contracts", "Reports", "Manuals & guides", "Emails & tickets", "Expert know-how"]
+    hub: "Enterprise knowledge graph"
+    outcomes: ["Every document indexed", "Every system connected", "Every answer traceable"]
+    say:
+      - "Phase two creates your enterprise knowledge layer."
+      - "Policies, procedures, contracts, reports and the know-how of your most experienced people are linked into one knowledge graph."
+      - "Every answer becomes traceable, and this becomes the brain for every agent that follows."
+  3:
+    headline: "Assistants <em>before</em> agents."
+    lead: "Every team gets answers from your own records, instantly, with the sources shown."
+    role: "Internal knowledge assistant"
+    q: "Have we handled a request like this before? What did we agree?"
+    a: "Yes, twice last year. The approved approach, the contract clause and the final sign-off are attached."
+    refs: ["Approved proposal", "Contract clause 7.2", "Sign-off record"]
+    outcomes: ["Answers in seconds, not days", "Lessons learned are never lost", "Teams learn to work with AI"]
+    say:
+      - "Phase three deploys internal AI assistants, before any autonomous agent."
+      - "An employee asks whether a request has been handled before, and gets the approach, the agreement and the sign-off from your own records."
+      - "People learn to work with AI before AI works on its own."
+  4:
+    headline: "Agents that <em>do the work</em>."
+    lead: "Agents watch your operations, then act, while people approve every critical step."
+    agent: "Operations agent"
+    watch: ["Requests", "Deadlines", "Exceptions"]
+    steps: ["Detect an issue", "Gather the facts", "Draft the action", "Notify the owner"]
+    outcomes: ["Issues handled while they are small", "Routine steps automated", "Human sign-off on critical actions"]
+    say:
+      - "Phase four introduces agentic workflows: agents that do the work."
+      - "An operations agent watches requests, deadlines and exceptions, detects an issue, gathers the facts, drafts the action and notifies the right owner."
+      - "A person still approves every critical action."
+  5:
+    headline: "One centre where <em>agents collaborate</em>."
+    lead: "A control room where agents across the organisation collaborate and escalate to people."
+    agents: [["Operations", "Keeps the work flowing"], ["Finance", "Protects cash and margin"], ["Sales", "Prioritises customers"],
+             ["Supply", "Balances stock and demand"], ["People", "Matches skills to work"], ["Risk", "Watches compliance"]]
+    outcomes: ["One live view of the organisation", "Trade-offs resolved in minutes", "Escalations reach the right person"]
+    say:
+      - "Phase five brings your agents together in one operations centre."
+      - "Operations, finance, sales, supply and people agents share one live picture of the organisation and negotiate trade-offs between them."
+      - "When it matters, they escalate, and your people make the call."
+  6:
+    headline: "Simulate <em>before you change</em>."
+    lead: "A digital twin of your processes, people, assets and finances lets AI test decisions safely."
+    twin: "Digital twin of the organisation"
+    layers: [["Processes", "How the work flows"], ["People", "Skills and capacity"], ["Assets", "Systems and equipment"], ["Finance", "Costs and cash flow"]]
+    whatif: [["Add a product line", "Test the capacity"], ["Change a key process", "Forecast the impact"], ["A new pricing model", "See the margin"]]
+    outcomes: ["Decisions tested before money moves", "Risks found in the model, not in reality", "An organisation that optimises itself"]
+    say:
+      - "Phase six adds the simulation layer: a digital twin of your organisation."
+      - "Before changing anything real, AI tests a new product line, a changed process or a new pricing model against your real people, assets and finances."
+      - "The cheapest mistake is the one made in the model."

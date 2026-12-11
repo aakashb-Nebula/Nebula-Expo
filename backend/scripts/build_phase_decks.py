@@ -6,6 +6,9 @@ Reads backend/app/content/phase_decks.yaml and writes
     frontend/public/phase-decks/index.html                every deck on one page, to preview them
     backend/app/content/phase_deck_seconds.json           each deck's length: the show plays that phase for exactly it
     frontend/src/multiscreen/phaseDecks.json              which sector / phase has a deck (the display PCs)
+    frontend/public/phase-decks/common/phase-<n>.html     the common decks (the yaml's `common`): the same for everyone,
+    frontend/public/phase-decks/common/decks.json         no sector; their titles and lengths (the cabin loop,
+                                                          start\\Phase-Loop.bat). Not in the two show lists above.
 
 Each sentence of `say` is spoken separately and the slides change exactly where the next sentence starts. The voice's
 pace is tuned per deck so the speech lasts 15-19 s (the deck adds a short hold at the end, so it stays within 20 s).
@@ -13,6 +16,7 @@ Narration whose text, voice and pace are unchanged is not spoken again (delete t
 
     backend\\.venv\\Scripts\\python.exe backend\\scripts\\build_phase_decks.py            all decks
     backend\\.venv\\Scripts\\python.exe backend\\scripts\\build_phase_decks.py agri 3     one sector, optionally one phase
+    backend\\.venv\\Scripts\\python.exe backend\\scripts\\build_phase_decks.py common     only the common decks
 """
 from __future__ import annotations
 
@@ -32,6 +36,8 @@ SOURCE = CONTENT / "phase_decks.yaml"
 SECONDS = CONTENT / "phase_deck_seconds.json"
 OUT = ROOT / "frontend" / "public" / "phase-decks"
 FRONT_INDEX = ROOT / "frontend" / "src" / "multiscreen" / "phaseDecks.json"
+COMMON = "common"
+COMMON_INDEX = OUT / COMMON / "decks.json"
 MODELS = ROOT / "backend" / "storage" / "models" / "kokoro"
 
 VOICE = "af_heart"
@@ -143,7 +149,10 @@ def build_deck(sid: str, sector: dict, n: int, phases: dict, known: dict | None)
 
 def gallery(src: dict, done: dict) -> None:
     rows = []
-    for sid, sector in src["sectors"].items():
+    every = dict(src["sectors"])
+    if src.get("common"):
+        every = {COMMON: src["common"], **every}  # the common decks first
+    for sid, sector in every.items():
         cells = "".join(
             f'<a href="{sid}/phase-{n}.html"><b>Phase {n}</b><span>{html.escape(sector[n].get("title") or src["phases"][n]["title"])}</span>'
             f'<i>{done.get(sid, {}).get(str(n), {}).get("seconds", "?")} s</i></a>'
@@ -169,15 +178,37 @@ visitor's sector deck plays when the robot has brought that phase's monitor down
 def main(argv: list[str]) -> int:
     src = yaml.safe_load(SOURCE.read_text(encoding="utf-8"))
     phases = {int(k): v for k, v in src["phases"].items()}
-    sectors = {sid: {(int(k) if str(k).isdigit() else k): v for k, v in s.items()} for sid, s in src["sectors"].items()}
-    src = dict(phases=phases, sectors=sectors)
+    def keyed(s: dict) -> dict:
+        return {(int(k) if str(k).isdigit() else k): v for k, v in s.items()}
+
+    sectors = {sid: keyed(s) for sid, s in src["sectors"].items()}
+    common = keyed(src["common"]) if src.get("common") else None
+    src = dict(phases=phases, sectors=sectors, common=common)
     only_sector = argv[0] if argv else None
     only_phase = int(argv[1]) if len(argv) > 1 else None
-    if only_sector and only_sector not in sectors:
-        raise SystemExit(f"unknown sector {only_sector}; one of {', '.join(sectors)}")
+    if only_sector and only_sector not in sectors and not (common and only_sector == COMMON):
+        raise SystemExit(f"unknown sector {only_sector}; one of {', '.join(list(sectors) + ([COMMON] if common else []))}")
     old = json.loads(SECONDS.read_text(encoding="utf-8")).get("decks", {}) if SECONDS.exists() else {}
     done: dict = {sid: dict(v) for sid, v in old.items() if sid in sectors}
     print(f"Phase decks, voice {VOICE}:")
+    common_timing: dict = {}
+    if common:
+        # not a visitor's sector: the common decks stay out of the show's lists; the cabin loop reads decks.json
+        old_c = json.loads(COMMON_INDEX.read_text(encoding="utf-8")).get("timing", {}) if COMMON_INDEX.exists() else {}
+        common_timing = {k: v for k, v in old_c.items() if k in {str(n) for n in range(7)}}
+        for n in range(0, 7):
+            if (only_sector and only_sector != COMMON) or (only_phase is not None and n != only_phase):
+                continue
+            if n not in common:
+                raise SystemExit(f"{COMMON}: phase {n} is missing")
+            common_timing[str(n)] = build_deck(COMMON, common, n, phases, old_c.get(str(n)))
+        if common_timing:
+            COMMON_INDEX.parent.mkdir(parents=True, exist_ok=True)
+            COMMON_INDEX.write_text(json.dumps(dict(
+                voice=VOICE, name=common["name"],
+                phases={k: dict(title=common[int(k)].get("title") or phases[int(k)]["title"], accent=phases[int(k)]["accent"],
+                                seconds=v["seconds"]) for k, v in sorted(common_timing.items(), key=lambda kv: int(kv[0]))},
+                timing=common_timing), indent=1), encoding="utf-8")
     for sid, sector in sectors.items():
         for n in range(0, 7):
             if (only_sector and sid != only_sector) or (only_phase is not None and n != only_phase):
@@ -188,9 +219,9 @@ def main(argv: list[str]) -> int:
     SECONDS.write_text(json.dumps(dict(voice=VOICE, decks=done), indent=1), encoding="utf-8")
     FRONT_INDEX.write_text(
         json.dumps({sid: {n: v["seconds"] for n, v in d.items()} for sid, d in done.items()}, indent=1), encoding="utf-8")
-    gallery(src, done)
+    gallery(src, {**done, COMMON: common_timing} if common_timing else done)
     total = sum(len(d) for d in done.values())
-    print(f"{total} decks ready in {OUT.relative_to(ROOT)}")
+    print(f"{total} sector decks and {len(common_timing)} common decks ready in {OUT.relative_to(ROOT)}")
     return 0
 
 

@@ -1,0 +1,218 @@
+{
+ "voice": "af_heart",
+ "name": "The AI transformation path",
+ "phases": {
+  "0": {
+   "title": "Define AI Goals",
+   "accent": "terracotta",
+   "seconds": 18.82
+  },
+  "1": {
+   "title": "Digital Foundation",
+   "accent": "petrol",
+   "seconds": 19.64
+  },
+  "2": {
+   "title": "Enterprise Knowledge Layer",
+   "accent": "aubergine",
+   "seconds": 17.38
+  },
+  "3": {
+   "title": "Internal AI Assistants",
+   "accent": "terracotta",
+   "seconds": 18.4
+  },
+  "4": {
+   "title": "Agentic Workflows",
+   "accent": "oxblood",
+   "seconds": 18.4
+  },
+  "5": {
+   "title": "Multi-Agent Centre",
+   "accent": "plum",
+   "seconds": 18.31
+  },
+  "6": {
+   "title": "Simulation & Optimisation",
+   "accent": "petrol",
+   "seconds": 19.34
+  }
+ },
+ "timing": {
+  "0": {
+   "hash": "18f729e113f8",
+   "speed": 1.118,
+   "speech": 17.925,
+   "seconds": 18.82,
+   "cues": [
+    0.0,
+    3.993,
+    12.251
+   ],
+   "spans": [
+    [
+     0.3,
+     3.543
+    ],
+    [
+     3.993,
+     11.801
+    ],
+    [
+     12.251,
+     17.925
+    ]
+   ]
+  },
+  "1": {
+   "hash": "b5333a0c50ff",
+   "speed": 1.0,
+   "speech": 18.736,
+   "seconds": 19.64,
+   "cues": [
+    0.0,
+    4.675,
+    14.917
+   ],
+   "spans": [
+    [
+     0.3,
+     4.225
+    ],
+    [
+     4.675,
+     14.467
+    ],
+    [
+     14.917,
+     18.736
+    ]
+   ]
+  },
+  "2": {
+   "hash": "9d52c825ecea",
+   "speed": 1.0,
+   "speech": 16.475,
+   "seconds": 17.38,
+   "cues": [
+    0.0,
+    3.417,
+    11.525
+   ],
+   "spans": [
+    [
+     0.3,
+     2.967
+    ],
+    [
+     3.417,
+     11.075
+    ],
+    [
+     11.525,
+     16.475
+    ]
+   ]
+  },
+  "3": {
+   "hash": "69b42d479cf3",
+   "speed": 1.0,
+   "speech": 17.499,
+   "seconds": 18.4,
+   "cues": [
+    0.0,
+    5.678,
+    13.872
+   ],
+   "spans": [
+    [
+     0.3,
+     5.228
+    ],
+    [
+     5.678,
+     13.422
+    ],
+    [
+     13.872,
+     17.499
+    ]
+   ]
+  },
+  "4": {
+   "hash": "ac2b629d43dd",
+   "speed": 1.0,
+   "speech": 17.499,
+   "seconds": 18.4,
+   "cues": [
+    0.0,
+    4.953,
+    14.981
+   ],
+   "spans": [
+    [
+     0.3,
+     4.503
+    ],
+    [
+     4.953,
+     14.531
+    ],
+    [
+     14.981,
+     17.499
+    ]
+   ]
+  },
+  "5": {
+   "hash": "f8be4274f1cd",
+   "speed": 1.0,
+   "speech": 17.413,
+   "seconds": 18.31,
+   "cues": [
+    0.0,
+    4.803,
+    14.363
+   ],
+   "spans": [
+    [
+     0.3,
+     4.353
+    ],
+    [
+     4.803,
+     13.913
+    ],
+    [
+     14.363,
+     17.413
+    ]
+   ]
+  },
+  "6": {
+   "hash": "f68ebe378aee",
+   "speed": 1.0,
+   "speech": 18.437,
+   "seconds": 19.34,
+   "cues": [
+    0.0,
+    5.507,
+    15.621
+   ],
+   "spans": [
+    [
+     0.3,
+     5.057
+    ],
+    [
+     5.507,
+     15.171
+    ],
+    [
+     15.621,
+     18.437
+    ]
+   ]
+  }
+ }
+}

@@ -1,0 +1,17 @@
+{
+  "_help": "Phase loop settings (phase_loop.py). Restart the loop after a change.",
+  "port": 8790,
+  "pauseSeconds": 3,
+  "order": [0, 1, 2, 3, 4, 5, 6],
+
+  "_sound": "false: silent videos, every slide held for its reading time (the operator turns the narration on with the panel's Sound button). true: start with the narrated videos.",
+  "sound": false,
+
+  "_screens": "This PC's monitors, left to right (Windows' main display is skipped unless useMainDisplay is true). steady = M1 (no phase: the Nebula title), 1-5 = Monitors 1-5. TV 1 (0) and TV 2 (6) are on their own PCs: start\\Phase-Loop-TV1.bat / Phase-Loop-TV2.bat there. If two monitors come up swapped, swap them here.",
+  "screens": ["steady", "1", "2", "3", "4", "5"],
+  "useMainDisplay": false,
+
+  "_speakers": "Speaker A and B by name (or part of the name, as Windows shows it under Sound > Output). Empty: the speakers chosen on the app's /audio page are used, if it was set up on this PC; otherwise the default speaker. The loop's window prints the speakers each screen found.",
+  "speakers": { "A": "", "B": "" },
+  "speakerOf": { "1": "A", "2": "A", "3": "A", "4": "B", "5": "B" }
+}
